@@ -160,14 +160,13 @@ export default function SpatialHome() {
           <div className="spatialJourneyContent">
             <section className="spatialHero" id="spatial-start" aria-labelledby="spatial-title">
               <p className="spatialHeroLabel spatialEyebrow">НЕЗАВИСИМЫЕ ИГРОВЫЕ МИРЫ</p>
-              <div className="spatialBrandSlot" aria-hidden="true"><picture><source media="(max-width:760px)" srcSet={SPATIAL_BRAND_MODEL.mobilePosterUrl}/><img className="spatialBrandPoster" src={SPATIAL_BRAND_MODEL.posterUrl} alt="" width="640" height="464" decoding="async"/></picture></div>
+              <div className="spatialBrandSlot" aria-hidden="true"><picture><source media="(max-width:760px) and (min-height:521px)" srcSet={SPATIAL_BRAND_MODEL.mobilePosterUrl}/><img className="spatialBrandPoster" src={SPATIAL_BRAND_MODEL.posterUrl} alt="" width="640" height="465" decoding="async"/></picture></div>
               <div className="spatialHeroCopy">
                 <h1 id="spatial-title">У каждого —<br/><span>свой мир.</span></h1>
                 <p className="spatialLead">От первого боя до тихой долины.</p>
               </div>
               <div className="spatialHeroDock">
                 {sceneStatus!=="fallback"&&load.phase!=="complete"&&<div className="spatialLoad" role="status"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="12" style={{strokeDasharray:76,strokeDashoffset:76*(1-(load.total?Math.min(.99,load.complete/load.total):0))}}/></svg><span>{load.phase==="prepare"?"Подготовка сцены":load.total?"Сцена · "+Math.min(99,Math.round(load.complete/load.total*100))+"%":"Загрузка сцены"}</span></div>}
-                <span className="spatialHeroCount">{String(platformGames.length).padStart(2,"0")} МИРА ДЛЯ ТВОЕЙ ИСТОРИИ</span>
                 <div className="spatialActions"><a className="platButton" href="#spatial-worlds">Выбрать игру <span aria-hidden="true">↓</span></a><a className="platTextLink" href={platformGames[0].href}><span><span className="spatialHeroLaunchPrefix">Начать с </span>Ballcrown</span><span aria-hidden="true">↗</span></a></div>
               </div>
             </section>

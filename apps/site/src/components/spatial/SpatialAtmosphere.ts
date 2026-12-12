@@ -55,6 +55,9 @@ const dustVertex = `
     vec2 headDelta=vec2(p.x/(uAxisHeight*.17),(p.y-uHeadY)/(uAxisHeight*.15));
     float foreground=smoothstep(.4,3.4,p.z);
     float subjectClear=1.-(1.-smoothstep(.7,1.45,length(headDelta)))*foreground*.88*(1.-uDeparture);
+    // Keep glints off the face and the opening copy, retaining the outer depth field.
+    subjectClear*=mix(.4+.6*smoothstep(.38,.61,screenX),1.,uArrival);
+    subjectClear*=mix(smoothstep(.7,1.15,length(headDelta)),1.,uArrival);
     vAlpha = uOpacity*distanceFade*focusFade*(.45+.55*smoothstep(.1,.7,screenX))*mix(streamFade,1.,uArrival)*(1.-lens*.92)*subjectClear;
   }
 `;

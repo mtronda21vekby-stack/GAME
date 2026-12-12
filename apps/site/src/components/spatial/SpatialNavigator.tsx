@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { prefersStaticPlatform } from "../platform/usePlatformParallax";
 import { platformGames } from "../../lib/platformGames";
 import { SPATIAL_CATEGORIES } from "./spatialNavigation";
 import { DecodedText } from "./DecodedText";
@@ -18,7 +19,7 @@ export function SpatialNavigator({category,onCategory,onGame,disabled,openSignal
   useEffect(()=>{const key=(e:KeyboardEvent)=>{if(disabled||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return;if((e.key.toLowerCase()==="k"&&(e.metaKey||e.ctrlKey))||e.key==="/"){e.preventDefault();setOpen(true);}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);},[disabled]);
   useEffect(()=>{if(open){dialog.current?.showModal();input.current?.focus();}else dialog.current?.close();},[open]);
   const matches=platformGames.flatMap((g,index)=>(category==="Все игры"||category===g.genre)&&[g.title,g.genre,g.description,g.detail].join(" ").toLocaleLowerCase("ru").includes(query.trim().toLocaleLowerCase("ru"))?[{g,index}]:[]);
-  const jump=(id:string)=>{close();document.getElementById(id)?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"});};
+  const jump=(id:string)=>{close();document.getElementById(id)?.scrollIntoView({behavior:prefersStaticPlatform(window.matchMedia("(prefers-reduced-motion: reduce)"))?"instant":"smooth",block:"start"});};
   return <>
     <nav className="spatialSceneNav" aria-label="Навигация по сцене" hidden={disabled}><button ref={opener} type="button" onClick={()=>setOpen(true)} aria-label="Открыть навигатор и поиск игр"><span aria-hidden="true">⌕</span><span className="spatialNavLabel">Миры</span><span className="spatialNavChapter">/ {chapter}</span></button><a href="#spatial-lab">LAB ↘</a></nav>
     <dialog ref={dialog} className="spatialIndex" aria-label="Навигатор BLACKCROWN" onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===dialog.current)close();}}>

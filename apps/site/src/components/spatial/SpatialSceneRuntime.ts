@@ -18,7 +18,7 @@ import { finishHeroMaterials } from "./SpatialHeroMaterial";
 import { createHeroStudio } from "./SpatialHeroStudio";
 import { SpatialGalleryStage } from "./SpatialGalleryStage";
 import { spatialArrivalEnd, spatialChoreography, spatialInterludeVisible, spatialWorldBlend } from "./SpatialChoreography";
-import { spatialAxisJourney, spatialAxisTurn, type SpatialJourneyStops } from "./SpatialAxis";
+import { applySculptureParallax, spatialAxisJourney, spatialAxisTurn, type SpatialJourneyStops } from "./SpatialAxis";
 import { SpatialCloth } from "./SpatialCloth";
 import { SpatialRefraction, SPATIAL_NATIVE_WARMUP_SIZE } from "./SpatialRefraction";
 import { panelFrontWidth, panelScreenPosition } from "./panelProjection";
@@ -355,8 +355,11 @@ export class SpatialSceneRuntime {
   setDetailOpen(open:boolean){
     if(this.detailOpen===open)return;
     this.detailOpen=open;
-    if(open){const selected=this.options.stage.querySelector<HTMLElement>('.spatialGamePanel[data-selected="true"]')?.getBoundingClientRect();this.focusSide=selected&&selected.left+selected.width*.5<this.viewportWidth*.5?-1:1;this.cancelGrab();}
-    if(open)this.releaseOptics();
+    if(open){
+      const selected=this.options.stage.querySelector<HTMLElement>('.spatialGamePanel[data-selected="true"]')?.getBoundingClientRect();
+      this.focusSide=selected&&selected.left+selected.width*.5<this.viewportWidth*.5?-1:1;
+      this.cancelGrab();this.clearPointer();this.releaseOptics();
+    }
     this.budget.suspend(this.budgetInactive(),frameLoop.now());
     this.gallery.invalidate();
     if(!open)this.onScroll();
@@ -399,6 +402,9 @@ export class SpatialSceneRuntime {
     this.motionQuery.addEventListener("change",this.onPreferenceChange);this.compactQuery.addEventListener("change",this.onPreferenceChange);
     window.addEventListener("scroll",this.onScroll,{passive:true});window.addEventListener("resize",this.resize,{passive:true});
     window.addEventListener("pointerdown",this.onGrabStart);window.addEventListener("pointerup",this.onGrabEnd);window.addEventListener("pointercancel",this.onGrabEnd);
+    document.documentElement.addEventListener("pointerleave",this.clearPointer);
+    window.addEventListener("blur",this.clearPointer);
+    this.pointerQuery.addEventListener("change",this.clearPointer);
     window.addEventListener("pointermove",this.onPointer,{passive:false});document.addEventListener("visibilitychange",this.onVisibility);
     window.addEventListener("spatialcasehandoff",this.onCaseHandoff);
   }
@@ -453,6 +459,11 @@ export class SpatialSceneRuntime {
     this.desiredProgress=spatialProgress(window.scrollY,this.stageTop,this.stageHeight,this.viewportHeight);
     this.requestFrame();
   };
+  private clearPointer=()=>{
+    this.desiredPointer.x=this.desiredPointer.y=0;
+    this.cloth.setHover(.5,.5,0);
+    this.requestFrame();
+  };
   private onPointer=(event:PointerEvent)=>{
     if(this.disposed||this.contextLost||this.reduced||this.paused||this.detailOpen)return;
     if(this.grab?.id===event.pointerId){
@@ -462,21 +473,25 @@ export class SpatialSceneRuntime {
       if(g.active){event.preventDefault();const b=g.element.getBoundingClientRect();this.cloth.grab(g.u,g.v,dx/b.width*.65,-dy/b.height*.4);this.requestFrame();return;}
     }
     if(!this.pointerQuery.matches||event.pointerType!=="mouse")return;
-    const cloth=(event.target as Element).closest(".spatialClothControl");
+    const cloth=event.target instanceof Element&&event.target.closest(".spatialClothControl");
     if(cloth){
       const box=cloth.getBoundingClientRect();
       this.cloth.setHover((event.clientX-box.left)/box.width,1-(event.clientY-box.top)/box.height,1);
       this.desiredPointer.x=this.desiredPointer.y=0;this.requestFrame();return;
     }
     this.cloth.setHover(.5,.5,0);
-    this.gallery.pointer(event);
-    if(this.compact)return;
-    this.desiredPointer.x=(event.clientX/Math.max(1,window.innerWidth)-.5)*.85;
-    this.desiredPointer.y=(event.clientY/Math.max(1,window.innerHeight)-.5)*.65;this.requestFrame();
+    if(event.target instanceof Element)this.gallery.pointer(event);
+    if(this.compact||!this.viewportWidth||!this.viewportHeight)return;
+    this.desiredPointer.x=(THREE.MathUtils.clamp(event.clientX/this.viewportWidth,0,1)-.5)*.85;
+    this.desiredPointer.y=(THREE.MathUtils.clamp(event.clientY/this.viewportHeight,0,1)-.5)*.65;this.requestFrame();
   };
   private onGrabStart=(event:PointerEvent)=>{
     if(this.contextLost||this.paused||this.reduced||this.detailOpen||event.button!==0)return;
-    const element=(event.target as Element).closest<HTMLElement>(".spatialClothControl");if(!element)return;const b=element.getBoundingClientRect();
+    // Keep both edges available to native back/forward gestures.
+    if(event.pointerType==="touch"&&(event.clientX<24||event.clientX>window.innerWidth-24))return;
+    const element=event.target instanceof Element&&event.target.closest<HTMLElement>(".spatialClothControl");
+    if(!element)return;
+    const b=element.getBoundingClientRect();
     this.grab={id:event.pointerId,x:event.clientX,y:event.clientY,u:(event.clientX-b.left)/b.width,v:1-(event.clientY-b.top)/b.height,active:false,element};
   };
   private onGrabEnd=(event:PointerEvent)=>{if(this.grab?.id!==event.pointerId)return;if(this.grab.active)this.grabFinished=frameLoop.now();this.cancelGrab();this.requestFrame();};
@@ -484,7 +499,8 @@ export class SpatialSceneRuntime {
     this.shaderAbort?.abort();
     const compact=this.compactQuery.matches,changed=compact!==this.compact;
     this.cancelGrab();
-    this.compact=compact;this.reduced=prefersStaticPlatform(this.motionQuery);this.desiredPointer.x=this.desiredPointer.y=0;
+    this.compact=compact;this.reduced=prefersStaticPlatform(this.motionQuery);this.clearPointer();
+    if(compact||this.reduced)this.pointer.x=this.pointer.y=0;
     this.atmosphere.setQuality(compact,this.reduced);
     this.cloth.setQuality(compact,this.reduced);
     this.faceLight.intensity=compact?1.05:.82;this.edgeLight.intensity=compact?2.65:2.4;
@@ -500,7 +516,7 @@ export class SpatialSceneRuntime {
   private onCaseHandoff=()=>{this.gallery.invalidate();this.requestFrame();};
   private onVisibility=()=>{
     this.budget.suspend(this.budgetInactive(),frameLoop.now());
-    if(document.hidden){this.cancelGrab();this.releaseOptics();this.stop();}else this.requestFrame();
+    if(document.hidden){this.clearPointer();this.cancelGrab();this.releaseOptics();this.stop();}else this.requestFrame();
   };
   private stop(){frameLoop.cancel(this.frame);this.frame=0;this.lastFrame=0;}
   private requestFrame=()=>{if(!this.disposed&&!this.contextLost&&!this.frame&&this.inView&&!document.hidden)this.frame=frameLoop.request(this.tick,"spatial-scene");};
@@ -516,8 +532,13 @@ export class SpatialSceneRuntime {
     this.progress=this.journey.update(this.desiredProgress,delta,{paused:this.paused,detailOpen:this.detailOpen,reduced:this.reduced});
     if(this.reduced)this.detailMotion.rebase([this.detailFocus?1:0]);else if(!this.paused)this.detailMotion.sample(now);
     this.detail=this.detailMotion.value[0];
-    this.pointer.x+=((this.reduced||this.detailOpen?0:this.paused?this.pointer.x:this.desiredPointer.x)-this.pointer.x)*blend;
-    this.pointer.y+=((this.reduced||this.detailOpen?0:this.paused?this.pointer.y:this.desiredPointer.y)-this.pointer.y)*blend;
+    // Snap the last subpixel of travel so stationary input stays cacheable.
+    if(!staticScene){
+      const pointerBlend=-Math.expm1(-Math.max(0,delta)/135);
+      const dx=this.desiredPointer.x-this.pointer.x,dy=this.desiredPointer.y-this.pointer.y;
+      this.pointer.x=Math.abs(dx)<1e-5?this.desiredPointer.x:this.pointer.x+dx*pointerBlend;
+      this.pointer.y=Math.abs(dy)<1e-5?this.desiredPointer.y:this.pointer.y+dy*pointerBlend;
+    }
     if(!this.detailOpen){
       const palette=spatialWorldBlend(this.progress,this.journeyStops,this.worldIndices);
       this.desiredAccent.set(WORLD_ACCENTS[palette.from]??WORLD_ACCENTS[0]);
@@ -526,7 +547,9 @@ export class SpatialSceneRuntime {
     }
     this.accent.lerp(this.desiredAccent,blend);this.accentLight.color.copy(this.accent);
     const snapshot={...INITIAL_SCROLL_SNAPSHOT,progress:this.progress,viewportWidth:this.viewportWidth,viewportHeight:this.viewportHeight,reducedMotion:this.reduced};
+    // Resolve the authored scroll path before adding the home-only camera offset.
     this.cameraRig!.update(snapshot,{x:0,y:0},0);
+    if(!this.compact&&!this.reduced)applySculptureParallax(this.camera,this.pointer,this.progress,this.journeyStops);
     // One restrained arrival, then scroll owns the pose. Elapsed freezes on pause.
     if(this.compact&&this.brandReady&&!this.reduced){
       const opening=1-THREE.MathUtils.smoothstep(this.progress,0,spatialArrivalEnd(this.journeyStops));
@@ -536,6 +559,9 @@ export class SpatialSceneRuntime {
     this.camera.updateMatrixWorld();
     this.updateObjects();
     this.scene.updateMatrixWorld();
+    // The poster owns the screen until the GLB and shaders are ready. loadBrand
+    // requests the first visible frame, even if the page is paused or reduced.
+    if(!this.brandReady){this.lastFrame=0;return;}
     if(this.cloth.visible)this.cloth.setOpticalBackgroundDepth(this.atmosphere.setLabDepth(this.clothBackgroundDepth(),this.camera.position.z,this.camera.position.y));
     else this.cloth.setOpticalBackgroundDepth(null);
     if(!this.detailOpen)this.gallery.update(this.camera,this.paused?window.scrollY:this.stageTop+this.progress*(this.stageHeight-this.viewportHeight),window.scrollY,this.reduced,this.brandReady);
@@ -581,10 +607,12 @@ export class SpatialSceneRuntime {
     const choreography=spatialChoreography(p,this.journeyStops),lab=choreography.departure;
     this.bloom?.setLabPresence(lab);
     const opening=this.compact?1-THREE.MathUtils.smoothstep(p,0,spatialArrivalEnd(this.journeyStops)):0;
-    this.keyLight.intensity=3.05+opening*1.2-lab*.85;
+    const portrait=1-choreography.arrival;
+    this.keyLight.position.set(-5-2*portrait,8-2*portrait,5-portrait);
+    this.keyLight.intensity=3.05+opening*1.2+portrait*1.4-lab*.85;
     this.faceLight.intensity=((this.compact?1.05:.82)+opening*.55)*(1-lab*.35);
-    this.edgeLight.intensity=((this.compact?2.65:2.4)+opening*.45)*(1-lab*.25);
-    this.anatomyLight.intensity=(this.compact?55:40)*(.65+choreography.arrival*.35)*(1-lab)+(this.compact?95:75)*lab;
+    this.edgeLight.intensity=((this.compact?2.65:2.4)+opening*.45+portrait*.9)*(1-lab*.25);
+    this.anatomyLight.intensity=(this.compact?55:40)*(1+portrait*.65)*(1-lab)+(this.compact?95:75)*lab;
     this.anatomyLight.position.set(-this.axisHeight*.1,this.axisHeight*.285,5.5);
     this.anatomyLight.target.position.set(-.1,this.axisHeight*.275,.5);
     const galleryPresence=this.journeyStops?THREE.MathUtils.smoothstep(p,this.journeyStops.intro*.6,this.journeyStops.intro*1.05):THREE.MathUtils.smoothstep(p,.08,.2);
@@ -656,6 +684,9 @@ export class SpatialSceneRuntime {
     this.contextRevision++;this.cancelGrab();
     this.resizeObserver?.disconnect();this.intersectionObserver?.disconnect();this.preferenceObserver?.disconnect();
     this.motionQuery.removeEventListener("change",this.onPreferenceChange);this.compactQuery.removeEventListener("change",this.onPreferenceChange);
+    document.documentElement.removeEventListener("pointerleave",this.clearPointer);
+    window.removeEventListener("blur",this.clearPointer);
+    this.pointerQuery.removeEventListener("change",this.clearPointer);
     window.removeEventListener("scroll",this.onScroll);window.removeEventListener("resize",this.resize);window.removeEventListener("pointermove",this.onPointer);document.removeEventListener("visibilitychange",this.onVisibility);
     window.removeEventListener("pointerdown",this.onGrabStart);window.removeEventListener("pointerup",this.onGrabEnd);window.removeEventListener("pointercancel",this.onGrabEnd);
     window.removeEventListener("spatialcasehandoff",this.onCaseHandoff);

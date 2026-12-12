@@ -1,3 +1,4 @@
+import { MathUtils, type PerspectiveCamera } from "three";
 import type { CameraKeyframe } from "../../experience/camera/CameraKeyframes";
 import { spatialArrivalEnd } from "./SpatialChoreography";
 
@@ -26,10 +27,13 @@ export function spatialAxisJourney({compact,width,height,slot,stops}:AxisViewpor
   const headX=-(slot.x/Math.max(1,width)*2-1)*halfHeight*width/Math.max(1,height);
   const headY=headCenter-(1-slot.y/Math.max(1,height)*2)*halfHeight;
   const entranceDepth=compact?22.2:26.8;
-  const entranceScale=(entranceDepth+depth-18.8)/depth;
+  // A tighter opening lens keeps the existing dolly and its endpoint intact.
+  // Compensate the lens change so the head still projects into the CSS slot.
+  const entranceFov=compact?fov:32;
+  const entranceScale=(entranceDepth+depth-18.8)/depth*Math.tan(entranceFov*Math.PI/360)/Math.tan(fov*Math.PI/360);
   const entrancePosition:[number,number,number]=[headX*entranceScale,headCenter+(headY-headCenter)*entranceScale,entranceDepth];
   const frames:CameraKeyframe[]=[
-    {progress:0,position:entrancePosition,target:[entrancePosition[0],entrancePosition[1],0],fov},
+    {progress:0,position:entrancePosition,target:[entrancePosition[0],entrancePosition[1],0],fov:entranceFov},
     {progress:.08,position:[headX,headY,18.8],target:[headX,headY,0],fov},
     {progress:.18,position:[headX,axisHeight*.20,18.8],target:[headX,axisHeight*.20,0],fov},
     {progress:.32,position:[headX*.45,axisHeight*.08,18.8],target:[headX*.45,axisHeight*.08,0],fov},
@@ -69,6 +73,21 @@ export function spatialAxisJourney({compact,width,height,slot,stops}:AxisViewpor
     frames.push({progress:1,position:[0,endY,17.8],target:[0,endY,0],fov});
   }
   return {axisHeight,frames};
+}
+
+/** Apply after the axial rig has restored the scroll pose. Converge at z=0:
+ * the nearest metal, the spine and the distant field move at different rates.
+ * The collection and LAB receive the original camera, including on reverse. */
+export function applySculptureParallax(camera:PerspectiveCamera,pointer:{x:number;y:number},progress:number,stops?:SpatialJourneyStops) {
+  const intro=stops?.intro??.18;
+  if(progress>=intro||(!pointer.x&&!pointer.y))return;
+  const weight=1-MathUtils.smoothstep(progress,Math.min(spatialArrivalEnd(stops),intro*.6),intro);
+  const {x,y,z}=camera.position;
+  // With the atmosphere's smoothed pointer range (±.425, ±.325), cap
+  // horizontal and vertical travel at roughly 7° and 3° respectively.
+  camera.position.x+=z*weight*pointer.x*.28;
+  camera.position.y-=z*weight*pointer.y*.17;
+  camera.lookAt(x,y,0);
 }
 
 /** One restrained turn around Y. Reverse scroll retraces it; pointer/time cannot add spin. */

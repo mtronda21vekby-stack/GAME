@@ -1,9 +1,62 @@
 import { describe, expect, it } from "vitest";
 import { PerspectiveCamera, Vector3 } from "three";
 import { DampedScalar, ScrollJourney, SurfaceMotion } from "../../src/components/spatial/spatialMotion";
-import { spatialAxisJourney,spatialAxisTurn } from "../../src/components/spatial/SpatialAxis";
+import { applySculptureParallax, spatialAxisJourney,spatialAxisTurn } from "../../src/components/spatial/SpatialAxis";
 import { CameraRig } from "../../src/experience/camera/CameraRig";
 import { INITIAL_SCROLL_SNAPSHOT } from "../../src/experience/types";
+
+describe("Home sculpture camera",()=>{
+  const width=1440,height=900;
+  const stops={about:.13,intro:.22,projects:[.32,.46,.6,.74],exit:.82,lab:.93};
+  const slot={x:width*.67,y:height*.52,width:720,height:702};
+  const {frames,axisHeight}=spatialAxisJourney({compact:false,width,height,slot,stops});
+  const camera=new PerspectiveCamera(38,width/height,.1,100);
+  const rig=new CameraRig(camera,frames,true);
+  const pose=(progress:number,x=0,y=0)=>{
+    rig.update({...INITIAL_SCROLL_SNAPSHOT,progress,viewportWidth:width,viewportHeight:height},{x:0,y:0},0);
+    applySculptureParallax(camera,{x,y},progress,stops);
+    camera.updateMatrixWorld();
+    return camera.matrixWorldInverse.toArray();
+  };
+
+  it("keeps the skull in its layout slot at both ends of the opening lens change",()=>{
+    for(const frame of frames.slice(0,2)){
+      pose(frame.progress);
+      const head=new Vector3(0,axisHeight*.35,0).project(camera);
+      expect((1+head.x)*width/2).toBeCloseTo(slot.x,6);
+      expect((1-head.y)*height/2).toBeCloseTo(slot.y,6);
+    }
+  });
+
+  it("moves the eye and separates near and far geometry across a stationary focal point",()=>{
+    pose(0);
+    const origin=camera.position.clone();
+    const screenX=(z:number)=>new Vector3(origin.x,origin.y,z).project(camera).x*width/2;
+    pose(0,.425,-.325);
+    expect(camera.position.x-origin.x).toBeGreaterThan(2);
+    expect(camera.position.y-origin.y).toBeGreaterThan(1);
+    expect(camera.position.z).toBe(origin.z);
+    expect(screenX(0)).toBeCloseTo(0,6);
+    expect(screenX(3)).toBeLessThan(-16);
+    expect(screenX(-6)).toBeGreaterThan(25);
+    pose(0,-.425,.325);
+    expect(screenX(3)).toBeGreaterThan(16);
+    expect(screenX(-6)).toBeLessThan(-25);
+  });
+
+  it("retraces the same offset on reverse without leaking into collection or LAB",()=>{
+    const journey=[0,.03,.11,.17,.215,stops.intro,...stops.projects,stops.exit,stops.lab,1];
+    const forward=journey.map(progress=>pose(progress,.4,-.3));
+    for(let i=journey.length-1;i>=0;i--){
+      const progress=journey[i];
+      expect(pose(progress,.4,-.3)).toEqual(forward[i]);
+      if(progress>=stops.intro)expect(pose(progress)).toEqual(forward[i]);
+    }
+    expect(pose(0)).not.toEqual(forward[0]);
+    const before=pose(stops.intro-1e-5,.4,-.3);
+    pose(stops.intro-1e-5).forEach((value,i)=>expect(value).toBeCloseTo(before[i],5));
+  });
+});
 
 describe("Interruptible spatial motion", () => {
   it.each([false,true])("keeps the scroll-owned turn monotone and bounded (compact=%s)",compact=>{
