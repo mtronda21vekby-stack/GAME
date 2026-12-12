@@ -35,7 +35,14 @@ export default function SpatialHome() {
   const [sceneStatus, setSceneStatus] = React.useState<"loading" | "ready" | "fallback">("loading");
   const [load,setLoad]=React.useState({complete:0,total:0,phase:"download"});
   const onProgress = React.useCallback((complete:number,total:number,phase="download") => setLoad({complete,total,phase}), []);
-  const closeDetail = React.useCallback(() => { detailCommand.current={open:false,index:null};sceneRef.current?.setDetailOpen(false); setDetailFocus(false); setDetailOpen(false);setDetailIndex(null);if(searchAfterClose.current){searchAfterClose.current=false;setNavigatorSignal(value=>value+1);} }, []);
+  const closeDetail = React.useCallback(() => {
+    // A direct case link can close without a popstate event.
+    closingRequested.current=false;
+    detailCommand.current={open:false,index:null};
+    sceneRef.current?.setDetailOpen(false);
+    setDetailFocus(false);setDetailOpen(false);setDetailIndex(null);
+    if(searchAfterClose.current){searchAfterClose.current=false;setNavigatorSignal(value=>value+1);}
+  }, []);
   const startClosingDetail = React.useCallback(() => setDetailFocus(false), []);
   const visibleGames = React.useMemo(() => platformGames.flatMap((item, index) => category === "Все игры" || item.genre === category ? [index] : []), [category]);
   const game = platformGames[worldIndex],detailGame=platformGames[detailIndex??worldIndex];
@@ -188,7 +195,7 @@ export default function SpatialHome() {
                 setClothTouch({x,y,key:(clothTouch?.key??0)+1,accepted});
               }}><span className="spatialClothFallback" aria-hidden="true"/>{clothTouch?.accepted&&<span key={clothTouch.key} className="spatialClothPulse" style={{left:clothTouch.x,top:clothTouch.y}} aria-hidden="true"/>}<span className="spatialClothHint" aria-hidden="true">Коснись поверхности <span>+</span></span></button>
             </section>
-            <section className="spatialAbout" aria-labelledby="spatial-about-title">
+            <section className="spatialAbout" id="spatial-outro" aria-labelledby="spatial-about-title">
               <div className="spatialAboutCopy"><p className="spatialEyebrow">05 / ПРОДОЛЖЕНИЕ</p><h2 id="spatial-about-title">Какой мир —<br/><span>следующий?</span></h2></div><div className="spatialAboutText"><p>Быстрый бой или тихая долина.<br/>Выбери, куда вернуться.</p><a className="platButton spatialReturnLink" href="#spatial-worlds">К коллекции <span aria-hidden="true">↑</span></a><div className="spatialActions"><a className="platTextLink" href="/about">О проекте <span aria-hidden="true">↗</span></a><a className="platTextLink" href="/support">Нужна помощь? <span aria-hidden="true">↗</span></a><a className="platTextLink" href="/nexus-lab">Сцена короны <span aria-hidden="true">↗</span></a></div></div>
               <div className="spatialOutroClothSlot" aria-hidden="true"/>
             </section>

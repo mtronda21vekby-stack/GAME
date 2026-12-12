@@ -14,7 +14,9 @@ export function spatialCaseIndex(hash:string){
 export function writeSpatialCase(history:Pick<History,"state"|"pushState"|"replaceState">&Partial<Pick<History,"scrollRestoration">>,location:Pick<Location,"pathname"|"search">,index:number,view:SpatialReturn,replace=false){
   const game=platformGames[index];if(!game)return false;
   try{
-    const state={...(record(history.state)?history.state:{}),[KEY]:{version:1,pushed:true,origin:{...view}}};
+    // Replacing a deep link must not claim the preceding page as our gallery.
+    const pushed=!replace||hasSpatialCaseEntry(history.state);
+    const state={...(record(history.state)?history.state:{}),[KEY]:{version:1,pushed,origin:{...view}}};
     const url=location.pathname+location.search+"#game/"+game.id;
     if(replace)history.replaceState(state,"",url);else history.pushState(state,"",url);
   }catch{return false;} // Browser history quotas must not block the visible case.

@@ -162,6 +162,7 @@ export class SpatialSceneRuntime {
   }
 
   private configureBloom() {
+    if(this.contextLost&&!this.restoring)return;
     if(this.compact||this.constrained||this.budget.snapshot().level>=3){if(this.bloom)this.shaderAbort?.abort();this.bloom?.dispose();this.bloom=undefined;return;}
     if(!this.bloom&&this.rendererHost){
       try{this.bloom=new SpatialBloom(this.rendererHost.renderer,this.scene,this.camera);}catch{/* Keep the 3D scene usable if HDR targets are unavailable. */}
@@ -307,6 +308,10 @@ export class SpatialSceneRuntime {
       this.updateMotionHold();
       this.stop();this.cancelGrab();this.budget.suspend(true,frameLoop.now());
       this.cloth.setOptics(null,1,1,0);this.cloth.setDepthOptics(null,this.camera.near,this.camera.far);this.refraction?.dispose();this.refraction=undefined;this.opticsWeight=0;
+      // Discard targets while their context is lost. Once restored, deleting
+      // the old framebuffer handles in the new context is INVALID_OPERATION.
+      this.scene.environment=null;this.environment?.dispose();this.environment=undefined;
+      this.bloom?.dispose();this.bloom=undefined;
       this.options.stage.dataset.contextState="lost";this.options.onStatus("fallback");
     }else if(this.contextLost&&!this.restoring){void this.restoreContext();}
   };
@@ -314,9 +319,8 @@ export class SpatialSceneRuntime {
     if(!this.rendererHost||this.disposed)return;
     this.restoring=true;const revision=this.contextRevision;
     try{
-      const previous=this.environment;
-      this.environment=createHeroStudio(this.rendererHost.renderer,this.compact);this.scene.environment=this.environment.texture;previous?.dispose();
-      this.bloom?.dispose();this.bloom=undefined;this.configureBloom();this.createRefraction();this.resize();
+      this.environment=createHeroStudio(this.rendererHost.renderer,this.compact);this.scene.environment=this.environment.texture;
+      this.configureBloom();this.createRefraction();this.resize();
       let studioCompact=this.compact,warmed=false;
       // One in-flight recovery. A model attached during warmup invalidates only
       // that preparation, never publishes an unprepared replacement as ready.
@@ -403,7 +407,8 @@ export class SpatialSceneRuntime {
     window.addEventListener("scroll",this.onScroll,{passive:true});window.addEventListener("resize",this.resize,{passive:true});
     window.addEventListener("pointerdown",this.onGrabStart);window.addEventListener("pointerup",this.onGrabEnd);window.addEventListener("pointercancel",this.onGrabEnd);
     document.documentElement.addEventListener("pointerleave",this.clearPointer);
-    window.addEventListener("blur",this.clearPointer);
+    window.addEventListener("lostpointercapture",this.onGrabEnd);
+    window.addEventListener("blur",this.onBlur);
     this.pointerQuery.addEventListener("change",this.clearPointer);
     window.addEventListener("pointermove",this.onPointer,{passive:false});document.addEventListener("visibilitychange",this.onVisibility);
     window.addEventListener("spatialcasehandoff",this.onCaseHandoff);
@@ -459,7 +464,12 @@ export class SpatialSceneRuntime {
     this.desiredProgress=spatialProgress(window.scrollY,this.stageTop,this.stageHeight,this.viewportHeight);
     this.requestFrame();
   };
+  private onBlur=()=>{
+    this.cancelGrab();
+    this.clearPointer();
+  };
   private clearPointer=()=>{
+    this.gallery.clearPointer();
     this.desiredPointer.x=this.desiredPointer.y=0;
     this.cloth.setHover(.5,.5,0);
     this.requestFrame();
@@ -685,7 +695,8 @@ export class SpatialSceneRuntime {
     this.resizeObserver?.disconnect();this.intersectionObserver?.disconnect();this.preferenceObserver?.disconnect();
     this.motionQuery.removeEventListener("change",this.onPreferenceChange);this.compactQuery.removeEventListener("change",this.onPreferenceChange);
     document.documentElement.removeEventListener("pointerleave",this.clearPointer);
-    window.removeEventListener("blur",this.clearPointer);
+    window.removeEventListener("lostpointercapture",this.onGrabEnd);
+    window.removeEventListener("blur",this.onBlur);
     this.pointerQuery.removeEventListener("change",this.clearPointer);
     window.removeEventListener("scroll",this.onScroll);window.removeEventListener("resize",this.resize);window.removeEventListener("pointermove",this.onPointer);document.removeEventListener("visibilitychange",this.onVisibility);
     window.removeEventListener("pointerdown",this.onGrabStart);window.removeEventListener("pointerup",this.onGrabEnd);window.removeEventListener("pointercancel",this.onGrabEnd);

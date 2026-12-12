@@ -65,8 +65,16 @@ export class SpatialGalleryStage {
   }
 
   invalidate(){this.previous="";}
+  clearPointer(){
+    if(!this.hoverId)return;
+    const surface=this.surfaces.find(item=>item.article.dataset.gameId===this.hoverId);
+    surface?.article.style.removeProperty("--panel-light-x");
+    this.hoverId="";this.hoverX=this.hoverY=0;
+    this.invalidate();
+  }
   pointer(event:PointerEvent){
     if(event.pointerType!=="mouse")return;const panel=(event.target as Element).closest<HTMLElement>(".spatialGamePanel");
+    if(panel?.dataset.gameId!==this.hoverId)this.clearPointer();
     this.hoverId=panel?.dataset.gameId??"";
     const b=panel?.getBoundingClientRect();this.hoverX=b?Math.max(-1,Math.min(1,(event.clientX-b.left)/b.width*2-1)):0;this.hoverY=b?Math.max(-1,Math.min(1,(event.clientY-b.top)/b.height*2-1)):0;
     panel?.style.setProperty("--panel-light-x",String((this.hoverX+1)*50)+"%");this.invalidate();
@@ -114,6 +122,7 @@ export class SpatialGalleryStage {
   }
 
   clear(){
+    this.clearPointer();
     for(const surface of this.surfaces){
       surface.element.style.removeProperty("transform");surface.article.style.removeProperty("--plane-factor");surface.article.style.removeProperty("z-index");delete surface.article.dataset.projection;delete surface.article.dataset.plane;delete surface.article.dataset.mediaDepth;surface.backing?.removeFromParent();
     }

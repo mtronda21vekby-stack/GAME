@@ -16,6 +16,21 @@ describe("Case history ownership",()=>{
     expect(hasSpatialCaseEntry(history.state)).toBe(true);at=0;expect(hasSpatialCaseEntry(history.state)).toBe(false);at=1;expect(spatialCaseIndex(entries[at].url.slice(1))).toBe(2);
     clearSpatialCase(history,{pathname:"/",search:""});expect(history.state).toEqual({router:{key:4}});expect(entries[1].url).toBe("/");
   });
+  it("does not navigate back to another site when cycling a deep-linked case",()=>{
+    const history={
+      state: {router:{key:1}} as unknown,
+      pushState(){throw new Error("unexpected push");},
+      replaceState(state:unknown){this.state=state;},
+    };
+    const location={pathname:"/",search:""},origin={worldIndex:0,category:"Все игры",scrollY:1517};
+    for(const index of [1,2,0]){
+      expect(writeSpatialCase(history,location,index,origin,true)).toBe(true);
+      expect(hasSpatialCaseEntry(history.state)).toBe(false);
+      expect(spatialCaseOrigin(history.state)).toEqual(origin);
+    }
+    expect(clearSpatialCase(history,location)).toBe(true);
+    expect(history.state).toEqual({router:{key:1}});
+  });
   it("rejects unbounded return coordinates and retains a copy of a valid origin",()=>{
     expect(spatialCaseOrigin({blackcrownCase:{origin:{worldIndex:1,category:"Все игры",scrollY:Infinity}}})).toBeUndefined();
     expect(spatialCaseOrigin({blackcrownCase:{origin:{worldIndex:99,category:"Все игры",scrollY:1}}})).toBeUndefined();

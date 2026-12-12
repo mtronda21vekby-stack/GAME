@@ -263,7 +263,10 @@ export function GameDetail({ open, origin, game, canCycle, paused, onTogglePause
   useClientLayoutEffect(()=>{
     if(!open||previousGame.current===game.id)return;
     // A related case stays in the same native modal, with the same media clock.
-    cancelFrame();dialogRef.current?.scrollTo({top:0,behavior:"instant"});setArrived(false);
+    // Replacing the keyed preview can remove its focused play button.
+    const dialog=dialogRef.current;
+    if(dialog?.open&&!dialog.contains(document.activeElement))closeRef.current?.focus({preventScroll:true});
+    cancelFrame();dialog?.scrollTo({top:0,behavior:"instant"});setArrived(false);
     mediaBox.current=baseRect();const related=[...endpoint.current];related[4]=.3;surface.rebase(related);phase.current="opening";
     previousGame.current=game.id;
     if(staticMotion()){settle();return;}

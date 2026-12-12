@@ -9,7 +9,7 @@ export function SpatialNavigator({category,onCategory,onGame,disabled,openSignal
   const [open,setOpen]=useState(false),[query,setQuery]=useState("");const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLInputElement>(null),opener=useRef<HTMLButtonElement>(null);
   const [chapter,setChapter]=useState("Начало");
   useEffect(()=>{
-    let raf=0;const sections=["spatial-start","spatial-intro","spatial-games","spatial-transition","spatial-lab"],names=["Начало","О платформе","Игры","Переход","Лаборатория"];
+    let raf=0;const sections=["spatial-start","spatial-intro","spatial-games","spatial-transition","spatial-lab","spatial-outro"],names=["Начало","О платформе","Игры","Переход","Лаборатория","Продолжение"];
     const read=()=>{raf=0;let index=0;sections.forEach((id,i)=>{if((document.getElementById(id)?.getBoundingClientRect().top??Infinity)<innerHeight*.42)index=i;});setChapter(names[index]);};
     const scroll=()=>{if(!raf)raf=requestAnimationFrame(read);};read();window.addEventListener("scroll",scroll,{passive:true});return()=>{window.removeEventListener("scroll",scroll);cancelAnimationFrame(raf);};
   },[]);
