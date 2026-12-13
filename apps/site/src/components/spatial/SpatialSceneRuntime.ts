@@ -19,11 +19,10 @@ import { createHeroStudio } from "./SpatialHeroStudio";
 import { SpatialGalleryStage } from "./SpatialGalleryStage";
 import { spatialArrivalEnd, spatialChoreography, spatialWorldBlend } from "./SpatialChoreography";
 import { applySculptureParallax, spatialAxisJourney, spatialAxisTurn, type SpatialJourneyStops } from "./SpatialAxis";
-import { installationFrames } from "./SpatialPortrait";
-import { SilverTide } from "./SilverTide";
+import { installationFrames, studioZ } from "./SpatialPortrait";
+import { SpatialFlight } from "./SpatialFlight";
 import { SpatialCloth } from "./SpatialCloth";
 import { SpatialRefraction, SPATIAL_NATIVE_WARMUP_SIZE } from "./SpatialRefraction";
-import { panelFrontWidth, panelScreenPosition } from "./panelProjection";
 import { labGesture, labSurface } from "./labSurface";
 import { ScrollJourney, SurfaceMotion, SPATIAL_TIMING } from "./spatialMotion";
 import { WORLD_ACCENTS, spatialProgress } from "./spatialState";
@@ -35,7 +34,7 @@ type SceneOptions = { host:HTMLElement; stage:HTMLElement; onStatus:(status:"rea
 /** The sculpture and atmosphere share one scroll clock; game panels stay in native layout. */
 export class SpatialSceneRuntime {
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(38,1,.1,100);
+  private readonly camera = new THREE.PerspectiveCamera(38,1,.1,240);
   private cameraRig?:CameraRig;
   private readonly brand = new THREE.Group();
   private readonly journey = new ScrollJourney();
@@ -54,7 +53,8 @@ export class SpatialSceneRuntime {
   private readonly lightAim = new THREE.Vector3();
   private readonly gallery:SpatialGalleryStage;
   private axisHeight=1;
-  private readonly tide=new SilverTide();
+  private readonly flight=new SpatialFlight();
+  private readonly exhibits=new THREE.Group();
   private struckAt=-Infinity;
   private brandAbort?:AbortController;
   private shaderAbort?:AbortController;
@@ -100,11 +100,11 @@ export class SpatialSceneRuntime {
   private paused=false; private inView=true; private disposed=false;
 
   constructor(private readonly options:SceneOptions) {
-    this.gallery=new SpatialGalleryStage(options.stage,this.scene,this.requestFrame);
+    this.gallery=new SpatialGalleryStage(options.stage,this.exhibits,this.requestFrame);
     this.atmosphere=new SpatialAtmosphere(this.compact);
     this.atmosphere.setQuality(this.compact,this.reduced);
     this.cloth=new SpatialCloth(this.compact);this.cloth.setQuality(this.compact,this.reduced);
-    this.scene.add(this.brand,this.atmosphere,this.cloth,this.tide);
+    this.scene.add(this.brand,this.atmosphere,this.cloth,this.flight,this.exhibits);
     try {
       const preset=this.compact?COMPACT_PRESET:DESKTOP_PRESET;
       this.rendererHost=new RendererHost({container:options.host,preset:{...preset,dprCap:Math.min(this.constrained?1:Infinity,preset.dprCap)},powerPreference:this.compact?"low-power":"high-performance",onContextState:this.onContextState});
@@ -499,11 +499,10 @@ export class SpatialSceneRuntime {
     const journey=spatialAxisJourney({compact:this.compact,width:this.viewportWidth,height:this.viewportHeight,
       slot:{x:this.brandSlot.x,y:this.brandSlot.pageY-this.stageTop,width:this.brandSlot.width,height:this.brandSlot.height},stops:this.journeyStops});
     const stops=this.journeyStops;
-    this.tide.setAxis(journey.axisHeight);
     const frames=stops?installationFrames(journey.frames,stops,journey.axisHeight,this.camera.aspect,
       this.viewportHeight,this.compact,this.reduced):journey.frames;
     this.cameraRig=new CameraRig(this.camera,frames,true);
-    this.brand.scale.setScalar(journey.axisHeight/4.2);this.brand.position.set(0,0,0);
+    this.brand.scale.setScalar(journey.axisHeight/4.2);this.brand.position.set(0,0,studioZ);
     this.axisHeight=journey.axisHeight;
     this.anatomyLight.position.set(-this.axisHeight*.1,this.axisHeight*.285,5.5);
     this.anatomyLight.target.position.set(-.1,this.axisHeight*.275,.5);
@@ -647,11 +646,31 @@ export class SpatialSceneRuntime {
       this.desiredAccent.lerp(this.paletteTarget,palette.mix);
     }
     this.accent.lerp(this.desiredAccent,blend);this.accentLight.color.copy(this.accent);
-    const snapshot={...INITIAL_SCROLL_SNAPSHOT,progress:this.progress,viewportWidth:this.viewportWidth,viewportHeight:this.viewportHeight,reducedMotion:this.reduced};
+    // Reduced motion shows three fixed views, with no pan, roll or zoom.
+    const stops=this.journeyStops;
+    const pose=this.reduced&&stops
+      ?this.progress<stops.projects[0]*.59?0:this.progress<stops.exit?stops.projects[0]:1
+      :this.progress;
+    const snapshot={...INITIAL_SCROLL_SNAPSHOT,progress:pose,viewportWidth:this.viewportWidth,viewportHeight:this.viewportHeight,reducedMotion:this.reduced};
     // Resolve the authored scroll path before adding the home-only camera offset.
     this.cameraRig!.update(snapshot,{x:0,y:0},0);
-    if(!this.compact&&!this.reduced)applySculptureParallax(this.camera,this.pointer,this.progress,this.journeyStops);
-    if(this.detail>0&&!this.reduced){this.camera.position.x+=this.focusSide*(this.compact?.55:1.15)*this.detail;this.camera.position.z-=(this.compact?1.1:2)*this.detail;this.camera.lookAt(this.camera.position.x,this.camera.position.y,0);}
+    if(!this.compact&&!this.reduced&&this.camera.position.z>studioZ){
+      // Converge the pointer at the head, in studio-local coordinates.
+      this.camera.position.z-=studioZ;
+      applySculptureParallax(this.camera,this.pointer,this.progress,this.journeyStops);
+      this.camera.position.z+=studioZ;
+    }
+    if(this.detail>0&&!this.reduced){
+      this.camera.translateX(this.focusSide*(this.compact?.55:1.15)*this.detail);
+      this.camera.translateZ(-(this.compact?1.1:2)*this.detail);
+    }
+    if(!this.reduced&&this.journeyStops){
+      const {exit,projects,lab}=this.journeyStops;
+      const last=projects[projects.length-1];
+      const approach=THREE.MathUtils.smoothstep(this.progress,last,exit);
+      const settle=1-THREE.MathUtils.smoothstep(this.progress,exit,lab);
+      this.camera.rotateZ(-.19*approach*settle);
+    }
     this.camera.updateMatrixWorld();
     this.updateObjects();
     // The poster owns the screen until the GLB and shaders are ready. loadBrand
@@ -659,9 +678,13 @@ export class SpatialSceneRuntime {
     if(!this.brandReady){this.lastFrame=0;return;}
     if(this.cloth.visible){
       this.cloth.updateWorldMatrix(true,false);
-      this.cloth.setOpticalBackgroundDepth(this.atmosphere.setLabDepth(this.clothBackgroundDepth(),this.camera.position.z,this.camera.position.y));
+      this.cloth.setOpticalBackgroundDepth(studioZ-68.6);
     }else this.cloth.setOpticalBackgroundDepth(null);
     if(!this.detailOpen)this.gallery.update(this.camera,this.paused?window.scrollY:this.stageTop+this.progress*(this.stageHeight-this.viewportHeight),window.scrollY,this.reduced,this.brandReady);
+    // Scale about the optical centre, preserving every homogeneous XY/W
+    // coordinate. The projected covers stay in front of the coastal rocks.
+    this.exhibits.scale.setScalar(.06);
+    this.exhibits.position.copy(this.camera.position).multiplyScalar(.94);
     this.gallery.syncHandoff();
     const opticsTarget=!this.reduced&&!this.constrained&&!this.detailOpen&&this.budget.level===0&&!this.refraction?.snapshot().failed?1:0;
     if(this.reduced||this.constrained)this.opticsWeight=0;
@@ -707,10 +730,10 @@ export class SpatialSceneRuntime {
   }
   private updateObjects(){
     const p=this.progress,t=this.elapsed;
-    this.brand.visible=this.brandReady;
+    this.brand.visible=this.brandReady&&this.camera.position.z>studioZ-5;
     const choreography=spatialChoreography(p,this.journeyStops),lab=choreography.departure;
     const passage=p/Math.max(.001,this.journeyStops?.projects[0]??.2);
-    const turn=THREE.MathUtils.smoothstep(passage,this.reduced?.54:0,.78);
+    const turn=this.reduced?0:THREE.MathUtils.smoothstep(passage,0,.78);
     const tilt=.075*(1-turn);
     this.brand.rotation.set(0,THREE.MathUtils.lerp(-.42,spatialAxisTurn(p,this.compact,this.reduced),turn),tilt,"ZYX");
     // Rotate about the head, not the centre of the long spine.
@@ -718,7 +741,7 @@ export class SpatialSceneRuntime {
     const age=t-this.struckAt;
     const wave=!this.reduced&&age<1.1&&passage<.68?age/1.1:-1;
     const pulse=wave<0?0:Math.sin(Math.PI*Math.pow(wave,.66))**2;
-    this.tide.update(passage,lab,t,wave,this.reduced);
+    this.flight.update(this.camera,this.reduced?0:t,wave,this.detail);
     this.bloom?.setLabPresence(lab);
     const opening=this.compact?1-THREE.MathUtils.smoothstep(p,0,spatialArrivalEnd(this.journeyStops)):0;
     const portrait=1-choreography.arrival;
@@ -751,11 +774,16 @@ export class SpatialSceneRuntime {
       this.spineLight.intensity+=64*side*THREE.MathUtils.smoothstep(passage,.2,.55);
     }
     this.accentLight.intensity=5+120*pulse;
-    this.atmosphereOrigin.set(0,this.reduced?0:this.camera.position.y*lab,0);
+    this.anatomyLight.position.z+=studioZ;
+    this.anatomyLight.target.position.z+=studioZ;
+    this.spineLight.position.z+=studioZ;
+    this.spineLight.target.position.z+=studioZ;
+    this.atmosphereOrigin.set(0,0,studioZ);
     this.atmosphere.setChoreography(choreography.arrival,lab);
     const atmosphereDpr=Math.min(this.bloom?1.25:Infinity,this.rendererHost!.renderer.getPixelRatio());
-    this.atmosphere.update(t,p,this.detail,this.pointer,this.atmosphereOrigin,atmosphereDpr,this.accent,lab);
-    this.accentLight.position.set(2,this.camera.position.y+2,4);
+    if(this.brand.visible)this.atmosphere.update(t,p,this.detail,this.pointer,this.atmosphereOrigin,atmosphereDpr,this.accent,0);
+    else this.atmosphere.visible=false;
+    this.accentLight.position.set(2,this.camera.position.y+2,studioZ+4);
     // Outside LAB there is no second pose or background copy of this mesh.
     const sheet=window.scrollY>=this.clothAfter&&this.brandReady&&!this.detailOpen
       ?this.clothSlot?.getBoundingClientRect():undefined;
@@ -766,14 +794,17 @@ export class SpatialSceneRuntime {
     }
     this.cloth.visible=true;
     this.cloth.material.opacity=THREE.MathUtils.smoothstep(sheet.bottom,58,126);
-    const position=panelScreenPosition(this.camera,surface.x,surface.y,this.viewportWidth,this.viewportHeight,4.4);
-    const unit=panelFrontWidth(this.camera,this.viewportWidth,1,position);
-    this.cloth.position.copy(position);
+    // Keep LAB in front of the enclosing wall. The button and metal share
+    // one camera-facing local plane even during the diagonal approach.
+    const depth=4.6, unit=this.viewportHeight/(2*depth*Math.tan(this.camera.fov*Math.PI/360));
+    const position=this.cloth.position.set((surface.x-this.viewportWidth*.5)/unit,(this.viewportHeight*.5-surface.y)/unit,-depth)
+      .applyQuaternion(this.camera.quaternion).add(this.camera.position);
     this.cloth.scale.set(surface.width/unit,surface.height/unit,surface.width/unit*.68);
     // Unroll the actual LAB sheet only as its leading edge enters the window.
     const unroll=this.reduced?1:THREE.MathUtils.smoothstep(this.viewportHeight-sheet.top,0,Math.min(sheet.height*.64,this.viewportHeight*.26));
     this.cloth.setEntrance(.18+.82*unroll);
     this.cloth.rotation.set(0,(1-unroll)*.56,(1-unroll)*-.17);
+    this.cloth.quaternion.premultiply(this.camera.quaternion);
     this.cloth.update(this.reduced?0:t);
     this.lightAim.set(position.x-3,position.y+3,position.z+5.5);
     this.anatomyLight.position.lerp(this.lightAim,lab);
