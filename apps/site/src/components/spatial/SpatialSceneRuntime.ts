@@ -19,7 +19,7 @@ import { createHeroStudio } from "./SpatialHeroStudio";
 import { SpatialGalleryStage } from "./SpatialGalleryStage";
 import { spatialArrivalEnd, spatialChoreography, spatialWorldBlend } from "./SpatialChoreography";
 import { applySculptureParallax, spatialAxisJourney, spatialAxisTurn, type SpatialJourneyStops } from "./SpatialAxis";
-import { sculptureMount, installationFrames, studioZ } from "./SpatialPortrait";
+import { sculptureMount, installationFrames, stillDepth, studioZ } from "./SpatialPortrait";
 import { SpatialFlight } from "./SpatialFlight";
 import { SpatialCloth } from "./SpatialCloth";
 import { SpatialRefraction, SPATIAL_NATIVE_WARMUP_SIZE } from "./SpatialRefraction";
@@ -735,6 +735,10 @@ export class SpatialSceneRuntime {
   private updateObjects(){
     const p=this.progress,t=this.elapsed;
     this.brand.visible=this.brandReady&&this.camera.position.z>studioZ-5;
+    // Keep a constant optical depth for the distant static full-length view.
+    // The ordinary flight, gallery and LAB use the original fog unchanged.
+    if(this.scene.fog instanceof THREE.FogExp2)
+      this.scene.fog.density=this.reduced && this.brand.visible ? .48/stillDepth(this.axisHeight) : .026;
     const choreography=spatialChoreography(p,this.journeyStops),lab=choreography.departure;
     const passage=p/Math.max(.001,this.journeyStops?.projects[0]??.2);
     const turn=this.reduced?0:THREE.MathUtils.smoothstep(passage,0,.78);

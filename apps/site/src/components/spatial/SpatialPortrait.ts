@@ -6,6 +6,7 @@ import type { SpatialJourneyStops } from "./SpatialAxis";
 export const studioZ=70;
 export const seaY=-3;
 export const gateX=5.8;
+export const stillDepth=(axis:number)=>axis*2.55;
 export const gateSlope=.19;
 // Hang the model with the last vertebra at the opening's elevation. Moving
 // along the rake of the steel also preserves the opening portrait exactly.
@@ -40,7 +41,7 @@ export function installationFrames(frames:CameraKeyframe[], stops:SpatialJourney
   if(reduced){
     // Keep both ends inside the clear area between the header and title.
     // This fixed camera reuses the same mesh, shader and texture set.
-    const whole=pose(0,mount.x+axis*.026,mount.y-axis*.124,axis*2.55,0,0,35);
+    const whole=pose(0,mount.x+axis*.026,mount.y-axis*.124,stillDepth(axis),0,0,35);
     const open=pose(first,6.4,2.2,-22,-1.05,-.75,view-5);
     return [whole,still(whole,first*.45),still(open,first*.78),still(open,leave(.35)),still(lab,dive(.1)),still(lab,1)];
   }
