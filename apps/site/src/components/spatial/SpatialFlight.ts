@@ -230,6 +230,7 @@ export class SpatialFlight extends THREE.Group {
     const u=this.finish.uniforms;
     const eye=u.uEye.value as THREE.Vector3;
     eye.copy(camera.position);eye.z-=studioZ;
+    u.uSun.value.set(beacon.x,15.65,-112).sub(eye).normalize();
     u.uClock.value=time;u.uWave.value=wave;u.uDetail.value=detail;
     this.split.visible=eye.z>-9;
     this.basin.visible=eye.y>seaY-3.5;

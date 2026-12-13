@@ -48,5 +48,5 @@ export function flightPath(camera:PerspectiveCamera,frames:CameraKeyframe[],offs
 
 export function flightRoll(progress:number,last:number,exit:number,lab:number){
   const t=Math.min(1,Math.max(0,progress<exit?(progress-last)/(exit-last):(lab-progress)/(lab-exit)));
-  return -.115*t*t*t*(t*(t*6-15)+10);
+  return -.093*t*t*t*(t*(t*6-15)+10);
 }

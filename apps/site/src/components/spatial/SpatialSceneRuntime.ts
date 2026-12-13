@@ -72,6 +72,8 @@ export class SpatialSceneRuntime {
   private idleTimer=0;
   private resting=false;
   private clothAfter=0;
+  private markWarm=false;
+  private bufferCap=0;
   private heroAlpha=-1;
   private readonly renderSize=new THREE.Vector2();
   private opticsWeight=0;private opticsLastSeen=-Infinity;
@@ -109,7 +111,8 @@ export class SpatialSceneRuntime {
     this.scene.add(this.brand,this.atmosphere,this.cloth,this.flight,this.exhibits);
     try {
       const preset=this.compact?COMPACT_PRESET:DESKTOP_PRESET;
-      this.rendererHost=new RendererHost({container:options.host,preset:{...preset,dprCap:Math.min(this.constrained?1:Infinity,preset.dprCap)},powerPreference:this.compact?"low-power":"high-performance",onContextState:this.onContextState});
+      this.bufferCap=Math.min(this.constrained?1:Infinity,preset.dprCap);
+      this.rendererHost=new RendererHost({container:options.host,preset:{...preset,dprCap:this.bufferCap},powerPreference:this.compact?"low-power":"high-performance",onContextState:this.onContextState});
       this.rendererHost.renderer.domElement.className="spatialSceneCanvas";
       this.rendererHost.renderer.info.autoReset=false;
       this.rendererHost.setExposure(1.02);
@@ -313,12 +316,21 @@ export class SpatialSceneRuntime {
   private applyBudget(qualityOnly=false){
     if(!this.rendererHost)return;
     const level=this.budget.level,preset=this.compact?COMPACT_PRESET:DESKTOP_PRESET;
-    const cap=this.compact&&level>0 ? .85 : level>=2 ? 1.05 : preset.dprCap;
-    this.rendererHost.setPreset({...preset,dprCap:Math.min(this.constrained?1:Infinity,cap)});
+    // Keep MSAA on the bone edges. Only the sustained sub-15 Hz case
+    // needs a smaller buffer. Pick the cap once for the whole budget step.
+    const compactCap=this.budget.snapshot().frame.p50>67?.76:.85;
+    const cap=this.compact&&level>0 ? compactCap : level>=2 ? 1.05 : preset.dprCap;
+    const dprCap=Math.min(this.constrained?1:Infinity,cap);
+    // Do not clear and reallocate an identical canvas on a budget step.
+    if(this.bufferCap!==dprCap){
+      this.bufferCap=dprCap;
+      this.rendererHost.setPreset({...preset,dprCap});
+    }
     this.options.stage.dataset.runtimeQuality=String(level);
     this.configureBloom();
     // Only the drawing buffer changes. Keep native slots and hit targets intact.
-    if(!qualityOnly||!this.compact)this.resize();
+    if(!qualityOnly)this.resize();
+    else this.bloom?.resize(this.viewportWidth,this.viewportHeight,this.rendererHost.renderer.getPixelRatio());
   }
   private cancelGrab(){
     const grab=this.grab;this.grab=undefined;
@@ -346,7 +358,7 @@ export class SpatialSceneRuntime {
       // the old framebuffer handles in the new context is INVALID_OPERATION.
       this.scene.environment=null;this.environment?.dispose();this.environment=undefined;
       this.bloom?.dispose();this.bloom=undefined;
-      this.gallery.clear();
+      this.gallery.clear();this.markWarm=false;
       this.options.stage.dataset.contextState="lost";this.options.onStatus("fallback");
     }else if(this.contextLost&&!this.restoring){void this.restoreContext();}
   };
@@ -636,7 +648,10 @@ export class SpatialSceneRuntime {
     if(quality)this.applyBudget(true);
     const staticScene=this.reduced||this.paused,blend=staticScene?1:-Math.expm1(-Math.max(0,delta)/180);
     if(!staticScene)this.elapsed+=Math.min(delta,100)/1000;
-    this.progress=this.journey.update(this.desiredProgress,this.compact?delta*2:delta,{paused:this.paused,detailOpen:this.detailOpen,reduced:this.reduced});
+    if(!this.detailOpen&&!this.paused){
+      this.progress=this.reduced?this.journey.snap(this.desiredProgress):
+        this.journey.follow(this.desiredProgress,delta,this.stageHeight-this.viewportHeight);
+    }
     if(!staticScene&&!this.detailOpen&&Math.abs(this.progress-this.desiredProgress)*this.stageHeight<.025)
       this.progress=this.journey.snap(this.desiredProgress);
     if(this.reduced)this.detailMotion.rebase([this.detailFocus?1:0]);else if(!this.paused)this.detailMotion.sample(now);
@@ -654,7 +669,10 @@ export class SpatialSceneRuntime {
       this.paletteTarget.set(WORLD_ACCENTS[palette.to]??WORLD_ACCENTS[0]);
       this.desiredAccent.lerp(this.paletteTarget,palette.mix);
     }
-    this.accent.lerp(this.desiredAccent,blend);this.accentLight.color.copy(this.accent);
+    // The world palette already has a quintic ease on the rail. A second
+    // time filter made the illumination depend on the direction of approach.
+    this.accent.lerp(this.desiredAccent,this.detailOpen?blend:1);
+    this.accentLight.color.copy(this.accent);
     // Reduced motion shows three fixed views, with no pan, roll or zoom.
     const stops=this.journeyStops;
     const pose=this.reduced&&stops
@@ -689,7 +707,19 @@ export class SpatialSceneRuntime {
       this.cloth.updateWorldMatrix(true,false);
       this.cloth.setOpticalBackgroundDepth(studioZ-68.6);
     }else this.cloth.setOpticalBackgroundDepth(null);
-    if(!this.detailOpen)this.gallery.update(this.camera,this.paused?window.scrollY:this.stageTop+this.progress*(this.stageHeight-this.viewportHeight),window.scrollY,this.reduced,this.brandReady);
+    if(!this.detailOpen){
+      const scroll=window.scrollY;
+      if(!staticScene){
+        // Upload the existing textures one at a time, before they enter the
+        // viewport. No extra draw, video or texture copy at a chapter change.
+        const renderer=this.rendererHost.renderer;
+        if(!this.markWarm&&scroll>=this.clothAfter-this.viewportHeight*.74){
+          renderer.initTexture(this.cloth.mark.value);
+          this.markWarm=true;
+        }else this.gallery.prepareNext(scroll,renderer);
+      }
+      this.gallery.update(this.camera,this.paused?scroll:this.stageTop+this.progress*(this.stageHeight-this.viewportHeight),scroll,this.reduced,this.brandReady);
+    }
     // Scale about the optical centre, preserving every homogeneous XY/W
     // coordinate. The projected covers stay in front of the coastal rocks.
     this.exhibits.scale.setScalar(.06);
@@ -798,7 +828,10 @@ export class SpatialSceneRuntime {
     this.spineLight.target.position.z+=studioZ;
     this.atmosphere.setChoreography(choreography.arrival,lab);
     const atmosphereDpr=Math.min(this.bloom?1.25:Infinity,this.rendererHost!.renderer.getPixelRatio());
-    if(this.brand.visible)this.atmosphere.update(t,p,this.detail,this.pointer,this.atmosphereOrigin,atmosphereDpr,this.accent,0);
+    // Leave airborne light in the studio. At the actual aperture the
+    // particles have already faded out, including on a reverse crossing.
+    const presence=THREE.MathUtils.smoothstep(this.camera.position.z-studioZ,-2,6);
+    if(presence>0)this.atmosphere.update(t,p,this.detail,this.pointer,this.atmosphereOrigin,atmosphereDpr,this.accent,0,presence);
     else this.atmosphere.visible=false;
     this.accentLight.position.set(2+mount.x,this.camera.position.y+2,studioZ+4);
     // Outside LAB there is no second pose or background copy of this mesh.
@@ -810,7 +843,9 @@ export class SpatialSceneRuntime {
       this.cloth.visible=false;return;
     }
     this.cloth.visible=true;
-    this.cloth.material.opacity=THREE.MathUtils.smoothstep(sheet.bottom,58,126);
+    const advance=this.viewportHeight-sheet.top;
+    const rollIn=this.reduced?1:THREE.MathUtils.smoothstep(advance,0,Math.min(sheet.height*.38,this.viewportHeight*.17));
+    this.cloth.material.opacity=rollIn*THREE.MathUtils.smoothstep(sheet.bottom,58,126);
     // Keep LAB in front of the enclosing wall. The button and metal share
     // one camera-facing local plane even during the diagonal approach.
     const depth=4.6, unit=this.viewportHeight/(2*depth*Math.tan(this.camera.fov*Math.PI/360));
@@ -818,7 +853,7 @@ export class SpatialSceneRuntime {
       .applyQuaternion(this.camera.quaternion).add(this.camera.position);
     this.cloth.scale.set(surface.width/unit,surface.height/unit,surface.width/unit*.68);
     // Unroll the actual LAB sheet only as its leading edge enters the window.
-    const unroll=this.reduced?1:THREE.MathUtils.smoothstep(this.viewportHeight-sheet.top,0,Math.min(sheet.height*.64,this.viewportHeight*.26));
+    const unroll=this.reduced?1:THREE.MathUtils.smoothstep(advance,0,Math.min(sheet.height*.64,this.viewportHeight*.26));
     this.cloth.setEntrance(.18+.82*unroll);
     this.cloth.rotation.set(0,(1-unroll)*.56,(1-unroll)*-.17);
     this.cloth.quaternion.premultiply(this.camera.quaternion);

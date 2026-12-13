@@ -332,12 +332,12 @@ export class SpatialAtmosphere extends THREE.Group {
     this.dust.material.uniforms.uDeparture.value=this.reduced?0:THREE.MathUtils.clamp(departure,0,1);
   }
 
-  update(time:number,progress:number,detail:number,pointer:{x:number;y:number},anchor:THREE.Vector3,dpr:number,accent:THREE.Color,lab=0) {
+  update(time:number,progress:number,detail:number,pointer:{x:number;y:number},anchor:THREE.Vector3,dpr:number,accent:THREE.Color,lab=0,presence=1) {
     this.time.value=this.reduced?0:time;this.position.copy(anchor);
     lab=THREE.MathUtils.clamp(Number.isFinite(lab)?lab:0,0,1);this.lab.value=lab;
     this.backgroundPointerX=pointer.x;
     const journey=THREE.MathUtils.smoothstep(progress,.08,.85);
-    const opacity=(1-detail*.15)*(1-lab*.24);this.visible=opacity>.005;
+    const opacity=(1-detail*.15)*(1-lab*.24)*presence;this.visible=opacity>.005;
     this.dust.material.uniforms.uDetail.value=this.reduced?0:detail;
     this.dust.material.uniforms.uDpr.value=dpr;
     this.dust.material.uniforms.uOpacity.value=opacity*(this.compact?.35:.43);

@@ -2,7 +2,7 @@ import { Euler, Matrix4, Quaternion, Vector3, Group, Mesh, PlaneGeometry, MeshBa
 import { fighterCrop } from "./detailTransition";
 import { panelCSSMatrix, panelScreenPosition, panelStyle } from "./panelProjection";
 
-type MediaTexture={texture?:CanvasTexture;ready:boolean};
+type MediaTexture={texture?:CanvasTexture;ready:boolean;prepared?:boolean};
 type Surface={
   article:HTMLElement;element:HTMLElement;left:number;top:number;stride:number;
   width:number;height:number;style:string;screenVisible?:boolean;exposure?:string;
@@ -14,15 +14,21 @@ type Surface={
 export function exhibitionPose(d:number,first:boolean,last:boolean,aspect:number){
   const entering=first&&d>0, leaving=last&&d<0;
   const outer=entering||leaving;
-  const side=Math.min(1,Math.max(-1,d));
-  const depth=Math.min(1,d*d);
+  const distance=Math.abs(d);
+  // Round the speed change on both sides of a neighbour, keeping the
+  // exact near and far poses. Inner works continue laterally at the rim.
+  const edge=Math.min(1,Math.max(0,(distance-.74)/.26));
+  const bounded=Math.min(1,distance)+.26*edge*edge*(1-edge);
+  const side=Math.sign(d)*bounded;
+  const depth=bounded*bounded;
   const compact=aspect<1;
   const centre=compact?.397:.465;
-  const lateral=outer?.243:compact?.551:.365;
+  const pitch=compact?.551:.365;
+  const turn=Math.min(1,distance/.46);
+  const lateral=outer?pitch+(.243-pitch)*turn*(2-turn):pitch;
   // Round the outside of the spine. Leave a clear lane behind the
   // spotlight, then carry the work fully in front before it crosses the axis.
-  const beyond=Math.max(0,Math.abs(d)-1);
-  const clearance=outer?0:beyond*.53*side;
+  const clearance=outer?0:(d-side)*.53;
   return {
     x:centre+lateral*side+clearance,
     y:.468+d*(compact?.245:.263)+(outer?.293*d*Math.abs(d):0),
@@ -64,14 +70,13 @@ export class SpatialGalleryStage {
   private readonly webkit=typeof navigator!=="undefined"&&/AppleWebKit/.test(navigator.userAgent)&&!/(Chrome|Chromium)\//.test(navigator.userAgent);
   constructor(private readonly stage:HTMLElement,scene?:Group|import("three").Scene,private readonly requestFrame:()=>void=()=>{}){this.placeholder.colorSpace=SRGBColorSpace;this.placeholder.needsUpdate=true;this.backingGroup.name="LIVE_GALLERY_PLANES";scene?.add(this.backingGroup);}
 
-  private textureFor(article:HTMLElement,compact:boolean){
+  private textureFor({article,width,height}:Surface,compact:boolean){
     const id=article.dataset.gameId??"",existing=this.media.get(id);if(existing)return existing;
     const record:MediaTexture={ready:false};this.media.set(id,record);const image=article.querySelector("img");if(!image)return record;
     const load=()=>{
       if(this.disposed||this.media.get(id)!==record||!image.naturalWidth)return;
       const canvas=document.createElement("canvas");canvas.width=compact?512:1024;
-      const surface=article.querySelector<HTMLElement>(".spatialPanelSurface");
-      canvas.height=Math.round(canvas.width*(surface?.offsetHeight||1)/(surface?.offsetWidth||1));
+      canvas.height=Math.round(canvas.width*(height||1)/(width||1));
       const ctx=canvas.getContext("2d");if(!ctx)return;
       const w=canvas.width,h=canvas.height;
       if(id==="ballcrown"){
@@ -116,6 +121,21 @@ export class SpatialGalleryStage {
     this.invalidate();
   }
 
+  // Upload the nearest approaching work while its geometry is still
+  // outside the stage. An interrupted gesture requires no scheduled task.
+  prepareNext(scroll:number,renderer:import("three").WebGLRenderer){
+    for(const [i,s] of this.surfaces.entries()){
+      if(s.texture?.prepared||s.screenVisible)continue;
+      const slots=(s.top-scroll+(s.stride-this.height)/2)/s.stride;
+      if(Math.abs(slots)>(i===0||i===this.surfaces.length-1?1.93:2.37))continue;
+      s.texture??=this.textureFor(s,this.compact);
+      if(!s.texture.texture)continue;
+      renderer.initTexture(s.texture.texture);
+      s.texture.prepared=true;
+      return;
+    }
+  }
+
   invalidate(){this.previous="";}
   clearPointer(){
     if(!this.hoverId)return;
@@ -157,7 +177,7 @@ export class SpatialGalleryStage {
       }
       if(surface.screenVisible===false)delete surface.article.dataset.outside;
       surface.screenVisible=true;
-      surface.texture??=this.textureFor(surface.article,this.compact);
+      surface.texture??=this.textureFor(surface,this.compact);
       const position=panelScreenPosition(camera,this.width*pose.x,this.height*pose.y,this.width,this.height,pose.z*camera.position.z);
       const distance=forward.dot(position.clone().sub(camera.position));
       const unit=tangent*distance*pose.scale;
@@ -178,10 +198,14 @@ export class SpatialGalleryStage {
       if(article.style.zIndex!==String(order))article.style.zIndex=String(order);
       if(article.dataset.plane!==plane)article.dataset.plane=plane;
       const exposure=pose.opacity.toFixed(4);
-      if(surface.exposure!==exposure){surface.exposure=exposure;article.style.setProperty("--exposure",exposure);}
+      if(surface.exposure!==exposure){
+        surface.exposure=exposure;
+        article.style.setProperty("--exposure",exposure);
+      }
       if(surface.texture.ready){
         const backing=surface.backing;
         backing.material.map=surface.texture.texture!;
+        surface.texture.prepared=true;
         backing.renderOrder=order;
         backing.material.opacity=pose.opacity*.94;
         this.size.makeScale(surface.width*unit,surface.height*unit,1);

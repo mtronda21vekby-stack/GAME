@@ -128,7 +128,7 @@
 }
 .spatialPage { overflow-x:clip; }
 [data-projection=ready] .spatialPanelSurface { opacity:var(--exposure); }
-[data-plane=far] .spatialPanelBody { opacity:.7; }
+[data-projection=ready] .spatialPanelBody { opacity:clamp(.7, calc(2 * var(--exposure, 1) - .42), 1); }
 .spatialGamePanel[data-case-handoff=true] .spatialPanelSurface:after { visibility:hidden; }
 
 /* Keep offstage buttons in the tab sequence. Focusing them scrolls their

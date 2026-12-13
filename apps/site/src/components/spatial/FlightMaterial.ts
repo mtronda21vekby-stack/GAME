@@ -16,7 +16,7 @@ void main(){
 const fragment=`
 varying vec4 vFinish;
 varying vec3 vP;
-uniform vec3 uEye;
+uniform vec3 uEye,uSun;
 uniform vec4 uBeacon;
 uniform vec2 uBearing;
 uniform vec2 uMount;
@@ -29,11 +29,10 @@ float noise2(vec2 p){
   q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
 }
 // The glint and its image in the basin use the same world-space source.
-vec3 lamp(){return vec3(uBeacon.x,15.65,-112.);}
+
 vec3 sky(vec3 d){
   float h=max(0.,d.y);
-  vec3 sun=normalize(lamp()-uEye);
-  float r=length(d-sun);
+  float r=length(d-uSun);
   vec3 c=mix(vec3(.756,.811,.832),vec3(.28,.453,.579),smoothstep(.012,.24,h));
   c=mix(c,vec3(.025,.066,.102),smoothstep(.18,.63,h));
   float bank=h+.019*sin(d.x*9.+1.)+.007*cos(d.x*31.-1.);
@@ -68,9 +67,9 @@ vec3 water(vec3 p,vec3 d){
   float pier=smoothstep(7.6,8.6,abs(uv.x))*(1.-smoothstep(10.9,12.9,abs(uv.x)))*(1.-smoothstep(-1.,2.,uv.y));
   float base=(1.-smoothstep(-10.25,-8.,uv.y))*(1.-smoothstep(9.,11.,abs(uv.x)));
   float shadow=max(max(pier,base),rim);
-  float beam=length(ray-normalize(lamp()-uEye));
+  float beam=length(ray-uSun);
   float light=streak(beam,.051)+.21*streak(beam,.17);
-  float fresnel=pow(1.-sat(ray.y),4.);
+  float fresnel=sq(sq(1.-sat(ray.y)));
   vec3 c=mix(vec3(.033,.088,.136),vec3(.33,.486,.57),facet*facet+.35*fresnel);
   c+=vec3(.41,.44,.418)*fresnel*.83;
   c+=vec3(1.,.765,.412)*light*(.58+1.2*facet);
@@ -184,7 +183,7 @@ void main(){
 
 export function flightFinish(){
   return new THREE.ShaderMaterial({
-    uniforms:{uBearing:{value:new THREE.Vector2(Math.sin(beacon.turn),Math.cos(beacon.turn))},uBeacon:{value:new THREE.Vector4(beacon.x,beacon.y,beacon.z,beacon.r)},uMount:{value:new THREE.Vector2()},uEye:{value:new THREE.Vector3()},uClock:{value:0},uWave:{value:-1},uDetail:{value:0}},
+    uniforms:{uBearing:{value:new THREE.Vector2(Math.sin(beacon.turn),Math.cos(beacon.turn))},uBeacon:{value:new THREE.Vector4(beacon.x,beacon.y,beacon.z,beacon.r)},uMount:{value:new THREE.Vector2()},uEye:{value:new THREE.Vector3()},uSun:{value:new THREE.Vector3()},uClock:{value:0},uWave:{value:-1},uDetail:{value:0}},
     vertexShader:vertex,fragmentShader:fragment,side:THREE.DoubleSide,toneMapped:false,
   });
 }

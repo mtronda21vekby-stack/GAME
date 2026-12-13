@@ -3,7 +3,27 @@ export const SPATIAL_TIMING = { open: 1280, close: 1040, orbit: 1120, focus: 880
 /** One scroll clock for both the camera and sculpture; it never overshoots its target. */
 export class ScrollJourney {
   value = 0;
-  snap(target:number) { this.value = Math.max(0,Math.min(1,target)); return this.value; }
+  snap(target:number) { this.previous = this.value = Math.max(0,Math.min(1,target)); return this.value; }
+  // The native page, including the text and hit planes, has already moved.
+  // Bound the following distance in CSS pixels even during a flick. A quick
+  // reversal must never keep pulling the camera in the old direction.
+  private previous=0;
+  follow(target:number,deltaMs:number,span:number) {
+    const next=Math.max(0,Math.min(1,target));
+    const input=next-this.previous;
+    this.previous=next;
+    const dt=Math.max(0,deltaMs);
+    if(!dt)return this.value;
+    if(dt>250)return this.snap(next);
+    const gap=next-this.value;
+    if(input*gap<0)return this.value;
+    const remaining=gap*Math.exp(-dt/(input===0?26:36));
+    const pixels=Math.max(1,span);
+    const error=Math.abs(remaining)*pixels;
+    const bounded=error<10?error:10+8*Math.tanh((error-10)/8);
+    this.value=next-Math.sign(remaining)*bounded/pixels;
+    return this.value;
+  }
   update(target:number,deltaMs:number,options:{paused?:boolean;detailOpen?:boolean;reduced?:boolean}={}) {
     if(options.paused||options.detailOpen)return this.value;
     if(options.reduced)return this.snap(target);

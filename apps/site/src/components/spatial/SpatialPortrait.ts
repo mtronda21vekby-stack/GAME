@@ -51,28 +51,31 @@ export function installationFrames(frames:CameraKeyframe[], stops:SpatialJourney
   const through=(t:number)=>end+(first-end)*t;
   const close=(fraction:number,y:number,x:number,z:number,aim:number,fov:number)=>
     pose(end*fraction,mount.x+x*axis,mount.y+y*axis,z*axis,(aim-x)*10/z,-.15,fov);
+  // Approach from one side on the final descent. A fixed penultimate
+  // lateral offset used to cross the tip twice, especially at wide aspect.
+  const tipX=Math.min(.085,(4.55-mount.x)/axis);
   const inspection=end>0?[
-    close(.18,.237,.128,.79,.003,37),
-    close(.38,.095,.093,.565,.018,36),
-    close(.58,-.095,-.036,.485,.02,35),
-    close(.78,-.296,.026,.44,.004,35),
-    close(.925,-.426,.108,.409,.012,34),
-    close(1,-.469,Math.min(.085,(4.55-mount.x)/axis),.383,.012,34),
+    close(.20,.225,.105,.848,.004,36.5),
+    close(.40,.076,.079,.608,.018,36),
+    close(.58,-.095,-.012,.511,.016,35.4),
+    close(.78,-.296,tipX*.43,.458,.008,34.7),
+    close(.916,-.42,tipX*.93,.421,.01,34.05),
+    close(1,-.469,tipX,.383,.012,34),
   ]:[];
   return [start,...inspection,
     // Carry the downward velocity past the last vertebra before turning.
     // The gaze leaves the tip before the camera reaches the steel.
-    pose(through(.12),4.57,4.01,5.45+(axis-18.33)*.206,-1.17,-.09,37.4),
-    pose(through(.24),5.22,3.91,.68+(axis-18.33)*.055,-.32,.015,42.5-wide*2),
-    pose(through(.37),gateX,3.9,-5.57,.096,.12,48-wide*5),
-    pose(through(.56),6.38,3.76,-12.84,.05,.045,view+.65),
-    pose(through(.76),6.71,3.29,-17.78,-.56,-.38,view-1.5),
+    pose(through(.12),4.54,4.02,4.84+(axis-18.33)*.197,-1.25,-.09,37.12),
+    pose(through(.24),5.2,3.91,.11+(axis-18.33)*.055,-.36,.015,42.5-wide*2),
+    pose(through(.37),gateX,3.9,-5.57,.096,.12,47.55-wide*5),
+    pose(through(.56),6.38,3.76,-12.24,.05,.045,view-.18),
+    pose(through(.76),6.67,3.23,-17.64,-.56,-.38,view-1.77),
     ...gallery,
     // Follow the inner wall of the flooded oculus, then level out facing LAB.
-    pose(leave(.32),6.78,-1.64,-43.09,2.95,-.67,view-.84),
-    pose(leave(.63),10.54,-2.08,-46.93,2.9,-2.33,view+4.2),
-    pose(stops.exit,13.54,-4.32,-51.52,1.03,-2.86,view+5),
-    pose(dive(.48),14.31,-7.06,-55.83,-.1,-1.16,view-.96),
+    pose(leave(.32),6.68,-1.68,-43.3,2.77,-.82,view-1.15),
+    pose(leave(.63),10.3,-2.28,-47,2.66,-2.16,view+2.72),
+    pose(stops.exit,13.38,-4.42,-51.54,1.02,-2.6,view+2.46),
+    pose(dive(.48),14.04,-7.1,-55.79,.06,-1.1,view-3.33+wide*2),
     lab,still(lab,1),
   ];
 }
