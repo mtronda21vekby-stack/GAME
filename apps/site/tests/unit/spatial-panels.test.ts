@@ -10,9 +10,30 @@ import { panelCSSMatrix, panelFrontWidth, panelScreenPosition, panelScrollOffset
 import { ORBIT_CARD_WIDTH } from "../../src/components/spatial/spatialState";
 import { spatialAxisJourney } from "../../src/components/spatial/SpatialAxis";
 import { platformGames } from "../../src/lib/platformGames";
-import { exhibitionPose, SpatialGalleryStage } from "../../src/components/spatial/SpatialGalleryStage";
+import { exhibitionPose, SpatialGalleryStage, tangentPlane } from "../../src/components/spatial/SpatialGalleryStage";
 
 describe("Live spatial interface panels", () => {
+  it("keeps all four WebKit painted corners on their hit targets at constant W",()=>{
+    const camera=new PerspectiveCamera(35,390/844,.1,100);
+    camera.position.set(1.56,1.54,10.91);camera.lookAt(-.5,1.54,0);camera.updateMatrixWorld();
+    const unit=2*Math.tan(35*Math.PI/360)/844;
+    for(const d of [-1,-.5,0,.5,1]){
+      const p=exhibitionPose(d,false,false,390/844);
+      const position=panelScreenPosition(camera,p.x*390,p.y*844,390,844,p.z*camera.position.z);
+      const rotation=new Matrix4().makeRotationY(p.yaw).multiply(new Matrix4().makeRotationX(p.pitch));
+      const basis=tangentPlane(rotation,(p.x-.5)*390*unit,(.5-p.y)*844*unit);
+      const world=new Matrix4().compose(position,camera.quaternion,new Vector3(1,1,1)).multiply(basis);
+      const css=panelCSSMatrix(camera,world,390,844,300,390,2);
+      const m=panelStyle(css).slice(9,-1).split(",").map(Number);
+      expect(m[3]).toBeCloseTo(0,8);expect(m[7]).toBeCloseTo(0,8);
+      for(const x of [0,300])for(const y of [0,390]){
+        const painted=new Vector3(x*m[0]+y*m[4]+m[12],x*m[1]+y*m[5]+m[13],0);
+        const point=new Vector3((x-150)/150,(195-y)/150,0).applyMatrix4(world).project(camera);
+        expect(painted.x).toBeCloseTo((point.x+1)*195,4);
+        expect(painted.y).toBeCloseTo((1-point.y)*422,4);
+      }
+    }
+  });
   it.each([393,430,1440])("keeps the native panel slot fixed while the sculpture camera settles at %ipx",width=>{
     vi.stubGlobal("window",{scrollX:0,scrollY:1000});
     const style=()=>({transform:"",setProperty(){},removeProperty(){}});

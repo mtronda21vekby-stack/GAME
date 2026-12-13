@@ -32,6 +32,22 @@ export function exhibitionPose(d:number,first:boolean,last:boolean,aspect:number
   };
 }
 
+/**
+ * WebKit can hit-test the projective quad but paint only its affine part.
+ * Use the tangent at the centre of the work for both the WebGL mesh and the
+ * HTML. Keep each centre at its real depth, including occlusion by the spine.
+ * The two in-plane bases now have constant camera depth, so W is constant.
+ */
+export function tangentPlane(basis:Matrix4,rayX:number,rayY:number){
+  const m=basis.elements;
+  for(const column of [0,4]){
+    m[column]+=m[column+2]*rayX;
+    m[column+1]+=m[column+2]*rayY;
+    m[column+2]=0;
+  }
+  return basis;
+}
+
 /** Native flow owns scroll/semantics. The real scene camera projects each live HTML plane. */
 export class SpatialGalleryStage {
   private surfaces:Surface[]=[];
@@ -44,6 +60,8 @@ export class SpatialGalleryStage {
   private readonly media=new Map<string,MediaTexture>();private compact=false;private disposed=false;
   private readonly backings=new Map<string,Mesh<PlaneGeometry,MeshBasicMaterial>>();
   private readonly size=new Matrix4();
+  private readonly basis=new Matrix4();
+  private readonly webkit=typeof navigator!=="undefined"&&/AppleWebKit/.test(navigator.userAgent)&&!/(Chrome|Chromium)\//.test(navigator.userAgent);
   constructor(private readonly stage:HTMLElement,scene?:Group|import("three").Scene,private readonly requestFrame:()=>void=()=>{}){this.placeholder.colorSpace=SRGBColorSpace;this.placeholder.needsUpdate=true;this.backingGroup.name="LIVE_GALLERY_PLANES";scene?.add(this.backingGroup);}
 
   private textureFor(article:HTMLElement,compact:boolean){
@@ -130,8 +148,14 @@ export class SpatialGalleryStage {
       const hovered=this.hoverId===surface.article.dataset.gameId;
       const offsetX=hovered?this.hoverX*.04:0,offsetY=hovered?this.hoverY*.025:0;
       this.rotation.setFromEuler(this.euler.set(pose.pitch+offsetY,pose.yaw+offsetX,pose.roll));
-      this.rotation.premultiply(camera.quaternion);
-      this.world.compose(position,this.rotation,this.scale);
+      if(this.webkit){
+        const basis=this.basis.makeRotationFromQuaternion(this.rotation);
+        const x=(pose.x-.5)*this.width*tangent, y=(.5-pose.y)*this.height*tangent;
+        this.world.compose(position,camera.quaternion,this.scale).multiply(tangentPlane(basis,x,y));
+      }else{
+        this.rotation.premultiply(camera.quaternion);
+        this.world.compose(position,this.rotation,this.scale);
+      }
       const order=100-Math.round(Math.min(Math.abs(d),3)*30);
       surface.article.style.zIndex=String(order);
       surface.article.dataset.plane=pose.z>0?"near":"far";
