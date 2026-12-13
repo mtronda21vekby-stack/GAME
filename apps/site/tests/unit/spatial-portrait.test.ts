@@ -1,3 +1,4 @@
+import {flightPath,flightRoll} from "../../src/components/spatial/FlightPath";
 import {describe,expect,it} from "vitest";
 import {PerspectiveCamera,Vector3} from "three";
 import {CameraRig} from "../../src/experience/camera/CameraRig";
@@ -30,10 +31,10 @@ describe("BLACKCROWN flight",()=>{
         slot:{x:width/2,y:height/2,width,height}});
       const path=installationFrames(frames,stops,axisHeight,width/height,height,compact,false);
       expect(path.every((f,i)=>!i||f.progress>path[i-1].progress)).toBe(true);
-      const camera=new PerspectiveCamera(36,width/height,.1,240),rig=new CameraRig(camera,path,true);
+      const camera=new PerspectiveCamera(36,width/height,.1,240),track=flightPath(camera,path,compact?(height<=520?.9:1.8):0);
       const flight=new SpatialFlight();flight.updateMatrixWorld(true);
       const sample=(progress:number)=>{
-        rig.update({...INITIAL_SCROLL_SNAPSHOT,progress,viewportWidth:width,viewportHeight:height},{x:0,y:0},0);
+        track(progress);camera.rotateZ(flightRoll(progress,projects.at(-1)!,stops.exit,stops.lab));
         camera.updateMatrixWorld();
         return camera.position.clone();
       };
@@ -122,4 +123,37 @@ it("keeps one clear path without animation under Reduce Motion",()=>{
     expect(point.y).toBeLessThan(.8);
   }
   expect(path.every((f,i)=>!i||f.progress>path[i-1].progress)).toBe(true);
+});
+
+it.each([[390,844],[440,812]])("keeps angular and lens changes continuous at the neck, gate and LAB on %i × %i", (width,height)=>{
+  const end=height*1.44,first=end+height,span=height*6.98;
+  const projects=[first,first+.72*height,first+1.44*height,first+2.16*height].map(y=>y/span);
+  const stops={intro:(first-height*.35)/span,inspectionEnd:end/span,projects,exit:5.42*height/span,lab:6.08*height/span};
+  const frames=installationFrames([],stops,18.328,width/height,height,true,false);
+  const cam=new PerspectiveCamera(36,width/height,.1,240);
+  const track=flightPath(cam,frames,1.8);
+  const sample=(pixel:number)=>{
+    track(pixel/span);
+    cam.rotateZ(flightRoll(pixel/span,projects[3],stops.exit,stops.lab));
+    return [...cam.position.toArray(),...cam.quaternion.toArray(),cam.fov];
+  };
+  const diff=(a:number[],b:number[])=>a.map((x,i)=>x-b[i]);
+  for(const knot of frames.slice(1,-2)){
+    const y=knot.progress*span;
+    const a=sample(y-.1),b=sample(y),c=sample(y+.1);
+    const left=diff(diff(b,a),diff(a,sample(y-.2)));
+    const right=diff(diff(sample(y+.2),c),diff(c,b));
+    expect(Math.max(...diff(left,right).map(Math.abs))).toBeLessThan(1e-6);
+  }
+  let maxTurn=0,maxZoom=0,maxMove=0;
+  for(let i=Math.round(end)-30;i<stops.lab*span;i++){
+    const step=diff(sample(i+1),sample(i));
+    maxTurn=Math.max(maxTurn,Math.hypot(...step.slice(3,7))*360/Math.PI);
+    maxZoom=Math.max(maxZoom,Math.abs(step[7]));
+    maxMove=Math.max(maxMove,Math.hypot(...step.slice(0,3)));
+  }
+  expect(maxTurn).toBeLessThan(.082);
+  expect(maxZoom).toBeLessThan(.07);
+  expect(maxMove).toBeLessThan(.071);
+  expect(sample(span)).toEqual(sample(stops.lab*span));
 });

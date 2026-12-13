@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+export const beacon={x:6.42,y:11.4,z:-74,r:7.54,turn:.58};
+
 // One program for all of the architecture. The integer is a surface finish,
 // not a scroll section. Visibility, silhouettes and occlusion are geometric.
 const vertex=`
@@ -15,6 +17,8 @@ const fragment=`
 varying vec4 vFinish;
 varying vec3 vP;
 uniform vec3 uEye;
+uniform vec4 uBeacon;
+uniform vec2 uBearing;
 uniform vec2 uMount;
 uniform float uClock,uWave,uDetail;
 float sq(float x){return x*x;}
@@ -24,40 +28,77 @@ float noise2(vec2 p){
   vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
   q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
 }
+// The glint and its image in the basin use the same world-space source.
+vec3 lamp(){return vec3(uBeacon.x,15.65,-112.);}
 vec3 sky(vec3 d){
-  float h=max(d.y,0.);
-  float light=dot(d,normalize(vec3(.126,.145,-1.)));
-  float l=max(0.,light);
-  vec3 c=mix(vec3(.81,.934,.966),vec3(.071,.202,.32),smoothstep(0.,.4,h));
-  float veil=sin(67.*d.y+1.7*sin(6.*d.x+17.*d.y)+1.3*sin(d.x*13.-d.y*30.));
-  c+=.023*vec3(.9,.94,1.)*veil*smoothstep(.02,.26,h);
-  c+=vec3(.35,.28,.19)*(pow(l,38.)+.58*pow(l,281.));
-  c+=vec3(.98,.92,.75)*smoothstep(.99962,.99976,l);
-  return c;
+  float h=max(0.,d.y);
+  vec3 sun=normalize(lamp()-uEye);
+  float r=length(d-sun);
+  vec3 c=mix(vec3(.756,.811,.832),vec3(.28,.453,.579),smoothstep(.012,.24,h));
+  c=mix(c,vec3(.025,.066,.102),smoothstep(.18,.63,h));
+  float bank=h+.019*sin(d.x*9.+1.)+.007*cos(d.x*31.-1.);
+  float wisp=sin(bank*125.+.6*sin(92.*bank-5.*d.x)+2.*sin(d.x*14.));
+  c+=smoothstep(.14,.35,h)*(.028*wisp+.052*sin(bank*47.-2.));
+  c+=vec3(.278,.115,.03)*streak(r,.117);
+  c+=vec3(.098,.081,.029)*streak(r,.046);
+  return mix(min(c,vec3(.993,.864,.729)),vec3(1.49,1.34,1.05),1.-smoothstep(.031,.0325,r));
 }
-vec3 water(vec3 p,vec3 dir){
+vec3 water(vec3 p,vec3 d){
+  float t=uClock*.42;
   vec2 s=p.xz;
-  float t=uClock*.38;
-  s.y+=.43*sin(1.3*s.x+.68*s.y)+.08*sin(s.x*5.+.55*s.y);
-  float wave=sin(s.y*4.2+1.7*sin(.65*s.x+1.3*s.y+t)+t);
-  float small=sin(s.y*17.2+3.5*sin(1.4*s.x-2.*s.y+t)+wave*1.8-t);
-  float detail=sin(44.*s.y+6.*sin(2.8*s.x+.44*s.y+t)+3.*wave);
-  float swell=(.028*wave+.021*small+.01*detail)*smoothstep(.009,.19,-dir.y);
-  float ray=abs(dir.y)+swell;
-  float reflection=streak(dir.x-.14-.65*swell,.034+.085*ray);
-  float under=smoothstep(-3.8,-3.,uEye.y);
-  float gloss=sat(.62+.35*wave+.27*small+.16*detail);
-  vec3 c=mix(vec3(.067,.138,.202),vec3(.63,.82,.91),pow(1.-sat(ray),6.));
-  c+=vec3(.81,.79,.68)*reflection*pow(gloss,5.)*.72;
-  c+=vec3(.14,.22,.26)*smoothstep(.96,1.,gloss)*streak(dir.x-.12,.39);
-  c+=vec3(.12,.18,.23)*streak(1.1+wave+.18*small+.12*detail,.061);
-  float shadow=abs(sin(dir.x*7.8+wave*.064+small*.034));
-  c*=.77+.23*shadow;
-  // The underface of the waves catches the reflected light of the chamber.
-  vec3 underlight=vec3(.09,.026,.024)+vec3(.79,.34,.13)*
-    (.25+.75*gloss)*streak(abs(s.x-14.)-3.2+3.*swell,.38);
-  return mix(underlight,c,under);
+  // Advect the fine ripples by the swell. Retire frequencies as soon as
+  // their projected wavelength falls below a pixel near the horizon.
+  float q=s.y+.54*sin(s.x*.72+s.y*.58+t*.31)+.27*sin(.91*s.y-.34*s.x-t*.45);
+  float wave=sin(q*3.2+1.15*sin(1.4*s.x-.38*s.y+t)-t);
+  float cap=sin(q*11.8+1.67*sin(.94*s.x+q*1.76-t)+wave*1.1+t);
+  float far=1.-smoothstep(.03,.37,abs(d.y));
+  float chop=sin(s.y*31.+3.5*cap+1.2*sin(4.*s.x+t)-t);
+  float ripple=wave*.5+cap*.32+chop*.18*(1.-far);
+  float facet=sat(.47+.51*ripple);
+  float under=smoothstep(-3.64,-3.01,uEye.y);
+  // Reflect the ray into the plane of the physical oculus. This is a
+  // silhouette approximation with no offscreen rendering or texture.
+  vec3 ray=vec3(d.x,-d.y,d.z);
+  ray.xy+=vec2(cap*.018+wave*.021,ripple*.115)*(1.-far*.48);
+  float hit=dot((uBeacon.xz-uEye.xz),uBearing)/min(-.09,dot(ray.xz,uBearing));
+  vec2 uv=(uEye.xy-uBeacon.xy)+ray.xy*hit;
+  uv.x/=uBearing.y;
+  float r=length(uv);
+  float rim=smoothstep(uBeacon.w-.6,uBeacon.w+.2,r)*(1.-smoothstep(uBeacon.w+.6,uBeacon.w+1.3,r));
+  float pier=smoothstep(7.6,8.6,abs(uv.x))*(1.-smoothstep(10.9,12.9,abs(uv.x)))*(1.-smoothstep(-1.,2.,uv.y));
+  float base=(1.-smoothstep(-10.25,-8.,uv.y))*(1.-smoothstep(9.,11.,abs(uv.x)));
+  float shadow=max(max(pier,base),rim);
+  float beam=length(ray-normalize(lamp()-uEye));
+  float light=streak(beam,.051)+.21*streak(beam,.17);
+  float fresnel=pow(1.-sat(ray.y),4.);
+  vec3 c=mix(vec3(.033,.088,.136),vec3(.33,.486,.57),facet*facet+.35*fresnel);
+  c+=vec3(.41,.44,.418)*fresnel*.83;
+  c+=vec3(1.,.765,.412)*light*(.58+1.2*facet);
+  c*=1.-.76*shadow;
+  c+=vec3(.71,.71,.62)*smoothstep(.79,.98,facet)*(.21+light);
+  c*=1.-.54*smoothstep(6.1,10.7,abs(s.x-6.))*smoothstep(-62.,-51.,s.y);
+  // Copper only reaches the water at the lip of the well.
+  float lip=length((s-vec2(13.32,-51.87))/vec2(3.68,5.46));
+  c+=vec3(.71,.31,.086)*streak(lip-1.12+.06*ripple,.066)*(.31+.54*facet);
+  vec3 below=vec3(.058,.032,.03)+vec3(.82,.41,.17)*streak(abs(s.x-14.)-3.2+.64*ripple,.39)*(.23+facet);
+  return mix(below,c,under);
 }
+vec3 bronze(vec3 p,vec3 d,vec3 m){
+  float height=p.y+3.;
+  float silver=m.x;
+  float cuts=abs(fract(p.y*.58)-.5);
+  float joint=1.-smoothstep(.006,.025,cuts);
+  float wet=1.-smoothstep(.14,.67,height);
+  float cold=streak(6.*d.x+.3*d.y,.64);
+  float bands=sin(p.x*12.+p.z*.67)*.017+sin(p.y*1.93+p.x*.6)*.021;
+  vec3 c=vec3(.028,.053,.074)+vec3(.314,.401,.48)*silver*(.6+cold*.75);
+  c+=vec3(.129,.11,.096)*streak(p.y-uBeacon.y,.82)*silver;
+  c=(c+bands)*(1.-.37*wet-.18*joint);
+  c+=vec3(1.,.604,.275)*m.y*(.8+cold*.49);
+  float air=smoothstep(12.,94.,length(p-uEye));
+  return mix(c,vec3(.787,.75,.648),air*.16);
+}
+
 vec3 foundry(vec3 p,vec3 d,vec3 m){
   float r=p.x-.19*(p.y-3.9)-5.8;
   float span=abs(r);
@@ -73,6 +114,11 @@ vec3 foundry(vec3 p,vec3 d,vec3 m){
   iron+=vec3(.94,.58,.29)*m.z*(.17+.64*gleam+.23*shine);
   iron+=.014*pitch*f;
   iron+=.22*vec3(.32,.7,.8)*cut*shine;
+  float h=p.y+uMount.y-3.9;
+  float bounce=streak(h+.48*r-.32,.85)+.28*streak(h-1.1*r,2.5);
+  float seam=streak(span-1.51,.065);
+  iron+=vec3(.139,.29,.366)*(bounce*(.17+f)+.42*m.y)*streak(span-1.55,2.21);
+  iron+=vec3(.89,.61,.33)*(seam*.54+.076*bounce+streak(p.z+4.47,.08)*m.y*.23);
   if(uWave>=0.)iron+=vec3(.5,.79,1.)*streak(length(p.xy-vec2(0.,6.))-uWave*15.,.53);
   return iron;
 }
@@ -91,6 +137,8 @@ vec3 vault(vec3 p,vec3 d,vec3 m){
   float spec=streak(c+.15,.18);
   vec3 sheen=vec3(.22,.18,.236)*spec;
   vec3 lit=tint*(.32+.85*spec+.36*side)+vec3(.15,.06,.02);
+  float caustic=streak(y-3.94-.39*sin(a*7.+uClock*.73),.25);
+  copper+=vec3(.072,.16,.213)*caustic*(.15+m.x);
   float poolLight=.58+.42*smoothstep(.13,.9,abs(a));
   return base+(copper+sheen*(m.x+.14)+lit*m.y+vec3(.8,.64,.51)*m.z)*poolLight;
 }
@@ -107,7 +155,7 @@ void main(){
     c=water(p,d);
   }else if(kind<3.5){
     float fog=smoothstep(6.,102.,length(p-uEye));
-    vec3 mist=mix(vec3(.66,.855,.92),vec3(.27,.48,.62),smoothstep(0.,.33,d.y));
+    vec3 mist=mix(vec3(.815,.81,.73),vec3(.39,.54,.66),smoothstep(0.,.33,d.y));
     float foot=1.-smoothstep(-3.,-.5,p.y);
     float grain=sin((p.x*.53+p.z*.34-p.y*.11)*122.+sin(p.y*.88+p.x*3.)*4.);
     float face=streak(abs(sin(p.y*.37-p.x*.18+p.z*.09)),.24);
@@ -115,6 +163,8 @@ void main(){
     c=mix(cut,mist,fog*.83+foot*.12);
   }else if(kind<4.5){
     c=vault(p,d,m);
+  }else if(kind>5.5){
+    c=bronze(p,d,m);
   }else{
     vec3 mirror=vec3(p.x,-23.28-p.y,p.z);
     float r=length(p.xz-vec2(14.,-58.));
@@ -124,7 +174,7 @@ void main(){
     c+=vec3(.74,.31,.14)*streak(sin(17.*a+1.),.17)*smoothstep(1.7,6.,r)*.48;
     c+=vec3(.95,.44,.18)*(line+streak(r-4.,.19)*.18);
   }
-  float shadow=1.-.61*smoothstep(-9.,-1.,uEye.z);
+  float shadow=1.-.49*smoothstep(-11.,2.,uEye.z);
   if(kind>.5)c*=mix(1.,shadow,smoothstep(.5,1.,kind));
   c*=1.-.42*uDetail;
   c+=.012*(noise2(gl_FragCoord.xy)-.5);
@@ -134,7 +184,7 @@ void main(){
 
 export function flightFinish(){
   return new THREE.ShaderMaterial({
-    uniforms:{uMount:{value:new THREE.Vector2()},uEye:{value:new THREE.Vector3()},uClock:{value:0},uWave:{value:-1},uDetail:{value:0}},
+    uniforms:{uBearing:{value:new THREE.Vector2(Math.sin(beacon.turn),Math.cos(beacon.turn))},uBeacon:{value:new THREE.Vector4(beacon.x,beacon.y,beacon.z,beacon.r)},uMount:{value:new THREE.Vector2()},uEye:{value:new THREE.Vector3()},uClock:{value:0},uWave:{value:-1},uDetail:{value:0}},
     vertexShader:vertex,fragmentShader:fragment,side:THREE.DoubleSide,toneMapped:false,
   });
 }

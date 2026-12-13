@@ -20,6 +20,7 @@ import { SpatialGalleryStage } from "./SpatialGalleryStage";
 import { spatialArrivalEnd, spatialChoreography, spatialWorldBlend } from "./SpatialChoreography";
 import { applySculptureParallax, spatialAxisJourney, spatialAxisTurn, type SpatialJourneyStops } from "./SpatialAxis";
 import { sculptureMount, installationFrames, stillDepth, studioZ } from "./SpatialPortrait";
+import { flightPath, flightRoll } from "./FlightPath";
 import { SpatialFlight } from "./SpatialFlight";
 import { SpatialCloth } from "./SpatialCloth";
 import { SpatialRefraction, SPATIAL_NATIVE_WARMUP_SIZE } from "./SpatialRefraction";
@@ -36,6 +37,7 @@ export class SpatialSceneRuntime {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(38,1,.1,240);
   private cameraRig?:CameraRig;
+  private flightPath?: (p:number)=>void;
   private readonly brand = new THREE.Group();
   private readonly journey = new ScrollJourney();
   private readonly detailMotion = new SurfaceMotion([0]);
@@ -502,7 +504,10 @@ export class SpatialSceneRuntime {
     const stops=this.journeyStops;
     const frames=stops?installationFrames(journey.frames,stops,journey.axisHeight,this.camera.aspect,
       this.viewportHeight,this.compact,this.reduced):journey.frames;
-    this.cameraRig=new CameraRig(this.camera,frames,true);
+    this.flightPath=stops?.inspectionEnd&&!this.reduced&&stops.projects.length
+      ?flightPath(this.camera,frames,this.compact?(this.viewportHeight<=520?.9:1.8):0)
+      :undefined;
+    this.cameraRig=this.flightPath?undefined:new CameraRig(this.camera,frames,true);
     const mount=sculptureMount(journey.axisHeight);
     this.atmosphereOrigin.set(mount.x,mount.y,studioZ);
     this.flight.mount(mount.x,mount.y);
@@ -657,11 +662,13 @@ export class SpatialSceneRuntime {
       :this.progress;
     const snapshot={...INITIAL_SCROLL_SNAPSHOT,progress:pose,viewportWidth:this.viewportWidth,viewportHeight:this.viewportHeight,reducedMotion:this.reduced};
     // Resolve the authored scroll path before adding the home-only camera offset.
-    this.cameraRig!.update(snapshot,{x:0,y:0},0);
+    if(this.flightPath)this.flightPath(pose);
+    else this.cameraRig!.update(snapshot,{x:0,y:0},0);
     if(!this.compact&&!this.reduced&&this.camera.position.z>studioZ){
       // Converge the pointer at the head, in studio-local coordinates.
       this.camera.position.z-=studioZ;
-      applySculptureParallax(this.camera,this.pointer,this.progress,this.journeyStops);
+      const fade=THREE.MathUtils.smoothstep(this.camera.position.z,.8,5);
+      applySculptureParallax(this.camera,{x:this.pointer.x*fade,y:this.pointer.y*fade},this.progress,this.journeyStops);
       this.camera.position.z+=studioZ;
     }
     if(this.detail>0&&!this.reduced){
@@ -671,9 +678,7 @@ export class SpatialSceneRuntime {
     if(!this.reduced&&this.journeyStops){
       const {exit,projects,lab}=this.journeyStops;
       const last=projects[projects.length-1];
-      const approach=THREE.MathUtils.smoothstep(this.progress,last,exit);
-      const settle=1-THREE.MathUtils.smoothstep(this.progress,exit,lab);
-      this.camera.rotateZ(-.19*approach*settle);
+      this.camera.rotateZ(flightRoll(this.progress,last,exit,lab));
     }
     this.camera.updateMatrixWorld();
     this.updateObjects();

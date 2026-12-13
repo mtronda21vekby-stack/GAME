@@ -53,24 +53,26 @@ export function installationFrames(frames:CameraKeyframe[], stops:SpatialJourney
     pose(end*fraction,mount.x+x*axis,mount.y+y*axis,z*axis,(aim-x)*10/z,-.15,fov);
   const inspection=end>0?[
     close(.18,.237,.128,.79,.003,37),
-    close(.38,.095,.093,.51,.018,36),
+    close(.38,.095,.093,.565,.018,36),
     close(.58,-.095,-.036,.485,.02,35),
     close(.78,-.296,.026,.44,.004,35),
     close(.925,-.426,.108,.409,.012,34),
     close(1,-.469,Math.min(.085,(4.55-mount.x)/axis),.383,.012,34),
   ]:[];
   return [start,...inspection,
-    pose(through(.11),4.6,4.17,5.9,(mount.x-4.6)*1.12,-.21,42),
-    pose(through(.21),4.9,4.67,4.8,.12,-.97,49),
-    pose(through(.3),5.68,4.02,-1.8,.25,-.4,56),
-    pose(through(.37),gateX,3.9,-5.9,.25,-.28,59),
-    pose(through(.48),5.98,3.65,-11.2,.7,-1.02,60),
-    pose(through(.65),7.23,4.08,-16.3,.33,-1.7,view+4),
+    // Carry the downward velocity past the last vertebra before turning.
+    // The gaze leaves the tip before the camera reaches the steel.
+    pose(through(.12),4.57,4.01,5.45+(axis-18.33)*.206,-1.17,-.09,37.4),
+    pose(through(.24),5.22,3.91,.68+(axis-18.33)*.055,-.32,.015,42.5-wide*2),
+    pose(through(.37),gateX,3.9,-5.57,.096,.12,48-wide*5),
+    pose(through(.56),6.38,3.76,-12.84,.05,.045,view+.65),
+    pose(through(.76),6.71,3.29,-17.78,-.56,-.38,view-1.5),
     ...gallery,
-    pose(leave(.36),7.15,-1.68,-43.5,3.4,-.65,view+2),
-    pose(leave(.69),11.6,-2.43,-47.2,2.8,-2.04,view+7),
-    pose(stops.exit,13.52,-4.4,-51.4,1.54,-2.48,view+6),
-    pose(dive(.49),14.62,-7.36,-55.65,-.59,-.67,view-1),
+    // Follow the inner wall of the flooded oculus, then level out facing LAB.
+    pose(leave(.32),6.78,-1.64,-43.09,2.95,-.67,view-.84),
+    pose(leave(.63),10.54,-2.08,-46.93,2.9,-2.33,view+4.2),
+    pose(stops.exit,13.54,-4.32,-51.52,1.03,-2.86,view+5),
+    pose(dive(.48),14.31,-7.06,-55.83,-.1,-1.16,view-.96),
     lab,still(lab,1),
   ];
 }
