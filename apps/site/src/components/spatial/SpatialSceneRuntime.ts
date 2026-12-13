@@ -19,7 +19,8 @@ import { createHeroStudio } from "./SpatialHeroStudio";
 import { SpatialGalleryStage } from "./SpatialGalleryStage";
 import { spatialArrivalEnd, spatialChoreography, spatialWorldBlend } from "./SpatialChoreography";
 import { applySculptureParallax, spatialAxisJourney, spatialAxisTurn, type SpatialJourneyStops } from "./SpatialAxis";
-import { createInscription, engrave, installationFrames, placeInscription } from "./SpatialPortrait";
+import { installationFrames } from "./SpatialPortrait";
+import { SilverTide } from "./SilverTide";
 import { SpatialCloth } from "./SpatialCloth";
 import { SpatialRefraction, SPATIAL_NATIVE_WARMUP_SIZE } from "./SpatialRefraction";
 import { panelFrontWidth, panelScreenPosition } from "./panelProjection";
@@ -53,7 +54,8 @@ export class SpatialSceneRuntime {
   private readonly lightAim = new THREE.Vector3();
   private readonly gallery:SpatialGalleryStage;
   private axisHeight=1;
-  private inscription?:ReturnType<typeof createInscription>;
+  private readonly tide=new SilverTide();
+  private struckAt=-Infinity;
   private brandAbort?:AbortController;
   private shaderAbort?:AbortController;
   private readonly atmosphere:SpatialAtmosphere;
@@ -102,7 +104,7 @@ export class SpatialSceneRuntime {
     this.atmosphere=new SpatialAtmosphere(this.compact);
     this.atmosphere.setQuality(this.compact,this.reduced);
     this.cloth=new SpatialCloth(this.compact);this.cloth.setQuality(this.compact,this.reduced);
-    this.scene.add(this.brand,this.atmosphere,this.cloth);
+    this.scene.add(this.brand,this.atmosphere,this.cloth,this.tide);
     try {
       const preset=this.compact?COMPACT_PRESET:DESKTOP_PRESET;
       this.rendererHost=new RendererHost({container:options.host,preset:{...preset,dprCap:Math.min(this.constrained?1:Infinity,preset.dprCap)},powerPreference:this.compact?"low-power":"high-performance",onContextState:this.onContextState});
@@ -412,6 +414,10 @@ export class SpatialSceneRuntime {
     if(clientX===undefined||frameLoop.now()-this.grabFinished>220)this.cloth.touch(u,v,this.elapsed);
     this.requestFrame();return true;
   }
+  strike(){
+    if(this.disposed||this.paused||this.reduced||this.detailOpen||!this.brandReady||this.contextLost)return;
+    this.struckAt=this.elapsed;this.requestFrame();
+  }
   syncScroll(){if(this.disposed)return;this.resize();this.progress=this.journey.snap(this.desiredProgress);this.requestFrame();}
   setDetailFocus(focused:boolean){
     if(this.detailFocus===focused)return;
@@ -422,7 +428,7 @@ export class SpatialSceneRuntime {
   }
   setPaused(paused:boolean){
     if(this.paused===paused)return;
-    if(paused)this.cancelGrab();
+    if(paused){this.cancelGrab();this.struckAt=-Infinity;}
     this.paused=paused;
     this.updateMotionHold();this.budget.suspend(this.budgetInactive(),frameLoop.now());
     this.gallery.invalidate();
@@ -493,12 +499,7 @@ export class SpatialSceneRuntime {
     const journey=spatialAxisJourney({compact:this.compact,width:this.viewportWidth,height:this.viewportHeight,
       slot:{x:this.brandSlot.x,y:this.brandSlot.pageY-this.stageTop,width:this.brandSlot.width,height:this.brandSlot.height},stops:this.journeyStops});
     const stops=this.journeyStops;
-    if(!this.inscription){
-      this.inscription=createInscription();
-      engrave(this.inscription);
-      this.scene.add(this.inscription);
-    }
-    placeInscription(this.inscription,journey.axisHeight,this.camera.aspect);
+    this.tide.setAxis(journey.axisHeight);
     const frames=stops?installationFrames(journey.frames,stops,journey.axisHeight,this.camera.aspect,
       this.viewportHeight,this.compact,this.reduced):journey.frames;
     this.cameraRig=new CameraRig(this.camera,frames,true);
@@ -588,7 +589,7 @@ export class SpatialSceneRuntime {
     const compact=this.compactQuery.matches,changed=compact!==this.compact;
     this.cancelGrab();
     if(changed)this.budget=this.newBudget();
-    this.compact=compact;this.reduced=prefersStaticPlatform(this.motionQuery);this.clearPointer();
+    this.compact=compact;this.reduced=prefersStaticPlatform(this.motionQuery);if(this.reduced)this.struckAt=-Infinity;this.clearPointer();
     if(compact||this.reduced)this.pointer.x=this.pointer.y=0;
     this.atmosphere.setQuality(compact,this.reduced);
     this.cloth.setQuality(compact,this.reduced);
@@ -676,7 +677,7 @@ export class SpatialSceneRuntime {
     if(staticScene||(this.detailOpen&&!this.detailMotion.active)){this.lastFrame=0;return;}
     // Wake from idle immediately on a contact. Keep the full cadence while a
     // gesture, travelling impulse or spring return is in progress.
-    if(this.compact&&!this.frame&&!(this.cloth.visible&&(this.grab||this.cloth.responding))&&!this.detailMotion.active&&
+    if(this.compact&&this.elapsed-this.struckAt>1.1&&!this.frame&&!(this.cloth.visible&&(this.grab||this.cloth.responding))&&!this.detailMotion.active&&
       this.progress===this.desiredProgress&&!this.options.stage.closest("[data-case-chrome-held]")){
       this.resting=true;
       this.idleTimer=window.setTimeout(this.requestFrame,36);
@@ -710,11 +711,14 @@ export class SpatialSceneRuntime {
     const choreography=spatialChoreography(p,this.journeyStops),lab=choreography.departure;
     const passage=p/Math.max(.001,this.journeyStops?.projects[0]??.2);
     const turn=THREE.MathUtils.smoothstep(passage,this.reduced?.54:0,.78);
-    this.brand.rotation.set(0,THREE.MathUtils.lerp(1.14,spatialAxisTurn(p,this.compact,this.reduced),turn),0);
-    if(this.inscription){
-      this.inscription.visible=passage<.68;
-      this.inscription.material.opacity=1-THREE.MathUtils.smoothstep(passage,.35,.68);
-    }
+    const tilt=.075*(1-turn);
+    this.brand.rotation.set(0,THREE.MathUtils.lerp(-.42,spatialAxisTurn(p,this.compact,this.reduced),turn),tilt,"ZYX");
+    // Rotate about the head, not the centre of the long spine.
+    this.brand.position.x=this.axisHeight*.34*Math.sin(tilt);
+    const age=t-this.struckAt;
+    const wave=!this.reduced&&age<1.1&&passage<.68?age/1.1:-1;
+    const pulse=wave<0?0:Math.sin(Math.PI*Math.pow(wave,.66))**2;
+    this.tide.update(passage,lab,t,wave,this.reduced);
     this.bloom?.setLabPresence(lab);
     const opening=this.compact?1-THREE.MathUtils.smoothstep(p,0,spatialArrivalEnd(this.journeyStops)):0;
     const portrait=1-choreography.arrival;
@@ -735,15 +739,18 @@ export class SpatialSceneRuntime {
     this.edgeLight.color.set(0x92c5d5).lerp(this.accent,.22*galleryPresence);
     const side=1-THREE.MathUtils.smoothstep(passage,.59,1);
     if(side>0){
-      this.keyLight.position.x+=14*side;
-      this.keyLight.position.z-=1.9*side;
-      this.keyLight.intensity+=2.85*side;
-      this.faceLight.intensity*=1-.86*side;
-      this.edgeLight.intensity+=2.45*side;
-      this.anatomyLight.position.x+=4.5*side;
-      this.anatomyLight.intensity*=1+.68*side;
-      this.spineLight.intensity+=72*side*THREE.MathUtils.smoothstep(passage,.22,.5);
+      const phase=this.reduced?0:Math.sin(t*.64);
+      this.keyLight.position.x-=(2.4+phase*1.4)*side;
+      this.keyLight.position.z-=(1.3+.7*phase)*side;
+      this.keyLight.intensity+=(1.9+phase*.62+pulse*4)*side;
+      this.faceLight.intensity*=1-.67*side;
+      this.edgeLight.intensity+=(4.1+5*pulse)*side;
+      this.anatomyLight.position.x+=(-1.1+Math.max(wave,0)*6)*side;
+      this.anatomyLight.position.y-=Math.max(wave,0)*2.8*side;
+      this.anatomyLight.intensity*=1+(.5+pulse*3.4)*side;
+      this.spineLight.intensity+=64*side*THREE.MathUtils.smoothstep(passage,.2,.55);
     }
+    this.accentLight.intensity=5+120*pulse;
     this.atmosphereOrigin.set(0,this.reduced?0:this.camera.position.y*lab,0);
     this.atmosphere.setChoreography(choreography.arrival,lab);
     const atmosphereDpr=Math.min(this.bloom?1.25:Infinity,this.rendererHost!.renderer.getPixelRatio());
@@ -763,7 +770,10 @@ export class SpatialSceneRuntime {
     const unit=panelFrontWidth(this.camera,this.viewportWidth,1,position);
     this.cloth.position.copy(position);
     this.cloth.scale.set(surface.width/unit,surface.height/unit,surface.width/unit*.68);
-    this.cloth.rotation.set(0,0,0);
+    // Unroll the actual LAB sheet only as its leading edge enters the window.
+    const unroll=this.reduced?1:THREE.MathUtils.smoothstep(this.viewportHeight-sheet.top,0,Math.min(sheet.height*.64,this.viewportHeight*.26));
+    this.cloth.setEntrance(.18+.82*unroll);
+    this.cloth.rotation.set(0,(1-unroll)*.56,(1-unroll)*-.17);
     this.cloth.update(this.reduced?0:t);
     this.lightAim.set(position.x-3,position.y+3,position.z+5.5);
     this.anatomyLight.position.lerp(this.lightAim,lab);

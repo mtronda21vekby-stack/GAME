@@ -1,4 +1,4 @@
-/* The title sits behind the sculpture. Only the controls live on the glass. */
+/* A native title and controls over the continuous WebGL installation. */
 .spatialPage {
   --rail: clamp(18px, 5vw, 72px);
   --top: max(12px, env(safe-area-inset-top));
@@ -33,7 +33,7 @@
 .spatialPage .spatialSceneNav button:hover, .spatialSceneNav>a:hover, .spatialPage .spatialMotionToggle:hover { color:#b0d4e4; }
 .spatialVignette { background:linear-gradient(transparent 74%,#060a0f4d 87%,#060a0fbd); }
 .spatialBrandSlot { position:absolute; inset:0; overflow:hidden; }
-.spatialBrandPoster { width:100%; height:100%; display:block; object-fit:fill; transition:opacity .38s ease; }
+.spatialBrandPoster { width:100%; height:100%; display:block; object-fit:cover; object-position:50% 50%; transition:opacity .38s ease; }
 .spatialSceneHost { transition-duration:.38s; }
 .spatialHeroDock {
   position:absolute; inset:auto var(--rail) max(4svh,env(safe-area-inset-bottom)); display:flex;
@@ -135,3 +135,73 @@
    native slot into view, but stale projections must never receive a tap. */
 .spatialGamePanel[data-outside] .spatialPanelSurface { opacity:0; }
 .spatialGamePanel[data-outside] :is(button,a) { pointer-events:none; }
+
+
+/* The sculpture is the touch target. The hint below it belongs to the same
+   button and stays out of the two native footer links. */
+.artifactTitle {
+  position:absolute; z-index:1; inset:auto 0 0; height:39%; display:grid; place-items:center;
+  background:linear-gradient(transparent,#050b10b0 42%,#050b10f0 100%);
+  pointer-events:none; opacity:var(--spatial-hero-ui-opacity,1);
+}
+.artifactTitle h1 {
+  margin:0; padding-left:.24em; text-align:center;
+  font:400 min(7.25vw,4.3svh)/1 var(--spatial-type); letter-spacing:.24em;
+  color:#f1f4f2; text-shadow:0 2px 16px #000b;
+}
+.artifactTouch {
+  position:absolute; z-index:2; top:13%; left:50%; translate:-50% 0;
+  height:74%; width:min(87%,58svh); border:0; background:none; padding:0;
+  color:#deebf1; touch-action:pan-y pinch-zoom; -webkit-tap-highlight-color:transparent;
+  opacity:var(--spatial-hero-ui-opacity,1);
+}
+.artifactTouch span {
+  display:flex; align-items:center; position:absolute; gap:10px; right:0; left:0; bottom:0; justify-content:center;
+  font:12px/1.4 var(--spatial-type); letter-spacing:.035em; text-shadow:0 1px 5px #000,0 1px 18px #000;
+}
+.artifactTouch svg {color:#b7e4ec;}
+.artifactTouch:active svg {color:white; filter:drop-shadow(0 0 5px #5cbbde);}
+[data-hero-ui-hidden="1"] .artifactTouch {visibility:hidden}
+.spatialHeroDock {z-index:3; align-items:center; bottom:max(1.7svh,env(safe-area-inset-bottom));}
+.spatialHeroDock .enterWorlds {font-size:14px;letter-spacing:.01em;gap:10px;}
+.enterWorlds svg {width:15px;height:29px}
+.spatialPage .spatialTransition {min-height:56svh;display:flex;align-items:center;}
+.spatialPage .spatialTransition h2 {font:11px var(--spatial-mono);letter-spacing:.11em;color:#c9d9db;margin:0;}
+@media(max-width:760px) {
+  .spatialPage .spatialTransition {min-height:clamp(268px,38svh,360px);padding:50px 24px;}
+  .spatialPage .spatialTransition>div {align-self:center;}
+}
+@media(max-height:560px) {
+ .artifactTitle {height:54%}
+ .artifactTouch {height:71%}
+ .artifactTouch span {font-size:11px}
+ .spatialHeroDock {bottom:4px}
+}
+@media(prefers-reduced-motion:reduce){.artifactTouch {display:none}}
+html[data-reduced-motion="1"] .artifactTouch {display:none}
+
+@media (min-aspect-ratio: 92/100) {
+ .artifactTitle {height:31%}
+ .artifactTouch {height:79%}
+}
+@media (min-aspect-ratio: 92/100) and (max-height: 560px) {
+ .artifactTitle {height:39%}
+ .artifactTouch {height:78%}
+ .artifactTouch span {bottom:0}
+ .spatialHeroDock {inset-inline:var(--rail)}
+}
+@media (max-width: 370px) and (min-aspect-ratio: 65/100) {
+ .artifactTouch span {display:none}
+}
+.spatialPage .spatialSceneNav {gap:7px;}
+.spatialPage .spatialSceneNav button,.spatialPage .spatialSceneNav>a {
+ font-size:11px; letter-spacing:.11em; margin:0;
+}
+.spatialSceneNav button svg {width:19px}
+.spatialPage .spatialMotionToggle {right:calc(var(--rail) + 132px)}
+.spatialPage .spatialSceneNav:after {
+ content:"";position:absolute;left:49px;top:calc(50% - 6px);
+ height:12px;border-left:1px solid #c5dce052;transform:skewX(-18deg);
+}
+.spatialPage .spatialHeroDock .installationPlay {font-size:10px;letter-spacing:.13em;}
+.spatialPage .spatialTransition h2 {letter-spacing:.08em;font-size:10px;}

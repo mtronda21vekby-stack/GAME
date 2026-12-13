@@ -167,7 +167,14 @@ export default function SpatialHome() {
           </div>
           <div className="spatialJourneyContent">
             <section className="spatialHero" id="spatial-start" aria-labelledby="spatial-title">
-              <h1 id="spatial-title" className="installationText">BLACKCROWN — игровые миры</h1>
+              <div className="artifactTitle">
+                <h1 id="spatial-title">BLACKCROWN</h1>
+              </div>
+              {sceneStatus==="ready"&&!paused&&(
+                <button type="button" className="artifactTouch" onClick={()=>sceneRef.current?.strike()} aria-label="Коснуться короны и зажечь свет">
+                  <span><svg aria-hidden="true" width="25" height="12" viewBox="0 0 25 12" fill="none" stroke="currentColor"><path d="M0 6H7L9 3L12 11L15 1L17 6H25"/></svg>Коснись короны</span>
+                </button>
+              )}
               <div className="spatialBrandSlot" aria-hidden="true"><picture>
                 <source media="(max-aspect-ratio:55/100)" srcSet={SPATIAL_BRAND_MODEL.portraitPosterUrl}/>
                 <source media="(max-aspect-ratio:92/100)" srcSet={SPATIAL_BRAND_MODEL.mediumPosterUrl}/>
@@ -192,7 +199,10 @@ export default function SpatialHome() {
                 <a href="/games/">Весь каталог ↗</a>
               </div>
             </section>
-            <section className="spatialTransition" id="spatial-transition" aria-labelledby="spatial-transition-title"><div><p className="spatialEyebrow">03 / МЕЖДУ МИРАМИ</p><h2 id="spatial-transition-title">Форма.<br/><span>В движении.</span></h2><p>Металл, свет и твой жест.</p></div></section>
+            <section className="spatialTransition" id="spatial-transition" aria-labelledby="spatial-transition-title">
+              <div><h2 id="spatial-transition-title" className="spatialEyebrow">03 &nbsp; / &nbsp; Плавление</h2>
+              </div>
+            </section>
             <section className="spatialMaterial" id="spatial-lab" aria-labelledby="spatial-material-title">
               <div className="spatialMaterialCopy">
                 <p className="spatialEyebrow">04 / BLACKCROWN LAB</p>

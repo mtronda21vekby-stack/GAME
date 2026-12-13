@@ -3,10 +3,11 @@ import {PerspectiveCamera,Vector3} from "three";
 import {CameraRig} from "../../src/experience/camera/CameraRig";
 import {INITIAL_SCROLL_SNAPSHOT} from "../../src/experience/types";
 import {applySculptureParallax,spatialAxisJourney} from "../../src/components/spatial/SpatialAxis";
-import {createInscription,placeInscription,installationFrames,titleDepth} from "../../src/components/spatial/SpatialPortrait";
+import {horizonDepth,tideState,SilverTide} from "../../src/components/spatial/SilverTide";
+import {installationFrames} from "../../src/components/spatial/SpatialPortrait";
 
 describe("BLACKCROWN installation",()=>{
-  it.each([[320,568],[390,844],[430,932],[844,390],[1440,900]])("retraces the sculpture and inscription at %i x %i", (width,height)=>{
+  it.each([[320,568],[390,844],[430,932],[844,390],[1440,900]])("retraces the sculpture and two metal planes at %i x %i", (width,height)=>{
     const stops={intro:.13,projects:[.2,.344,.488,.632],exit:.696,lab:.87};
     const compact=width<=760||height<=520;
     const {frames,axisHeight}=spatialAxisJourney({width,height,compact,stops,
@@ -19,7 +20,7 @@ describe("BLACKCROWN installation",()=>{
       rig.update({...INITIAL_SCROLL_SNAPSHOT,progress:t*stops.projects[0],viewportWidth:width,viewportHeight:height},{x:0,y:0},0);
       camera.updateMatrixWorld();
       const near=new Vector3(0,.349*axisHeight,0).project(camera);
-      const far=new Vector3(0,.349*axisHeight,titleDepth*axisHeight).project(camera);
+      const far=new Vector3(0,.349*axisHeight,horizonDepth*axisHeight).project(camera);
       return [...camera.position.toArray(),camera.fov,...near.toArray(),...far.toArray()];
     };
     const poses=Array.from({length:101},(_,i)=>sample(i/100));
@@ -30,11 +31,14 @@ describe("BLACKCROWN installation",()=>{
       expect(poses[i].every(Number.isFinite)).toBe(true);
       expect(sample(i/100)).toEqual(poses[i]);
     }
-    const title=createInscription();
-    placeInscription(title,axisHeight,width/height);
-    expect(title.position.z).toBeLessThan(0);
-    expect(title.position.clone().add(new Vector3(title.scale.x/2,0,0)).project(camera).x).toBeLessThan(1);
-    title.geometry.dispose();title.material.dispose();
+    const tide=new SilverTide();tide.setAxis(axisHeight);
+    tide.update(0,0,0,-1,false);
+    expect(tide.horizon.position.z).toBeLessThan(0);
+    const near=tideState(0,0,false);
+    expect(near.reach).toBeGreaterThan(0);
+    expect(tideState(.28,0,false).reach).toBeGreaterThan(near.reach+.1);
+    expect(tideState(.28,0,true).reach).toBe(near.reach);
+    for(const mesh of [tide.horizon,tide.strip]){mesh.geometry.dispose();mesh.material.dispose();}
     sample(.28);
     const before=camera.quaternion.clone();
     applySculptureParallax(camera,{x:.0001,y:0},.056,stops);
@@ -64,4 +68,11 @@ it("keeps the next world clear of the installation and the main plane clear of t
   expect(pose(1).z).toBeLessThan(0);
   expect(pose(.5).z).toBeGreaterThan(.25);
   expect(pose(0).z).toBeGreaterThan(pose(.5).z);
+});
+
+it("keeps the foreground out of the games and out of the final navigation",()=>{
+  for(const t of [.8,1,2,3.16])expect(tideState(t,0,false).amount).toBe(0);
+  expect(tideState(4,.57,false).amount).toBeGreaterThan(.8);
+  expect(tideState(4,1,false).amount).toBe(0);
+  for(const t of [0,.15,.35,.55,.88,1])expect(tideState(4,t,true).twist).toBe(0);
 });

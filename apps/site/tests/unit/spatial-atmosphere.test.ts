@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AdditiveBlending, Color, Group, Mesh, NoBlending, ShaderMaterial, Vector3 } from "three";
 import { SpatialAtmosphere } from "../../src/components/spatial/SpatialAtmosphere";
 import { createOrbitCard } from "../../src/components/spatial/SpatialObjects";
-import { createInscription } from "../../src/components/spatial/SpatialPortrait";
+import { SilverTide } from "../../src/components/spatial/SilverTide";
 import { SpatialCloth } from "../../src/components/spatial/SpatialCloth";
 import { SPATIAL_BRAND_MODEL } from "../../src/components/spatial/brandModel";
 
@@ -66,7 +66,7 @@ describe("Spatial atmosphere and authored hero budgets",()=>{
       expect(primitive.attributes.TEXCOORD_0).toBeTypeOf("number");
       return total+mobile.json.accessors[primitive.indices].count/3;
     },0);
-    const atmosphere=new SpatialAtmosphere(true),cloth=new SpatialCloth(true),inscription=createInscription(),root=new Group().add(atmosphere,cloth,inscription,...Array.from({length:4},()=>createOrbitCard().group));
+    const atmosphere=new SpatialAtmosphere(true),cloth=new SpatialCloth(true),tide=new SilverTide(),root=new Group().add(atmosphere,cloth,tide,...Array.from({length:4},()=>createOrbitCard().group));
     let background=0;root.traverse(object=>{const mesh=object as Mesh;if(mesh.isMesh)background+=(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3*((mesh.geometry as any).isInstancedBufferGeometry?(mesh.geometry as any).instanceCount:1);});
     expect(triangles).toBeLessThanOrEqual(32000);
     expect(triangles+background).toBeLessThan(35000);
@@ -74,7 +74,7 @@ describe("Spatial atmosphere and authored hero budgets",()=>{
     expect(mobile.json.images).toHaveLength(6);expect(mobile.json.materials).toHaveLength(3);
     expect(mobile.json.images.every((image:any)=>Number.isInteger(image.bufferView)&&!image.uri)).toBe(true);
     expect(mobile.json.buffers.every((buffer:any)=>!buffer.uri)).toBe(true);
-    atmosphere.dispose();cloth.dispose();inscription.geometry.dispose();inscription.material.dispose();
+    atmosphere.dispose();cloth.dispose();for(const mesh of [tide.horizon,tide.strip]){mesh.geometry.dispose();mesh.material.dispose();}
   });
 
   it("compares each skull with sculpt-v3 and keeps the crown and spine buffers identical",()=>{
