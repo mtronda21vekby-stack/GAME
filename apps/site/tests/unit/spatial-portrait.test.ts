@@ -1,3 +1,4 @@
+import {beacon} from "../../src/components/spatial/FlightMaterial";
 import {flightPath,flightRoll} from "../../src/components/spatial/FlightPath";
 import {describe,expect,it} from "vitest";
 import {PerspectiveCamera,Vector3} from "three";
@@ -10,6 +11,25 @@ import {SpatialFlight} from "../../src/components/spatial/SpatialFlight";
 import {gateX,installationFrames,seaY,studioZ,sculptureMount} from "../../src/components/spatial/SpatialPortrait";
 
 describe("BLACKCROWN flight",()=>{
+  it("reflects the lamp across the actual sea level for each eye position",()=>{
+    const camera=new PerspectiveCamera(),flight=new SpatialFlight();
+    const u=flight.shore.material.uniforms;
+    // At a flat facet the reverse view ray, reflected in the water,
+    // must lead back to the same point as the visible lamp.
+    const normal=new Vector3(0,1,0),lamp=new Vector3(beacon.x,15.65,-112);
+    const eye=new Vector3();
+    for(const [x,y,z] of [[5.9,3.9,-7],[6.4,2.2,-22],[4.1,-1.5,-40],[5.9,3.9,-7]]){
+      camera.position.set(x,y,z+studioZ);
+      flight.update(camera,0,-1,0);
+      eye.set(x,y,z);
+      expect(u.uSun.value.distanceTo(lamp.clone().sub(eye).normalize())).toBeLessThan(1e-8);
+      const ray=u.uMirror.value.clone();
+      const t=(seaY-y)/ray.y;
+      expect(t).toBeGreaterThan(0);
+      const point=eye.clone().addScaledVector(ray,t);
+      expect(ray.reflect(normal).distanceTo(lamp.clone().sub(point).normalize())).toBeLessThan(1e-8);
+    }
+  });
   it("keeps the open mobile tip and leaves the head and desktop finish alone",()=>{
     for(const mobile of [false,true]){
       const parent=new Group();

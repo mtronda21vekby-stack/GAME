@@ -51,7 +51,7 @@ export class SpatialSceneRuntime {
   private readonly edgeLight = new THREE.DirectionalLight(0x92c5d5,1);
   private readonly keyLight = new THREE.DirectionalLight(0xe3e8e9,3.05);
   private readonly anatomyLight = new THREE.SpotLight(0xc7d5da,55,11,.34,.8,2);
-  private readonly spineLight = new THREE.SpotLight(0x91b9c9,85,14,.42,.85,2);
+  private readonly spineLight = new THREE.SpotLight(0x94dcff,0,14,.32,.85,2);
   private readonly lightAim = new THREE.Vector3();
   private readonly gallery:SpatialGalleryStage;
   private axisHeight=1;
@@ -807,14 +807,22 @@ export class SpatialSceneRuntime {
     const galleryPresence=this.journeyStops?THREE.MathUtils.smoothstep(p,this.journeyStops.intro*.6,this.journeyStops.intro*1.05):THREE.MathUtils.smoothstep(p,.08,.2);
     const spineT=THREE.MathUtils.clamp((.26986-(this.camera.position.y-mount.y)/this.axisHeight)/.76973,0,1);
     const spineX=this.brand.position.x+this.axisHeight*.02167*Math.sin(spineT*Math.PI*2)*Math.sin(spineT*Math.PI)**2;
-    this.spineLight.position.set(spineX+3.5,this.camera.position.y+1.4,4.6);
-    this.spineLight.target.position.set(spineX,this.camera.position.y-1,0);
-    this.spineLight.intensity=(this.compact?65:58)*galleryPresence*(1-lab);
-    this.spineLight.color.set(0x91b9c9).lerp(this.accent,.55);
+    // Rake a single soft-edged pool of light across the sculpture. Keep
+    // the throw proportional to the model, including the larger desktop cast.
+    const scale=this.axisHeight/18.33;
+    const head=1-THREE.MathUtils.smoothstep(spineT,0,.22);
+    const phase=this.reduced?0:Math.sin(t*.64);
+    const wash=this.spineLight;
+    const aim=this.camera.position.y+scale*(head*.83-.19);
+    wash.position.set(spineX+scale*(4.12+phase*1.06),aim+scale*3.45,scale*4.1);
+    wash.target.position.set(spineX+scale*(.36*phase+head*.51),aim+scale*phase*.51,scale*(head*1.4+.2));
+    wash.distance=14*scale;
+    wash.angle=.237+.103*head;
     this.edgeLight.color.set(0x92c5d5).lerp(this.accent,.22*galleryPresence);
     const side=1-THREE.MathUtils.smoothstep(passage,.59,1);
+    // The long, fully static portrait keeps its original even fill.
+    wash.intensity=this.reduced?0:scale*scale*side*(895-373*head);
     if(side>0){
-      const phase=this.reduced?0:Math.sin(t*.64);
       this.keyLight.position.x-=(2.4+phase*1.4)*side;
       this.keyLight.position.z-=(1.3+.7*phase)*side;
       this.keyLight.intensity+=(1.9+phase*.62+pulse*4)*side;
@@ -823,7 +831,7 @@ export class SpatialSceneRuntime {
       this.anatomyLight.position.x+=(-1.1+Math.max(wave,0)*6)*side;
       this.anatomyLight.position.y-=Math.max(wave,0)*2.8*side;
       this.anatomyLight.intensity*=1+(.5+pulse*3.4)*side;
-      this.spineLight.intensity+=64*side*THREE.MathUtils.smoothstep(passage,.2,.55);
+      if(!this.reduced)this.keyLight.intensity*=1-.21*side;
     }
     this.accentLight.intensity=5+120*pulse;
     this.anatomyLight.position.add(mount);

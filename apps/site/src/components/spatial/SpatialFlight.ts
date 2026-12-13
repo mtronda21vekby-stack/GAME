@@ -2,6 +2,11 @@ import * as THREE from "three";
 import { beacon, flightFinish } from "./FlightMaterial";
 import { studioZ, seaY, gateX, gateSlope } from "./SpatialPortrait";
 
+// Reflect the same distant lamp in the horizontal plane of the basin.
+const lamp=new THREE.Vector3(beacon.x,15.65,-112);
+const mirror=lamp.clone();
+mirror.y=2*seaY-lamp.y;
+
 type V=[number,number,number];
 type Paint=[number,number,number,number];
 const stone=(light:number):Paint=>[.04+.51*light,.09+.61*light,.143+.615*light,3];
@@ -230,7 +235,8 @@ export class SpatialFlight extends THREE.Group {
     const u=this.finish.uniforms;
     const eye=u.uEye.value as THREE.Vector3;
     eye.copy(camera.position);eye.z-=studioZ;
-    u.uSun.value.set(beacon.x,15.65,-112).sub(eye).normalize();
+    u.uSun.value.copy(lamp).sub(eye).normalize();
+    u.uMirror.value.copy(mirror).sub(eye).normalize();
     u.uClock.value=time;u.uWave.value=wave;u.uDetail.value=detail;
     this.split.visible=eye.z>-9;
     this.basin.visible=eye.y>seaY-3.5;

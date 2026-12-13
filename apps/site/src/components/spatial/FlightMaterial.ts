@@ -16,7 +16,7 @@ void main(){
 const fragment=`
 varying vec4 vFinish;
 varying vec3 vP;
-uniform vec3 uEye,uSun;
+uniform vec3 uEye,uSun,uMirror;
 uniform vec4 uBeacon;
 uniform vec2 uBearing;
 uniform vec2 uMount;
@@ -38,9 +38,9 @@ vec3 sky(vec3 d){
   float bank=h+.019*sin(d.x*9.+1.)+.007*cos(d.x*31.-1.);
   float wisp=sin(bank*125.+.6*sin(92.*bank-5.*d.x)+2.*sin(d.x*14.));
   c+=smoothstep(.14,.35,h)*(.028*wisp+.052*sin(bank*47.-2.));
-  c+=vec3(.278,.115,.03)*streak(r,.117);
-  c+=vec3(.098,.081,.029)*streak(r,.046);
-  return mix(min(c,vec3(.993,.864,.729)),vec3(1.49,1.34,1.05),1.-smoothstep(.031,.0325,r));
+  c+=vec3(.43,.131,.011)*streak(r,.117);
+  c+=vec3(.295,.117,.012)*streak(r,.046);
+  return mix(min(c,vec3(1.03,.785,.555)),vec3(1.43,1.048,.764),1.-smoothstep(.031,.0325,r));
 }
 vec3 water(vec3 p,vec3 d){
   float t=uClock*.42;
@@ -67,14 +67,17 @@ vec3 water(vec3 p,vec3 d){
   float pier=smoothstep(7.6,8.6,abs(uv.x))*(1.-smoothstep(10.9,12.9,abs(uv.x)))*(1.-smoothstep(-1.,2.,uv.y));
   float base=(1.-smoothstep(-10.25,-8.,uv.y))*(1.-smoothstep(9.,11.,abs(uv.x)));
   float shadow=max(max(pier,base),rim);
-  float beam=length(ray-uSun);
-  float light=streak(beam,.051)+.21*streak(beam,.17);
+  // Project the virtual source into each rippled sight line. Slopes
+  // scatter the glint farther along the water than across the swell.
+  vec2 delta=vec2(ray.x-uMirror.x,(ray.y+uMirror.y)*.21);
+  float radius2=dot(delta,delta);
+  float light=1./(1.+1520.*radius2)+.23/(1.+157.*radius2);
   float fresnel=sq(sq(1.-sat(ray.y)));
-  vec3 c=mix(vec3(.033,.088,.136),vec3(.33,.486,.57),facet*facet+.35*fresnel);
-  c+=vec3(.41,.44,.418)*fresnel*.83;
-  c+=vec3(1.,.765,.412)*light*(.58+1.2*facet);
+  vec3 c=mix(vec3(.021,.052,.085),vec3(.186,.332,.41),facet*facet+.24*fresnel);
+  c+=vec3(.244,.287,.31)*fresnel;
   c*=1.-.76*shadow;
-  c+=vec3(.71,.71,.62)*smoothstep(.79,.98,facet)*(.21+light);
+  c+=vec3(1.,.482,.119)*light*(.28+1.43*facet)*(1.-.73*shadow);
+  c+=vec3(.62,.645,.62)*smoothstep(.79,.98,facet)*(.32+.55*light);
   c*=1.-.54*smoothstep(6.1,10.7,abs(s.x-6.))*smoothstep(-62.,-51.,s.y);
   // Copper only reaches the water at the lip of the well.
   float lip=length((s-vec2(13.32,-51.87))/vec2(3.68,5.46));
@@ -93,7 +96,7 @@ vec3 bronze(vec3 p,vec3 d,vec3 m){
   vec3 c=vec3(.028,.053,.074)+vec3(.314,.401,.48)*silver*(.6+cold*.75);
   c+=vec3(.129,.11,.096)*streak(p.y-uBeacon.y,.82)*silver;
   c=(c+bands)*(1.-.37*wet-.18*joint);
-  c+=vec3(1.,.604,.275)*m.y*(.8+cold*.49);
+  c+=vec3(1.,.523,.181)*m.y*(.8+cold*.49);
   float air=smoothstep(12.,94.,length(p-uEye));
   return mix(c,vec3(.787,.75,.648),air*.16);
 }
@@ -183,7 +186,7 @@ void main(){
 
 export function flightFinish(){
   return new THREE.ShaderMaterial({
-    uniforms:{uBearing:{value:new THREE.Vector2(Math.sin(beacon.turn),Math.cos(beacon.turn))},uBeacon:{value:new THREE.Vector4(beacon.x,beacon.y,beacon.z,beacon.r)},uMount:{value:new THREE.Vector2()},uEye:{value:new THREE.Vector3()},uSun:{value:new THREE.Vector3()},uClock:{value:0},uWave:{value:-1},uDetail:{value:0}},
+    uniforms:{uBearing:{value:new THREE.Vector2(Math.sin(beacon.turn),Math.cos(beacon.turn))},uBeacon:{value:new THREE.Vector4(beacon.x,beacon.y,beacon.z,beacon.r)},uMount:{value:new THREE.Vector2()},uEye:{value:new THREE.Vector3()},uSun:{value:new THREE.Vector3()},uMirror:{value:new THREE.Vector3()},uClock:{value:0},uWave:{value:-1},uDetail:{value:0}},
     vertexShader:vertex,fragmentShader:fragment,side:THREE.DoubleSide,toneMapped:false,
   });
 }
