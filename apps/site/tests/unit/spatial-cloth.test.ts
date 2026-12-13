@@ -12,10 +12,9 @@ function actualSurface(cloth:SpatialCloth) {
   const field=shader.vertexShader.match(/vec3 clothSurface\(vec2 p\) \{([\s\S]*?)\n  \}/)?.[1];
   if(!field)throw new Error("Actual clothSurface field missing");
   const body=field.replace("p=clamp(p,vec2(0.),vec2(1.));","p={x:clamp(p.x,0,1),y:clamp(p.y,0,1)};")
-    .replace(/vec2 center=vec2\(([^,]+),([^;]+)\);/g,"let center={x:$1,y:$2};")
-    .replace(/vec2 (\w+)=\(p-(\w+)-vec2\(([-\d.]+),([-\d.]+)\)\)\*vec2\(([-\d.]+),([-\d.]+)\);/g,"let $1={x:(p.x-$2.x-($3))*$5,y:(p.y-$2.y-($4))*$6};")
-    .replace(/vec2 (\w+)=\(p-(\w+)\)\*vec2\(([-\d.]+),([-\d.]+)\);/g,"let $1={x:(p.x-$2.x)*$3,y:(p.y-$2.y)*$4};")
-    .replace(/vec2 (\w+)=\(p-(\w+)\.xy\)\*vec2\(([\d.]+),([\d.]+)\);/g,"let $1={x:(p.x-$2.x)*$3,y:(p.y-$2.y)*$4};")
+    .replace("vec2 q=p-.5;","let q={x:p.x-.5,y:p.y-.5};")
+    .replace(/vec2 (\w+)=p-(\w+)\.xy;/g,"let $1={x:p.x-$2.x,y:p.y-$2.y};")
+    .replace("length(p-hit.xy)","Math.hypot(p.x-hit.x,p.y-hit.y)")
     .replaceAll("length(uClothDrag.zw)","Math.hypot(uClothDrag.z,uClothDrag.w)")
     .replace(/\b(?:float|vec4|int)\s+/g,"let ").replaceAll("vec3(","vector(");
   if(/\b(?:vec[234]|float|int)\b/.test(body))throw new Error("Unsupported GLSL expression in CPU field adapter");
@@ -92,7 +91,7 @@ describe("Spatial cloth interaction clock",()=>{
 
   it.each([true,false])("keeps the actual moving surface finite and bounded without changing tessellation compact=%s",compact=>{
     const cloth=new SpatialCloth(compact),surface=actualSurface(cloth),geometry=cloth.geometry,buffer=geometry.attributes.position.array,copy=buffer.slice();
-    expect([geometry.parameters.widthSegments,geometry.parameters.heightSegments]).toEqual(compact?[20,26]:[32,48]);
+    expect([geometry.parameters.widthSegments,geometry.parameters.heightSegments]).toEqual(compact?[28,32]:[40,48]);
     const profilePoses:number[][][]=[];
     for(const profile of ["molten","membrane"] as const){
       cloth.setProfile(profile);
@@ -106,7 +105,11 @@ describe("Spatial cloth interaction clock",()=>{
       }
       cloth.setSculpture(1);cloth.time.value=0;const start=Array.from({length:9},(_,index)=>surface((index%3+1)/4,(Math.floor(index/3)+1)/4));
       cloth.time.value=3;const moved=Array.from({length:9},(_,index)=>surface((index%3+1)/4,(Math.floor(index/3)+1)/4));
-      expect(Math.max(...moved.map((point,index)=>Math.hypot(...point.map((value,axis)=>value-start[index][axis]))))).toBeGreaterThan(.08);profilePoses.push(start);
+      // Ambient movement stays small. A tap should dominate it by a wide margin.
+      const drift=Math.max(...moved.map((point,index)=>Math.hypot(...point.map((value,axis)=>value-start[index][axis]))));
+      expect(drift).toBeLessThan(.02);
+      cloth.touch(.5,.5,3);expect(Math.abs(surface(.5,.5)[2]-moved[4][2])).toBeGreaterThan(.14);
+      cloth.resetInteraction();profilePoses.push(start);
     }
     expect(Math.max(...profilePoses[0].map((point,index)=>Math.hypot(...point.map((value,axis)=>value-profilePoses[1][index][axis]))))).toBeGreaterThan(.08);
     expect(cloth.geometry).toBe(geometry);expect(geometry.attributes.position.array).toBe(buffer);expect(buffer).toEqual(copy);cloth.dispose();

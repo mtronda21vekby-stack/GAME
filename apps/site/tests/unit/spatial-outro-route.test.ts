@@ -1,37 +1,35 @@
 import { describe,it,expect } from "vitest";
-import { outroClothPose } from "../../src/components/spatial/outroClothPose";
+import { labGesture,labSurface } from "../../src/components/spatial/labSurface";
+import { SpatialCloth } from "../../src/components/spatial/SpatialCloth";
 
-describe("continuous closing cloth route",()=>{
-  for(const [width,height] of [[393,852],[430,932]]){
-    const pose=(top:number,farewell:number)=>outroClothPose({width,height,headerBottom:104,copyRight:264,farewell,
-      sheet:{left:24,top:top-595,width:width-48,height:height*.48},
-      slot:{left:24,top:top+504,width:width-48,height:height*.29}});
-    it(`keeps a whole bounded body in the passing-copy lane at ${width}px`,()=>{
-      for(let f=.5;f<=.85;f+=.01){
-        const p=pose(460-(f-.5)*500,f);
-        expect(p.x-p.width*.61).toBeGreaterThan(264);
-        expect(p.x+p.width*.61).toBeLessThanOrEqual(width-21);
-        expect(p.y-p.height*.56).toBeGreaterThan(104);
-        expect(p.y+p.height*.56).toBeLessThan(height);
-        expect(p.width).toBeGreaterThan(60);
-      }
-    });
-    it(`returns exactly to its native closing slot at ${width}px`,()=>{
-      const top=80,p=pose(top,1);
-      expect(p.opening).toBe(1);
-      expect(p.x).toBe(width/2);
-      expect(p.y).toBe(top+504+height*.29/2);
-      expect(p.width).toBe(width-48);
-      expect(p.height).toBeCloseTo(height*.29);
-      expect(p.sculpture).toBe(0);
-    });
-    it(`has a continuous path at ${width}px`,()=>{
-      const forward=Array.from({length:1001},(_,i)=>pose(height*.95-i*height*.83/1000,i/1000));
-      for(let i=1;i<forward.length;i++){
-        const a=forward[i-1],b=forward[i];
-        expect(Math.hypot(b.x-a.x,b.y-a.y)).toBeLessThan(8);
-        expect(Math.abs(b.width-a.width)).toBeLessThan(8);
+describe("LAB belongs to the native surface only",()=>{
+  for(const [width,height] of [[320,568],[440,812],[768,1024],[1440,900]]){
+    it("leaves the stage with the button at "+width,()=>{
+      const body=Math.min(width-48,480);
+      const sheet=(y:number)=>({left:24,top:y,width:body,height:body});
+      for(const hostTop of [0,-20,-120,-height]){
+        const host={left:0,top:hostTop,width,height};
+        expect(labSurface(sheet(-body),host,height)).toBeUndefined();
+        expect(labSurface(sheet(height),host,height)).toBeUndefined();
+        expect(labSurface(sheet(36),host,height)).toEqual({x:24+body*.5,y:36+body*.5-hostTop,width:body,height:body});
       }
     });
   }
+  it("allows vertical scrolling and starts only a deliberate horizontal pull",()=>{
+    expect(labGesture(6,5)).toBe("pending");
+    expect(labGesture(-15,22)).toBe("scroll");
+    expect(labGesture(-21,-6)).toBe("drag");
+  });
+  it("settles and clears the contact field on pause or departure",()=>{
+    const cloth=new SpatialCloth(true);
+    cloth.touch(.33,.75,.05);cloth.grab(.33,.75,.16,0);cloth.update(.12);
+    expect(cloth.drag.value.z).toBeGreaterThan(.05);
+    cloth.release();
+    for(let i=1;i<=30;i++)cloth.update(.12+i*.05);
+    expect(cloth.drag.value.z).toBeCloseTo(0,4);
+    cloth.setHover(.2,.3,1);cloth.update(1.7);cloth.resetInteraction();
+    expect(cloth.hover.value.z).toBe(0);
+    expect(cloth.hits.value.every(h=>h.w===0)).toBe(true);
+    cloth.dispose();
+  });
 });

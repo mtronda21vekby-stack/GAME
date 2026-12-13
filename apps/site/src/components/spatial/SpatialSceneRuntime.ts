@@ -17,13 +17,13 @@ import { SpatialBloom } from "./SpatialBloom";
 import { finishHeroMaterials } from "./SpatialHeroMaterial";
 import { createHeroStudio } from "./SpatialHeroStudio";
 import { SpatialGalleryStage } from "./SpatialGalleryStage";
-import { spatialArrivalEnd, spatialChoreography, spatialInterludeVisible, spatialWorldBlend } from "./SpatialChoreography";
+import { spatialArrivalEnd, spatialChoreography, spatialWorldBlend } from "./SpatialChoreography";
 import { applySculptureParallax, spatialAxisJourney, spatialAxisTurn, type SpatialJourneyStops } from "./SpatialAxis";
 import { createInscription, engrave, installationFrames, placeInscription } from "./SpatialPortrait";
 import { SpatialCloth } from "./SpatialCloth";
 import { SpatialRefraction, SPATIAL_NATIVE_WARMUP_SIZE } from "./SpatialRefraction";
 import { panelFrontWidth, panelScreenPosition } from "./panelProjection";
-import { outroClothPose } from "./outroClothPose";
+import { labGesture, labSurface } from "./labSurface";
 import { ScrollJourney, SurfaceMotion, SPATIAL_TIMING } from "./spatialMotion";
 import { WORLD_ACCENTS, spatialProgress } from "./spatialState";
 
@@ -69,7 +69,6 @@ export class SpatialSceneRuntime {
   private resting=false;
   private clothAfter=0;
   private heroAlpha=-1;
-  private hintAlpha=-1;
   private readonly renderSize=new THREE.Vector2();
   private opticsWeight=0;private opticsLastSeen=-Infinity;
   private contextLost=false;private contextRevision=0;private restoring=false;
@@ -410,7 +409,8 @@ export class SpatialSceneRuntime {
     if(this.disposed||this.contextLost||this.paused||this.reduced||this.detailOpen)return false;
     const box=this.clothSlot?.getBoundingClientRect();if(!box?.width||!box.height)return false;
     const u=clientX===undefined?.5:(clientX-box.left)/box.width,v=clientY===undefined?.5:1-(clientY-box.top)/box.height;
-    if(frameLoop.now()-this.grabFinished>220)this.cloth.touch(u,v,this.elapsed);this.requestFrame();return true;
+    if(clientX===undefined||frameLoop.now()-this.grabFinished>220)this.cloth.touch(u,v,this.elapsed);
+    this.requestFrame();return true;
   }
   syncScroll(){if(this.disposed)return;this.resize();this.progress=this.journey.snap(this.desiredProgress);this.requestFrame();}
   setDetailFocus(focused:boolean){
@@ -426,7 +426,7 @@ export class SpatialSceneRuntime {
     this.paused=paused;
     this.updateMotionHold();this.budget.suspend(this.budgetInactive(),frameLoop.now());
     this.gallery.invalidate();
-    if(paused)this.cloth.setHover(.5,.5,0);
+    if(paused)this.cloth.resetInteraction();
     this.stop();this.requestFrame();
   }
 
@@ -463,7 +463,9 @@ export class SpatialSceneRuntime {
     this.camera.aspect=this.viewportWidth/Math.max(1,this.viewportHeight);this.camera.updateProjectionMatrix();
     this.gallery.layout(this.viewportWidth,this.viewportHeight,this.compact,this.reduced||!this.brandReady);
     const box=this.options.stage.getBoundingClientRect();
-    this.stageTop=box.top+window.scrollY;this.stageHeight=box.height;
+    this.stageTop=box.top+window.scrollY;
+    // Duration of the camera rail is independent of the static links below LAB.
+    this.stageHeight=box.height+this.viewportHeight;
     const slot=this.options.stage.querySelector(".spatialBrandSlot")?.getBoundingClientRect();
     if(slot)this.brandSlot={x:slot.left+slot.width/2,pageY:slot.top+window.scrollY+slot.height/2,width:slot.width,height:slot.height};
     this.clothSlot=this.options.stage.querySelector<HTMLElement>(".spatialClothControl")??undefined;
@@ -475,7 +477,7 @@ export class SpatialSceneRuntime {
     const material=this.options.stage.querySelector(".spatialMaterial")?.getBoundingClientRect();
     const transition=this.options.stage.querySelector(".spatialTransition")?.getBoundingClientRect();
     const cloth=this.clothSlot?.getBoundingClientRect();
-    this.clothAfter=transition?transition.top+window.scrollY-1:0;
+    this.clothAfter=cloth?cloth.top+window.scrollY-this.viewportHeight-1:0;
     const span=Math.max(1,this.stageHeight-this.viewportHeight);
     const at=(y:number)=>Math.max(0,Math.min(.98,(y+window.scrollY-this.stageTop)/span));
     if(hero&&heading&&panels.length&&material)this.journeyStops={
@@ -533,9 +535,18 @@ export class SpatialSceneRuntime {
     if(this.disposed||this.contextLost||this.reduced||this.paused||this.detailOpen)return;
     if(this.grab?.id===event.pointerId){
       const g=this.grab,dx=event.clientX-g.x,dy=event.clientY-g.y;
-      if(!g.active&&Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){this.grab=undefined;return;}
-      if(!g.active&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.2){g.active=true;g.element.setPointerCapture(event.pointerId);}
-      if(g.active){event.preventDefault();const b=g.element.getBoundingClientRect();this.cloth.grab(g.u,g.v,dx/b.width*.65,-dy/b.height*.4);this.requestFrame();return;}
+      const intent=labGesture(dx,dy);
+      if(!g.active&&intent==="scroll"){this.cancelGrab();this.requestFrame();return;}
+      if(!g.active&&intent==="drag"){
+        try{g.element.setPointerCapture(event.pointerId);}catch{this.cancelGrab();return;}
+        g.active=true;
+      }
+      if(g.active){
+        const b=g.element.getBoundingClientRect();
+        this.cloth.grab(g.u,g.v,dx/b.width,-dy/b.height);
+        this.cloth.setHover(g.u+dx/b.width,g.v-dy/b.height,1);
+        this.requestFrame();return;
+      }
     }
     if(!this.pointerQuery.matches||event.pointerType!=="mouse")return;
     const cloth=event.target instanceof Element&&event.target.closest(".spatialClothControl");
@@ -551,15 +562,27 @@ export class SpatialSceneRuntime {
     this.desiredPointer.y=(THREE.MathUtils.clamp(event.clientY/this.viewportHeight,0,1)-.5)*.65;this.requestFrame();
   };
   private onGrabStart=(event:PointerEvent)=>{
-    if(this.contextLost||this.paused||this.reduced||this.detailOpen||event.button!==0)return;
+    if(this.contextLost||this.paused||this.reduced||this.detailOpen||event.button!==0||!event.isPrimary||this.grab)return;
     // Keep both edges available to native back/forward gestures.
     if(event.pointerType==="touch"&&(event.clientX<24||event.clientX>window.innerWidth-24))return;
     const element=event.target instanceof Element&&event.target.closest<HTMLElement>(".spatialClothControl");
     if(!element)return;
     const b=element.getBoundingClientRect();
     this.grab={id:event.pointerId,x:event.clientX,y:event.clientY,u:(event.clientX-b.left)/b.width,v:1-(event.clientY-b.top)/b.height,active:false,element};
+    this.cloth.setHover(this.grab.u,this.grab.v,1);
+    this.requestFrame();
   };
-  private onGrabEnd=(event:PointerEvent)=>{if(this.grab?.id!==event.pointerId)return;if(this.grab.active)this.grabFinished=frameLoop.now();this.cancelGrab();this.requestFrame();};
+  private onGrabEnd=(event:PointerEvent)=>{
+    if(this.grab?.id!==event.pointerId)return;
+    if(this.grab.active){
+      this.grabFinished=frameLoop.now();
+      if(event.type==="pointerup"){
+        const b=this.grab.element.getBoundingClientRect();
+        this.cloth.touch((event.clientX-b.left)/b.width,1-(event.clientY-b.top)/b.height,this.elapsed);
+      }
+    }
+    this.cancelGrab();this.requestFrame();
+  };
   private onPreferenceChange=()=>{
     this.shaderAbort?.abort();
     const compact=this.compactQuery.matches,changed=compact!==this.compact;
@@ -651,9 +674,9 @@ export class SpatialSceneRuntime {
     }
     this.metrics.frames++;this.metrics.frameMs=delta;this.metrics.cpuMs=performance.now()-cpuStart;
     if(staticScene||(this.detailOpen&&!this.detailMotion.active)){this.lastFrame=0;return;}
-    // Only dust drifts when the phone is at rest. User input cancels the timer
-    // immediately. Keep the full frame cadence for the camera, handoff and LAB.
-    if(this.compact&&!this.frame&&!this.cloth.visible&&!this.detailMotion.active&&
+    // Wake from idle immediately on a contact. Keep the full cadence while a
+    // gesture, travelling impulse or spring return is in progress.
+    if(this.compact&&!this.frame&&!(this.cloth.visible&&(this.grab||this.cloth.responding))&&!this.detailMotion.active&&
       this.progress===this.desiredProgress&&!this.options.stage.closest("[data-case-chrome-held]")){
       this.resting=true;
       this.idleTimer=window.setTimeout(this.requestFrame,36);
@@ -726,63 +749,25 @@ export class SpatialSceneRuntime {
     const atmosphereDpr=Math.min(this.bloom?1.25:Infinity,this.rendererHost!.renderer.getPixelRatio());
     this.atmosphere.update(t,p,this.detail,this.pointer,this.atmosphereOrigin,atmosphereDpr,this.accent,lab);
     this.accentLight.position.set(2,this.camera.position.y+2,4);
-    // The entrance cannot begin until the native transition reaches the top.
-    // Skip synchronous layout reads across the entire upper journey.
-    if(window.scrollY<this.clothAfter){
-      this.cloth.visible=false;
-      if(this.hintAlpha!==1){this.hintAlpha=1;this.options.stage.style.setProperty("--spatial-cloth-hint-opacity","1");}
-      return;
+    // Outside LAB there is no second pose or background copy of this mesh.
+    const sheet=window.scrollY>=this.clothAfter&&this.brandReady&&!this.detailOpen
+      ?this.clothSlot?.getBoundingClientRect():undefined;
+    const surface=sheet&&labSurface(sheet,this.options.host.getBoundingClientRect(),this.viewportHeight);
+    if(!sheet||!surface||sheet.bottom<=58){
+      if(this.cloth.visible){this.cancelGrab();this.cloth.resetInteraction();}
+      this.cloth.visible=false;return;
     }
-    const sheet=this.clothSlot?.getBoundingClientRect();
-    const transition=this.options.stage.querySelector(".spatialTransition")?.getBoundingClientRect();
-    const interlude=spatialInterludeVisible(transition);
-    const outro=this.options.stage.querySelector(".spatialAbout")?.getBoundingClientRect();
-    const outroPresence=!!outro&&outro.top<this.viewportHeight&&outro.bottom>0;
-    const farewell=outro?1-THREE.MathUtils.smoothstep(outro.top,this.viewportHeight*.12,this.viewportHeight*.95):0;
-    this.cloth.setSculpture(1-farewell);
-    const closingTravel=this.compact?THREE.MathUtils.smoothstep(farewell,.5,1):farewell;
-    const closingFold=this.compact?Math.sin(Math.PI*THREE.MathUtils.smoothstep(farewell,.18,1)):0;
-    const hint=1-THREE.MathUtils.smoothstep(farewell,.15,.4);
-    if(hint!==this.hintAlpha){this.hintAlpha=hint;this.options.stage.style.setProperty("--spatial-cloth-hint-opacity",String(hint));}
-    const catalogueCleared=!!transition&&transition.top<=0;
-    this.cloth.visible=this.brandReady&&!!sheet&&catalogueCleared&&((sheet.bottom>0&&sheet.top<this.viewportHeight)||interlude||outroPresence)&&!this.detailOpen;
-    const interludeReveal=transition?THREE.MathUtils.smoothstep(-transition.top,0,this.viewportHeight*.24):0;
-    this.cloth.material.opacity=(interlude?interludeReveal:1)*(1-farewell*(this.compact?.12:.24));
-    // A visible folded volume arrives only after the last game has cleared.
-    // Its opening is continuous and reversible; it never spends a chapter edge-on.
-    const entrance=THREE.MathUtils.lerp(Math.max(interlude?.46+interludeReveal*.2:0,lab),this.compact?.96:.66,farewell);
-    this.cloth.setEntrance(this.reduced?1:entrance*(1-closingFold*.35));
-    if(sheet&&this.cloth.visible){
-      // The sheet enters below the copy in its real native slot, never behind it.
-      const slotX=sheet.left+sheet.width/2,slotY=sheet.top+sheet.height/2;
-      const outroSlot=this.compact?this.options.stage.querySelector(".spatialOutroClothSlot")?.getBoundingClientRect():undefined;
-      const nativeOutro=outroSlot&&outroSlot.width>0?outroSlot:undefined;
-      const outroX=nativeOutro?nativeOutro.left+nativeOutro.width/2:this.viewportWidth*.79;
-      const outroY=nativeOutro?nativeOutro.top+nativeOutro.height/2:this.viewportHeight*.54;
-      const copy=this.options.stage.querySelector(".spatialAboutText")?.getBoundingClientRect();
-      const heading=this.options.stage.querySelector(".spatialAboutCopy")?.getBoundingClientRect();
-      const closing=nativeOutro?outroClothPose({width:this.viewportWidth,height:this.viewportHeight,
-        headerBottom:document.querySelector(".platHeader")?.getBoundingClientRect().bottom??104,
-        copyRight:Math.max(copy?.right??0,heading?.right??0),farewell,sheet,slot:nativeOutro}):undefined;
-      if(closing){this.cloth.setSculpture(closing.sculpture);this.cloth.setEntrance(this.reduced?1:entrance);}
-      const centerX=closing?.x??THREE.MathUtils.lerp(slotX,outroX,farewell);
-      const centerY=closing?.y??THREE.MathUtils.lerp(slotY,outroY,closingTravel);
-      const width=closing?.width??THREE.MathUtils.lerp(sheet.width,this.viewportWidth*(this.reduced?.34:.39),closingTravel);
-      const height=closing?.height??THREE.MathUtils.lerp(sheet.height,this.viewportHeight*.86,closingTravel);
-      // At the journey's end the sticky canvas leaves with its section. Native
-      // slots remain in viewport coordinates, so map them into the canvas first.
-      const canvasBox=this.options.host.getBoundingClientRect();
-      const position=panelScreenPosition(this.camera,centerX-canvasBox.left,centerY-canvasBox.top,this.viewportWidth,this.viewportHeight,4.4);
-      const unit=panelFrontWidth(this.camera,this.viewportWidth,1,position),worldWidth=width/unit;
-      this.cloth.position.copy(position);this.cloth.position.y+=height/unit*.015;
-      // Keep the authored loose hem inside the interactive slot at both sizes.
-      // The deeper LAB folds need lateral room; the bounded farewell keeps its existing fit.
-      this.cloth.scale.set(worldWidth*THREE.MathUtils.lerp(this.compact?.74:.94,nativeOutro?.9:.94,farewell)*(closing?1:1-closingFold*.65),height/unit*.88,worldWidth*.66);this.cloth.update(this.reduced?0:t);
-      this.cloth.rotation.set(-.06,THREE.MathUtils.lerp(THREE.MathUtils.lerp(-.42,this.compact?-.035:-.14,this.reduced?1:lab),nativeOutro?-.16:-.48,farewell),THREE.MathUtils.lerp(-.035,nativeOutro?.025:-.1,farewell));
-      this.lightAim.set(this.cloth.position.x-3,this.cloth.position.y+3,this.cloth.position.z+5.5);
-      this.anatomyLight.position.lerp(this.lightAim,lab);
-      this.anatomyLight.target.position.lerp(this.cloth.position,lab);
-    }
+    this.cloth.visible=true;
+    this.cloth.material.opacity=THREE.MathUtils.smoothstep(sheet.bottom,58,126);
+    const position=panelScreenPosition(this.camera,surface.x,surface.y,this.viewportWidth,this.viewportHeight,4.4);
+    const unit=panelFrontWidth(this.camera,this.viewportWidth,1,position);
+    this.cloth.position.copy(position);
+    this.cloth.scale.set(surface.width/unit,surface.height/unit,surface.width/unit*.68);
+    this.cloth.rotation.set(0,0,0);
+    this.cloth.update(this.reduced?0:t);
+    this.lightAim.set(position.x-3,position.y+3,position.z+5.5);
+    this.anatomyLight.position.lerp(this.lightAim,lab);
+    this.anatomyLight.target.position.lerp(position,lab);
   }
   private fail(){if(!this.disposed){this.options.onStatus("fallback");this.dispose();}}
   dispose(){
@@ -801,7 +786,7 @@ export class SpatialSceneRuntime {
     delete this.options.stage.dataset.runtimeQuality;delete this.options.stage.dataset.contextState;
     this.cloth.setOptics(null,1,1,0);this.cloth.setDepthOptics(null,this.camera.near,this.camera.far);this.refraction?.dispose();
     this.options.stage.style.removeProperty("--spatial-hero-ui-opacity");this.gallery.dispose();this.atmosphere.dispose();this.cloth.dispose();this.bloom?.dispose();
-    this.options.stage.style.removeProperty("--spatial-cloth-hint-opacity");
+
     disposeModel(this.scene);this.scene.clear();this.scene.environment=null;this.environment?.dispose();this.rendererHost?.dispose();
   }
 }

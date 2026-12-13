@@ -55,42 +55,67 @@ html:has(.spatialPage) { scroll-behavior:smooth; scrollbar-gutter:stable; }
 .spatialPage .platTextLink>span { color:inherit; font:inherit; }
 .spatialPage .platTextLink>span[aria-hidden] { font-size:18px; }
 .spatialPage .platTextLink:hover { color:#eef4ee; }
-.spatialMaterial { position:relative; min-height:100svh; display:grid; grid-template-columns:.85fr 1.25fr; align-items:center; gap:60px; padding:90px clamp(24px,5vw,84px) 90px; }
-.spatialMaterialCopy { max-width:440px; }
-.spatialMaterial h2 { margin:0 0 26px; font-size:clamp(48px,5.4vw,82px); line-height:1.03; font-weight:480; letter-spacing:-.055em; }
-.spatialMaterial h2>span { color:#94aeb8; }
-.spatialMaterialCopy>p:not(.spatialEyebrow) { color:#aebfc6; font-size:15px; line-height:1.8; }
-.spatialMaterialCopy .spatialClothStatus { min-height:26px; font-size:11px!important; color:#8caab5!important; }
-.spatialClothControl { position:relative; display:block; width:min(680px,100%); height:clamp(460px,76svh,740px); margin:auto; padding:0; border:0; border-radius:3px; background:transparent; color:#a7c0c8; touch-action:pan-y pinch-zoom; cursor:crosshair!important; }
-.spatialClothFallback { position:absolute; inset:0; border-radius:8px; background:radial-gradient(ellipse at 30% 25%,#b0c0c7aa,transparent 50%),repeating-conic-gradient(#3c5966 0% 25%,#14252e 0% 50%) 50%/14px 17px; box-shadow:inset -20px -20px 90px #05090e; transform:perspective(600px) rotateY(-8deg); }
-[data-scene-state=ready] .spatialJourney[data-brand-ready="1"] .spatialClothFallback,[data-scene-state=ready] .spatialJourney[data-brand-ready="1"] .spatialClothPulse { display:none; }
-.spatialClothHint { position:absolute; inset:auto 20px 0; display:flex; align-items:center; justify-content:space-between; gap:20px; min-height:52px; font:12px var(--spatial-type); color:#d0dfe3; text-shadow:0 2px 5px #000; pointer-events:none; opacity:var(--spatial-cloth-hint-opacity,1); }
-.spatialClothHint>span { display:grid; place-items:center; width:38px; height:38px; border:1px solid #c7e1e13d; border-radius:50%; font-size:22px; background:#08131a88; }
-.spatialClothPulse { position:absolute; width:70px; height:70px; margin:-35px; border:1px solid #d2ecec; border-radius:50%; pointer-events:none; opacity:.2; animation:spatialClothPulse 1.4s ease-out forwards; }
-@keyframes spatialClothPulse { from{transform:scale(.3);opacity:.7}to{transform:scale(4);opacity:0} }
-.spatialAbout { position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; min-height:100svh; padding:125px clamp(24px,5vw,84px) 115px; --outro-scrim:linear-gradient(90deg,#090d11e0,#090d1180 43%,transparent 72%); }
-.spatialAbout:before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:var(--outro-scrim); mask-image:linear-gradient(transparent,#000 120px,#000 calc(100% - 80px),transparent); }
-.spatialAbout h2 { margin:0; font-size:clamp(38px,4.8vw,76px); line-height:1.08; font-weight:480; letter-spacing:-.05em; }
-.spatialAbout h2>span { color:#8ea5b1; }
-.spatialAboutText { max-width:510px; margin-top:30px; }
-.spatialAboutText>p { color:#adbec5; font-size:17px; line-height:1.8; margin:0 0 24px; }
-.spatialAboutText>.spatialReturnLink { min-width:230px; margin-bottom:20px; }
-.spatialAboutText>.spatialActions { gap:8px 24px; }
-.spatialOutroClothSlot { display:none; }
+/* The sticky stage ends with the interactive surface. The links have no scene behind them. */
+.spatialMaterial {
+  position:relative; min-height:100svh; display:grid; align-items:center;
+  grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr); column-gap:4vw;
+  padding:88px clamp(24px,5vw,84px) 48px;
+  background:linear-gradient(transparent calc(100% - 118px),#090d11 calc(100% - 48px));
+}
+.spatialMaterial h2 { margin:0; font-size:clamp(44px,5.3vw,86px); font-weight:420; letter-spacing:-.058em; line-height:1; text-wrap:balance; }
+.spatialMaterial .spatialEyebrow { font-size:11px; color:#a4bbc4; margin-bottom:17px; }
+#spatial-cloth-help { margin:20px 0 0; font-size:15px; color:#c4d4da; line-height:1.45; }
+.labKeys,.labStatic { display:none; }
+.spatialMaterial:has(.spatialClothControl:focus-visible) .labKeys { display:block; }
+.spatialMaterial:has(.spatialClothControl:focus-visible) .labGesture { display:none; }
+@media(prefers-reduced-motion:reduce) {
+  .spatialMaterial .labStatic { display:inline; }
+  .spatialMaterial #spatial-cloth-help span:not(.labStatic) { display:none; }
+}
+html[data-reduced-motion="1"] .labStatic { display:inline; }
+html[data-reduced-motion="1"] #spatial-cloth-help span:not(.labStatic) { display:none; }
+.spatialClothControl {
+  position:relative; display:block; justify-self:center;
+  width:min(100%,74svh,700px); aspect-ratio:1; padding:0; border:0;
+  background:transparent; touch-action:pan-y pinch-zoom; cursor:grab!important;
+  user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
+  scroll-margin-block:88px 32px;
+}
+.spatialClothControl:active { cursor:grabbing!important; }
+.spatialClothFallback {
+  position:absolute; inset:1%; display:grid; place-items:center; color:#edf4f5;
+  background:repeating-linear-gradient(118deg,#d7eeff24 0 1px,transparent 2px 5px),
+    linear-gradient(124deg,#131d24,#7a99aa 17%,#2e4655 26%,#111b23 42%,#233443 53%,#829aa6 70%,#253845 77%,#131c22);
+  box-shadow:inset 0 0 0 1px #cbdce338,inset 0 0 60px #0008;
+}
+.spatialClothFallback svg { width:28%; filter:drop-shadow(0 2px 5px #07151e); }
+[data-scene-state=ready] .spatialJourney[data-brand-ready="1"] .spatialClothFallback { display:none; }
+.spatialAbout {
+  position:relative; display:flex; align-items:center; justify-content:space-between;
+  gap:16px 40px; flex-wrap:wrap; padding:32px clamp(24px,5vw,84px);
+  background:#090d11; border-top:1px solid var(--spatial-line); scroll-margin-top:84px;
+}
+.spatialAbout .spatialReturnLink { min-width:226px; color:#0a141a; background:#e2e9e9; border:0; font-size:16px; }
+.spatialAbout .spatialReturnLink>span { background:#17232b; color:#f1f5f4; }
+.spatialAbout .spatialReturnLink:hover { background:#fff; }
+.spatialAbout .spatialActions { display:flex; flex-wrap:wrap; gap:0 clamp(16px,3vw,46px); }
+.spatialAbout .platTextLink { gap:5px; font-size:14px; }
+.spatialAbout .platTextLink>span[aria-hidden] { font-size:14px; color:#91a7b3; }
 [data-detail-open=true]>.platHeader,[data-detail-open=true] .spatialJourneyContent,[data-detail-open=true]>.spatialMotionToggle { visibility:hidden; }
 @media(max-width:760px) {
  .spatialPage .platTextLink { font-size:12px; }
- .spatialMaterial { display:grid; grid-template-columns:minmax(0,1fr); align-content:center; gap:10px; min-height:100svh; padding:125px 24px 55px; }
- .spatialMaterial h2 { font-size:40px; margin-bottom:18px; }
- .spatialMaterialCopy { max-width:100%; }
- .spatialMaterialCopy>p:not(.spatialEyebrow) { font-size:14px; }
- .spatialClothControl { height:clamp(340px,43svh,410px); margin-top:0; }
- .spatialClothHint { inset:auto 5px -12px; font-size:11px; }
- .spatialAbout { display:flex; min-height:100svh; padding:125px 24px 100px; --outro-scrim:linear-gradient(90deg,#090d11eb,#090d11b3 47%,transparent 88%); }
- .spatialAbout h2 { font-size:42px; }
- .spatialAboutText { margin-top:30px;max-width:240px; }
- .spatialAboutText>p { font-size:15px; }
- .spatialAboutText>.spatialActions { align-items:flex-start; flex-direction:column;gap:0; }
+ .spatialMaterial {
+   grid-template-columns:minmax(0,1fr); align-content:center; row-gap:clamp(20px,4svh,42px);
+   padding:clamp(86px,12svh,130px) 24px clamp(32px,7svh,74px);
+ }
+ .spatialMaterial h2 { font-size:clamp(34px,9vw,54px); }
+ .spatialMaterial .spatialEyebrow { margin-bottom:13px; }
+ #spatial-cloth-help { margin-top:13px; font-size:14px; }
+ .spatialClothControl { width:min(100%,62svh); }
+ .spatialAbout { flex-direction:column; align-items:stretch; gap:10px; padding:24px 24px 14px; }
+ .spatialAbout .spatialActions { justify-content:space-between; gap:0 12px; }
+ .spatialAbout .platTextLink { font-size:clamp(11px,3.2vw,14px); }
+
 }
 @media(prefers-reduced-motion:reduce) {
  html:has(.spatialPage) { scroll-behavior:auto; }
@@ -112,16 +137,5 @@ html[data-reduced-motion="1"] .spatialPage *,html[data-reduced-motion="1"] .spat
 @media(max-width:760px) {
  .spatialTransition { min-height:0; align-items:flex-start; padding:76px 24px 28px; }
  .spatialTransition h2 { max-width:210px; font-size:38px; }
- .spatialMaterial { align-content:start; gap:24px; padding-top:122px; padding-bottom:70px; }
- .spatialMaterialCopy { max-width:300px; }
- .spatialMaterial .spatialEyebrow { margin-bottom:14px; }
- .spatialMaterial h2 { font-size:38px; }
- .spatialMaterialCopy>p:not(.spatialEyebrow) { font-size:13px; }
- .spatialMaterialCopy .spatialClothStatus { min-height:0; margin:0; }
- .spatialClothControl { width:100%; height:clamp(350px,48svh,470px); }
- .spatialAbout { justify-content:flex-start; padding-bottom:48px; --outro-scrim:linear-gradient(180deg,#090d1166,transparent 65%); }
- .spatialAboutText { max-width:240px; }
- .spatialAboutText>.spatialActions { flex-direction:row; flex-wrap:wrap; gap:0 18px; }
- .spatialAboutText>.spatialActions>.platTextLink { font-size:11px; min-height:44px; }
- .spatialJourney[data-brand-ready="1"] .spatialOutroClothSlot { display:block; width:100%; height:clamp(230px,29svh,300px); margin-top:28px; flex-shrink:0; }
+
 }

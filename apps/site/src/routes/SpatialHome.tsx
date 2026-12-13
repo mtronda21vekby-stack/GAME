@@ -24,7 +24,7 @@ export default function SpatialHome() {
   const [category, setCategory] = React.useState<string>(initialView?.category ?? "Все игры");
   const [paused, setPaused] = React.useState(false);
   const [detailIndex,setDetailIndex]=React.useState<number|null>(()=>spatialCaseIndex(window.location.hash)??null);
-  const [clothTouch,setClothTouch] = React.useState<{x:number;y:number;key:number;accepted:boolean}|null>(null);
+  const [labStatus,setLabStatus] = React.useState("");
   const [detailOpen, setDetailOpen] = React.useState(false);
   const [detailFocus, setDetailFocus] = React.useState(false);
   const closingRequested=React.useRef(false);
@@ -194,19 +194,41 @@ export default function SpatialHome() {
             </section>
             <section className="spatialTransition" id="spatial-transition" aria-labelledby="spatial-transition-title"><div><p className="spatialEyebrow">03 / МЕЖДУ МИРАМИ</p><h2 id="spatial-transition-title">Форма.<br/><span>В движении.</span></h2><p>Металл, свет и твой жест.</p></div></section>
             <section className="spatialMaterial" id="spatial-lab" aria-labelledby="spatial-material-title">
-              <div className="spatialMaterialCopy"><p className="spatialEyebrow">04 / BLACKCROWN LAB</p><h2 id="spatial-material-title">Коснись.<br/><span>Оставь волну.</span></h2><p id="spatial-cloth-help">Потяни поверхность по горизонтали.<br/>Или коснись, чтобы оставить волну.</p><p className="spatialClothStatus" role="status">{clothTouch?(paused?"Сцена на паузе.":clothTouch.accepted?"Касание принято.":"Движение отключено."):""}</p></div>
-              <button className="spatialClothControl" type="button" aria-label="Коснуться металлического полотна" aria-describedby="spatial-cloth-help" onClick={event=>{
-                const box=event.currentTarget.getBoundingClientRect(),keyboard=event.detail===0;
-                const x=keyboard?box.width/2:event.clientX-box.left,y=keyboard?box.height/2:event.clientY-box.top;
-                const accepted=sceneRef.current?.touchCloth(keyboard?undefined:event.clientX,keyboard?undefined:event.clientY)??false;
-                setClothTouch({x,y,key:(clothTouch?.key??0)+1,accepted});
-              }}><span className="spatialClothFallback" aria-hidden="true"/>{clothTouch?.accepted&&<span key={clothTouch.key} className="spatialClothPulse" style={{left:clothTouch.x,top:clothTouch.y}} aria-hidden="true"/>}<span className="spatialClothHint" aria-hidden="true">Коснись поверхности <span>+</span></span></button>
-            </section>
-            <section className="spatialAbout" id="spatial-outro" aria-labelledby="spatial-about-title">
-              <div className="spatialAboutCopy"><p className="spatialEyebrow">05 / ПРОДОЛЖЕНИЕ</p><h2 id="spatial-about-title">Какой мир —<br/><span>следующий?</span></h2></div><div className="spatialAboutText"><p>Быстрый бой или тихая долина.<br/>Выбери, куда вернуться.</p><a className="platButton spatialReturnLink" href="#spatial-worlds">К коллекции <span aria-hidden="true">↑</span></a><div className="spatialActions"><a className="platTextLink" href="/about">О проекте <span aria-hidden="true">↗</span></a><a className="platTextLink" href="/support">Нужна помощь? <span aria-hidden="true">↗</span></a><a className="platTextLink" href="/nexus-lab">Сцена короны <span aria-hidden="true">↗</span></a></div></div>
-              <div className="spatialOutroClothSlot" aria-hidden="true"/>
+              <div className="spatialMaterialCopy">
+                <p className="spatialEyebrow">04 / BLACKCROWN LAB</p>
+                <h2 id="spatial-material-title">Жидкий металл</h2>
+                <p id="spatial-cloth-help">
+                  {paused ? "Сцена на паузе." : sceneStatus==="fallback" ? "Статичная поверхность" : <>
+                    <span className="labGesture">Коснись или потяни в сторону</span>
+                    <span className="labStatic">Движение отключено</span>
+                    <span className="labKeys">Enter или пробел — волна</span>
+                  </>}
+                </p>
+                <span className="installationText spatialClothStatus" role="status">{labStatus}</span>
+              </div>
+              <button className="spatialClothControl" type="button"
+                aria-label="Коснуться металлического полотна" aria-describedby="spatial-cloth-help"
+                onClick={event=>{
+                  const keyboard=event.detail===0;
+                  const accepted=sceneRef.current?.touchCloth(keyboard?undefined:event.clientX,keyboard?undefined:event.clientY);
+                  setLabStatus(paused?"Сцена на паузе.":sceneStatus==="fallback"?"Статичная поверхность.":accepted?"Касание принято.":"Движение отключено.");
+                }}>
+                <span className="spatialClothFallback" aria-hidden="true">
+                  <svg viewBox="0 0 100 84" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round">
+                    <path d="M4 23 22 37 50 6 78 37 96 23 88 66H12Z M15 78H85"/>
+                  </svg>
+                </span>
+              </button>
             </section>
           </div>
+        </section>
+        <section className="spatialAbout" id="spatial-outro" aria-label="Продолжение">
+          <a className="platButton spatialReturnLink" href="#spatial-worlds">К коллекции <span aria-hidden="true">↑</span></a>
+          <nav className="spatialActions" aria-label="Другие разделы">
+            <a className="platTextLink" href="/about">О проекте <span aria-hidden="true">↗</span></a>
+            <a className="platTextLink" href="/support">Помощь <span aria-hidden="true">↗</span></a>
+            <a className="platTextLink" href="/nexus-lab">Сцена короны <span aria-hidden="true">↗</span></a>
+          </nav>
         </section>
       </main>
       <SpatialNavigator category={category} onCategory={changeCategory} onGame={navigateGame} disabled={detailOpen} openSignal={navigatorSignal}/>
