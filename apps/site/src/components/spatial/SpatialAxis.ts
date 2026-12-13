@@ -12,6 +12,7 @@ type AxisViewport = {
 
 export type SpatialJourneyStops = {
   about?:number;
+  inspectionEnd?:number;
   intro:number;
   projects:readonly number[];
   exit:number;

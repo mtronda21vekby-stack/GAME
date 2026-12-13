@@ -5,12 +5,13 @@ import {INITIAL_SCROLL_SNAPSHOT} from "../../src/experience/types";
 import {Raycaster} from "three";
 import {spatialAxisJourney} from "../../src/components/spatial/SpatialAxis";
 import {SpatialFlight} from "../../src/components/spatial/SpatialFlight";
-import {gateX,installationFrames,seaY,studioZ} from "../../src/components/spatial/SpatialPortrait";
+import {gateX,installationFrames,seaY,studioZ,sculptureMount} from "../../src/components/spatial/SpatialPortrait";
 
 describe("BLACKCROWN flight",()=>{
   it.each([[320,568],[390,844],[440,812],[844,390],[1440,900]])("retraces both physical openings at %i x %i", (width,height)=>{
     for(const projects of [[.2,.344,.488,.632],[.4]]){
-      const stops={intro:.13,projects,exit:.787,lab:.92};
+      const inspectionEnd=projects[0]*1.44/2.44;
+      const stops={intro:projects[0]*.86,inspectionEnd,projects,exit:.787,lab:.92};
       const compact=width<=760||height<=520;
       const {frames,axisHeight}=spatialAxisJourney({width,height,compact,stops,
         slot:{x:width/2,y:height/2,width,height}});
@@ -24,11 +25,28 @@ describe("BLACKCROWN flight",()=>{
         return camera.position.clone();
       };
       const points=Array.from({length:301},(_,i)=>sample(i/300));
-      const aperture=sample(projects[0]*.37);
+      const mount=sculptureMount(axisHeight);
+      const top=sample(0),mid=sample(inspectionEnd*.5),tip=sample(inspectionEnd);
+      expect(top.y-tip.y).toBeGreaterThan(axisHeight*.8);
+      expect(mid.z).toBeLessThan(top.z);
+      expect(tip.z).toBeGreaterThan(studioZ);
+      expect(Math.abs(mid.y-mount.y)).toBeLessThan(.04*axisHeight);
+      const bottom=new Vector3(mount.x,mount.y-.5*axisHeight,studioZ).project(camera);
+      expect(Math.abs(bottom.x)).toBeLessThan(.55);
+      expect(bottom.y).toBeGreaterThan(-.6);
+      expect(bottom.y).toBeLessThan(.2);
+      for(let i=1;i<=80;i++){
+        const prior=sample(inspectionEnd*(i-1)/80);
+        const now=sample(inspectionEnd*i/80);
+        expect(now.y).toBeLessThan(prior.y);
+        expect(now.z).toBeLessThan(prior.z);
+      }
+      const through=(t:number)=>inspectionEnd+(projects[0]-inspectionEnd)*t;
+      const aperture=sample(through(.37));
       expect(aperture.z).toBeLessThan(studioZ-4.6);
       expect(aperture.z).toBeGreaterThan(studioZ-8);
       expect(aperture.x).toBeCloseTo(gateX);
-      expect(sample(projects[0]*.56).z).toBeLessThan(studioZ-11);
+      expect(sample(through(.56)).z).toBeLessThan(studioZ-11);
       expect(sample(stops.lab).y).toBeLessThan(seaY-4);
       for(let i=300;i>=1;i--){
         expect(sample(i/300).equals(points[i])).toBe(true);
@@ -81,5 +99,14 @@ it("keeps one clear path without animation under Reduce Motion",()=>{
   const s={intro:.13,projects:[.2,.344,.488,.632],exit:.787,lab:.92};
   const path=installationFrames([],s,18,390/844,844,true,true);
   expect(new Set(path.map(k=>String(k.position))).size).toBe(3);
+  const camera=new PerspectiveCamera(36,390/844,.1,240);
+  const rig=new CameraRig(camera,path,true),mount=sculptureMount(18);
+  rig.update({...INITIAL_SCROLL_SNAPSHOT,progress:0,viewportWidth:390,viewportHeight:844,reducedMotion:true},{x:0,y:0},0);
+  camera.updateMatrixWorld();
+  for(const dy of [-9,9]){
+    const point=new Vector3(mount.x,mount.y+dy,studioZ).project(camera);
+    expect(point.y).toBeGreaterThan(-.55);
+    expect(point.y).toBeLessThan(.8);
+  }
   expect(path.every((f,i)=>!i||f.progress>path[i-1].progress)).toBe(true);
 });

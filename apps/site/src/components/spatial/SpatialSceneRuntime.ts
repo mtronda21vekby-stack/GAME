@@ -19,7 +19,7 @@ import { createHeroStudio } from "./SpatialHeroStudio";
 import { SpatialGalleryStage } from "./SpatialGalleryStage";
 import { spatialArrivalEnd, spatialChoreography, spatialWorldBlend } from "./SpatialChoreography";
 import { applySculptureParallax, spatialAxisJourney, spatialAxisTurn, type SpatialJourneyStops } from "./SpatialAxis";
-import { installationFrames, studioZ } from "./SpatialPortrait";
+import { sculptureMount, installationFrames, studioZ } from "./SpatialPortrait";
 import { SpatialFlight } from "./SpatialFlight";
 import { SpatialCloth } from "./SpatialCloth";
 import { SpatialRefraction, SPATIAL_NATIVE_WARMUP_SIZE } from "./SpatialRefraction";
@@ -488,6 +488,7 @@ export class SpatialSceneRuntime {
     const at=(y:number)=>Math.max(0,Math.min(.98,(y+window.scrollY-this.stageTop)/span));
     if(hero&&heading&&panels.length&&material)this.journeyStops={
       about:about?at(about.top+about.height*.5-this.viewportHeight*.5):undefined,
+      inspectionEnd:at(heading.top-hero.height),
       intro:at(heading.top-this.viewportHeight*.35),
       projects:panels.map(panel=>at(panel.top+panel.height*.5-this.viewportHeight*.5)),
       exit:at((transition??material).top-this.viewportHeight*.18),
@@ -502,7 +503,10 @@ export class SpatialSceneRuntime {
     const frames=stops?installationFrames(journey.frames,stops,journey.axisHeight,this.camera.aspect,
       this.viewportHeight,this.compact,this.reduced):journey.frames;
     this.cameraRig=new CameraRig(this.camera,frames,true);
-    this.brand.scale.setScalar(journey.axisHeight/4.2);this.brand.position.set(0,0,studioZ);
+    const mount=sculptureMount(journey.axisHeight);
+    this.atmosphereOrigin.set(mount.x,mount.y,studioZ);
+    this.flight.mount(mount.x,mount.y);
+    this.brand.scale.setScalar(journey.axisHeight/4.2);this.brand.position.copy(this.atmosphereOrigin);
     this.axisHeight=journey.axisHeight;
     this.anatomyLight.position.set(-this.axisHeight*.1,this.axisHeight*.285,5.5);
     this.anatomyLight.target.position.set(-.1,this.axisHeight*.275,.5);
@@ -737,7 +741,8 @@ export class SpatialSceneRuntime {
     const tilt=.075*(1-turn);
     this.brand.rotation.set(0,THREE.MathUtils.lerp(-.42,spatialAxisTurn(p,this.compact,this.reduced),turn),tilt,"ZYX");
     // Rotate about the head, not the centre of the long spine.
-    this.brand.position.x=this.axisHeight*.34*Math.sin(tilt);
+    const mount=this.atmosphereOrigin;
+    this.brand.position.x=mount.x+this.axisHeight*.34*Math.sin(tilt);
     const age=t-this.struckAt;
     const wave=!this.reduced&&age<1.1&&passage<.68?age/1.1:-1;
     const pulse=wave<0?0:Math.sin(Math.PI*Math.pow(wave,.66))**2;
@@ -748,13 +753,17 @@ export class SpatialSceneRuntime {
     this.keyLight.position.set(-5-2*portrait,8-2*portrait,5-portrait);
     this.keyLight.intensity=3.05+opening*1.2+portrait*1.4-lab*.85;
     this.faceLight.intensity=((this.compact?1.05:.82)+opening*.55)*(1-lab*.35);
+    // The narrow tip turns out of the side light. Let the existing fill
+    // catch its front bevel just before the lens passes it.
+    if(this.brand.visible&&!this.reduced)
+      this.faceLight.intensity+=.65*THREE.MathUtils.smoothstep(passage,.42,.55);
     this.edgeLight.intensity=((this.compact?2.65:2.4)+opening*.45+portrait*.9)*(1-lab*.25);
     this.anatomyLight.intensity=(this.compact?55:40)*(1+portrait*.65)*(1-lab)+(this.compact?95:75)*lab;
     this.anatomyLight.position.set(-this.axisHeight*.1,this.axisHeight*.285,5.5);
     this.anatomyLight.target.position.set(-.1,this.axisHeight*.275,.5);
     const galleryPresence=this.journeyStops?THREE.MathUtils.smoothstep(p,this.journeyStops.intro*.6,this.journeyStops.intro*1.05):THREE.MathUtils.smoothstep(p,.08,.2);
-    const spineT=THREE.MathUtils.clamp((.26986-this.camera.position.y/this.axisHeight)/.76973,0,1);
-    const spineX=this.axisHeight*.02167*Math.sin(spineT*Math.PI*2)*Math.sin(spineT*Math.PI)**2;
+    const spineT=THREE.MathUtils.clamp((.26986-(this.camera.position.y-mount.y)/this.axisHeight)/.76973,0,1);
+    const spineX=this.brand.position.x+this.axisHeight*.02167*Math.sin(spineT*Math.PI*2)*Math.sin(spineT*Math.PI)**2;
     this.spineLight.position.set(spineX+3.5,this.camera.position.y+1.4,4.6);
     this.spineLight.target.position.set(spineX,this.camera.position.y-1,0);
     this.spineLight.intensity=(this.compact?65:58)*galleryPresence*(1-lab);
@@ -774,16 +783,15 @@ export class SpatialSceneRuntime {
       this.spineLight.intensity+=64*side*THREE.MathUtils.smoothstep(passage,.2,.55);
     }
     this.accentLight.intensity=5+120*pulse;
-    this.anatomyLight.position.z+=studioZ;
-    this.anatomyLight.target.position.z+=studioZ;
+    this.anatomyLight.position.add(mount);
+    this.anatomyLight.target.position.add(mount);
     this.spineLight.position.z+=studioZ;
     this.spineLight.target.position.z+=studioZ;
-    this.atmosphereOrigin.set(0,0,studioZ);
     this.atmosphere.setChoreography(choreography.arrival,lab);
     const atmosphereDpr=Math.min(this.bloom?1.25:Infinity,this.rendererHost!.renderer.getPixelRatio());
     if(this.brand.visible)this.atmosphere.update(t,p,this.detail,this.pointer,this.atmosphereOrigin,atmosphereDpr,this.accent,0);
     else this.atmosphere.visible=false;
-    this.accentLight.position.set(2,this.camera.position.y+2,studioZ+4);
+    this.accentLight.position.set(2+mount.x,this.camera.position.y+2,studioZ+4);
     // Outside LAB there is no second pose or background copy of this mesh.
     const sheet=window.scrollY>=this.clothAfter&&this.brandReady&&!this.detailOpen
       ?this.clothSlot?.getBoundingClientRect():undefined;

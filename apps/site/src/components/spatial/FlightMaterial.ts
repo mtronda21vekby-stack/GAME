@@ -15,6 +15,7 @@ const fragment=`
 varying vec4 vFinish;
 varying vec3 vP;
 uniform vec3 uEye;
+uniform vec2 uMount;
 uniform float uClock,uWave,uDetail;
 float sq(float x){return x*x;}
 float sat(float x){return clamp(x,0.,1.);}
@@ -99,7 +100,7 @@ void main(){
   float kind=vFinish.w;
   vec3 c;
   if(kind<.5){
-    c=foundry(p,d,m);
+    c=foundry(p-vec3(uMount,0.),d,m);
   }else if(kind<1.5){
     c=sky(d);
   }else if(kind<2.5){
@@ -133,7 +134,7 @@ void main(){
 
 export function flightFinish(){
   return new THREE.ShaderMaterial({
-    uniforms:{uEye:{value:new THREE.Vector3()},uClock:{value:0},uWave:{value:-1},uDetail:{value:0}},
+    uniforms:{uMount:{value:new THREE.Vector2()},uEye:{value:new THREE.Vector3()},uClock:{value:0},uWave:{value:-1},uDetail:{value:0}},
     vertexShader:vertex,fragmentShader:fragment,side:THREE.DoubleSide,toneMapped:false,
   });
 }

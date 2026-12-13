@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { flightFinish } from "./FlightMaterial";
-import { studioZ, seaY, gateX } from "./SpatialPortrait";
+import { studioZ, seaY, gateX, gateSlope } from "./SpatialPortrait";
 
 type V=[number,number,number];
 type Paint=[number,number,number,number];
@@ -33,9 +33,9 @@ function foundry(){
   // The aperture goes all the way through. The lens passes between these
   // two sloped reveals, both of which stay still as the eye changes sides.
   for(const side of [-1,1]){
-    const at=(r:number,z:number,y:number):V=>[gateX+side*r+.19*(y-3.9),y,z];
+    const at=(r:number,z:number,y:number):V=>[gateX+side*r+gateSlope*(y-3.9),y,z];
     const panel=(a:number,z:number,b:number,w:number,m:Paint)=>{
-      shell.quad(at(a,z,-32),at(b,w,-32),at(b,w,34),at(a,z,34),m);
+      shell.quad(at(a,z,-32),at(b,w,-32),at(b,w,72),at(a,z,72),m);
     };
     panel(1.55,-4,1.46,-4.025,steel(.54,1));
     panel(1.46,-4.025,1.04,-4.44,steel(.5,.35));
@@ -163,6 +163,9 @@ export class SpatialFlight extends THREE.Group {
   constructor(){
     super();this.position.z=studioZ;
     this.add(this.split,this.basin,this.shore,this.vault);
+  }
+  mount(x:number,y:number){
+    this.finish.uniforms.uMount.value.set(x,y);
   }
   update(camera:THREE.PerspectiveCamera,time:number,wave:number,detail:number){
     const u=this.finish.uniforms;
