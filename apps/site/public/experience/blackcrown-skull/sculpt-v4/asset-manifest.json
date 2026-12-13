@@ -8,12 +8,12 @@
   "notes": [
     "Author facial surface aligned to the unmodified first desktop GLB. Transferred the corrected eye and brow profile from sculpt-v3 in the original UV correspondence.",
     "Custom nasal and malar relief, socket contours, upper and lower dental arcades. The 28 teeth share the face primitive and material.",
-    "Reprojected skull PBR data and baked visibility into vertex colours. Original crown and spine geometry, PBR atlases, transforms and global extents preserved."
+    "Reprojected skull PBR data and baked visibility into vertex colours. Original crown and spine geometry, PBR atlases, transforms and global extents preserved. Offline vertex and triangle ordering for post-transform cache reuse."
   ],
   "desktop": {
     "file": "blackcrown-skull-desktop.glb",
     "bytes": 6044952,
-    "sha256": "e6e48e53f8e6813b3a0ade52b6f96dad4ad6b783c766802f7f7b86c30400b109",
+    "sha256": "110359d348ceaeff61bc168321e3a13ea67035b5070be8f88dd5cad30ce617ea",
     "triangles": 118937,
     "skull_triangles": 68956,
     "parts": {
@@ -73,7 +73,7 @@
   "mobile": {
     "file": "blackcrown-skull-mobile.glb",
     "bytes": 2213184,
-    "sha256": "291115208a9cdd949aa34ab199be5c3945924754b329f01f2c3be16c87ef44df",
+    "sha256": "1e8cfa82a998494c45af92859dfb58c37f7a244a5707976da629b1790edcb33a",
     "triangles": 39142,
     "skull_triangles": 21060,
     "parts": {
