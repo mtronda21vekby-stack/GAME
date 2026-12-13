@@ -361,7 +361,11 @@ export class SpatialSceneRuntime {
   setWorld(index:number,visibleGames:readonly number[]=platformGames.map((_,i)=>i)) {
     if(this.disposed)return;
     const selected=visibleGames.includes(index)?index:visibleGames[0]??0;
+    // Two filters can replace every project without changing the grid height.
+    // ResizeObserver cannot see that swap, so rebind the actual article nodes.
+    const replaced=visibleGames.length!==this.worldIndices.length||visibleGames.some((id,i)=>id!==this.worldIndices[i]);
     this.worldIndices=visibleGames;
+    if(replaced)this.resize();
     this.desiredAccent.set(WORLD_ACCENTS[selected]??WORLD_ACCENTS[0]);this.requestFrame();
   }
   setDetailOpen(open:boolean){

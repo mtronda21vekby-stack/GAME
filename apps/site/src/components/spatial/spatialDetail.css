@@ -65,7 +65,7 @@
 @media(prefers-reduced-motion:reduce) { .spatialDetail * { animation:none!important; transition:none!important; } }
 html[data-reduced-motion="1"] .spatialDetail * { animation:none!important; transition:none!important; }
 .spatialDetailFrame { position:relative;z-index:1;backdrop-filter:none; }
-.spatialCaseVideo { position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:inherit;transition:opacity .2s; }
+.spatialCaseVideo { position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#050b11;border-radius:inherit;transition:opacity .2s; }
 .spatialMediaControl { position:absolute;bottom:8px;left:10px;right:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:2;pointer-events:none; }
 .spatialMediaControl>span { color:#c6d7dc;background:#071018d9;border:1px solid #b1cdd324;border-radius:20px;padding:6px 10px;font:8px ui-monospace,monospace; }
 .spatialDetail .spatialMediaControl>button { pointer-events:auto;width:48px;min-height:48px;padding:0;justify-content:center;background:#071018e6;border:1px solid #bad2d42b;border-radius:50%;color:#d9e5e2;font-size:20px; }
@@ -148,8 +148,7 @@ html[data-reduced-motion="1"] .spatialCaseOptics>i { animation:none!important; }
 .spatialPage[data-case-chrome-held=true]>.spatialSceneNav,
 .spatialPage[data-case-chrome-held=true]>.spatialMotionToggle,
 .spatialPage[data-case-chrome-held=true]>.platSkip,
-.spatialPage[data-case-chrome-held=true] .spatialJourneyContent :is(.spatialHeroLabel,.spatialHeroCopy,.spatialHeroDock,.spatialGalleryHead,.spatialGalleryFoot,.spatialPanelHeader,.spatialPanelTitle,.spatialPanelBody,.spatialMaterialCopy,.spatialClothHint,.spatialAboutCopy,.spatialAboutText),
-.spatialPage[data-case-chrome-held=true] .spatialIntro>:is(p,h2,a),
+.spatialPage[data-case-chrome-held=true] .spatialJourneyContent :is(.spatialHeroDock,.spatialGalleryHead,.spatialGalleryFoot,.spatialPanelHeader,.spatialPanelTitle,.spatialPanelBody,.spatialMaterialCopy,.spatialClothHint,.spatialAboutCopy,.spatialAboutText),
 .spatialPage[data-case-chrome-held=true] .spatialTransition>div { visibility:hidden; }
 
 /* The selected plane opens to the full width of a phone. The description
@@ -160,9 +159,17 @@ html[data-reduced-motion="1"] .spatialCaseOptics>i { animation:none!important; }
 .spatialDetail .spatialDetailBody { background:rgb(6 13 18 / calc(.88 * var(--detail-reveal))); border:0; border-radius:0; }
 @media(max-width:760px) {
   .spatialDetail .spatialDetailFrame { width:100%; margin-top:calc(72px + env(safe-area-inset-top)); }
-  .spatialDetail .spatialDetailMedia { width:100%; border-radius:0; aspect-ratio:16/10; }
+  .spatialDetail .spatialDetailMedia { width:100%; border-radius:0; aspect-ratio:16/9; }
   .spatialDetail .spatialDetailTop { top:calc(63px + env(safe-area-inset-top)); margin:0; border:0; border-radius:0; padding-inline:var(--rail); }
   .spatialDetail .spatialDetailBody { margin:0; padding:24px var(--rail); }
   .spatialDetail .spatialDetailCopy h2 { font-size:min(11vw,52px); font-weight:600; letter-spacing:-.055em; text-transform:uppercase; }
   .spatialDetail .spatialCaseNav { border:none; border-radius:0; left:0; right:0; padding-inline:var(--rail); }
 }
+
+.spatialDetailLinks>a:first-child {
+  border-radius:0; border-width:1px 0; color:#e6f0ec; background:transparent;
+  border-color:#adc7cd70; padding-inline:0; font-size:16px;
+}
+.spatialDetailLinks>a:first-child:hover { border-color:#e6f0ec; }
+.spatialDetailLinks>a:first-child>span { border-radius:0; background:none; font-size:26px; }
+.spatialDetail .spatialCaseSearch { padding-inline:0; border-radius:0; border-width:1px 0 0; }
