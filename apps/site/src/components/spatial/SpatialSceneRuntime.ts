@@ -19,6 +19,7 @@ import { createHeroStudio } from "./SpatialHeroStudio";
 import { SpatialGalleryStage } from "./SpatialGalleryStage";
 import { spatialArrivalEnd, spatialChoreography, spatialInterludeVisible, spatialWorldBlend } from "./SpatialChoreography";
 import { applySculptureParallax, spatialAxisJourney, spatialAxisTurn, type SpatialJourneyStops } from "./SpatialAxis";
+import { createPortraitVault, portraitFrames, PORTRAIT_HEIGHT } from "./SpatialPortrait";
 import { SpatialCloth } from "./SpatialCloth";
 import { SpatialRefraction, SPATIAL_NATIVE_WARMUP_SIZE } from "./SpatialRefraction";
 import { panelFrontWidth, panelScreenPosition } from "./panelProjection";
@@ -52,6 +53,8 @@ export class SpatialSceneRuntime {
   private readonly lightAim = new THREE.Vector3();
   private readonly gallery:SpatialGalleryStage;
   private axisHeight=1;
+  private portrait=false;
+  private vault?:ReturnType<typeof createPortraitVault>;
   private brandAbort?:AbortController;
   private shaderAbort?:AbortController;
   private readonly atmosphere:SpatialAtmosphere;
@@ -453,7 +456,16 @@ export class SpatialSceneRuntime {
   private fitBrand(){
     const journey=spatialAxisJourney({compact:this.compact,width:this.viewportWidth,height:this.viewportHeight,
       slot:{x:this.brandSlot.x,y:this.brandSlot.pageY-this.stageTop,width:this.brandSlot.width,height:this.brandSlot.height},stops:this.journeyStops});
-    this.cameraRig=new CameraRig(this.camera,journey.frames,true);
+    const stops=this.journeyStops;
+    this.portrait=!!stops&&stops.intro>.01&&this.compact&&!this.reduced&&this.viewportHeight>520&&this.viewportHeight>this.viewportWidth;
+    if(this.portrait&&!this.vault){
+      this.vault=createPortraitVault();this.scene.add(this.vault);
+    }
+    this.vault?.scale.setScalar(journey.axisHeight/PORTRAIT_HEIGHT);
+    const frames=this.portrait&&stops
+      ?portraitFrames(journey.frames,stops,journey.axisHeight,this.camera.aspect,this.viewportHeight)
+      :journey.frames;
+    this.cameraRig=new CameraRig(this.camera,frames,true);
     this.brand.scale.setScalar(journey.axisHeight/4.2);this.brand.position.set(0,0,0);
     this.axisHeight=journey.axisHeight;
     this.anatomyLight.position.set(-this.axisHeight*.1,this.axisHeight*.285,5.5);
@@ -464,7 +476,9 @@ export class SpatialSceneRuntime {
     // Native dialog scroll locking must never rewind the sculpture timeline.
     if(this.detailOpen)return;
     const heroTravel=Math.max(0,window.scrollY-this.stageTop);
-    const heroOpacity=1-THREE.MathUtils.smoothstep(heroTravel,this.heroHeight*.18,this.heroHeight*.6);
+    const heroOpacity=this.portrait
+      ?1-THREE.MathUtils.smoothstep(heroTravel,this.heroHeight*.035,this.heroHeight*.32)
+      :1-THREE.MathUtils.smoothstep(heroTravel,this.heroHeight*.18,this.heroHeight*.6);
     this.options.stage.style.setProperty("--spatial-hero-ui-opacity",String(heroOpacity));
     this.options.stage.dataset.heroUiHidden=heroOpacity===0?"1":"0";
     this.desiredProgress=spatialProgress(window.scrollY,this.stageTop,this.stageHeight,this.viewportHeight);
@@ -567,7 +581,7 @@ export class SpatialSceneRuntime {
     this.cameraRig!.update(snapshot,{x:0,y:0},0);
     if(!this.compact&&!this.reduced)applySculptureParallax(this.camera,this.pointer,this.progress,this.journeyStops);
     // One restrained arrival, then scroll owns the pose. Elapsed freezes on pause.
-    if(this.compact&&this.brandReady&&!this.reduced){
+    if(this.compact&&!this.portrait&&this.brandReady&&!this.reduced){
       const opening=1-THREE.MathUtils.smoothstep(this.progress,0,spatialArrivalEnd(this.journeyStops));
       this.camera.position.z+=2.2*(1-THREE.MathUtils.smoothstep(this.elapsed-this.brandArrival,0,2.2))*opening;
     }
@@ -621,6 +635,11 @@ export class SpatialSceneRuntime {
     this.brand.visible=this.brandReady;
     this.brand.rotation.set(0,spatialAxisTurn(p,this.compact,this.reduced),0);
     const choreography=spatialChoreography(p,this.journeyStops),lab=choreography.departure;
+    const passage=this.portrait&&this.journeyStops?p/Math.max(.001,this.journeyStops.intro):2;
+    if(this.vault){
+      this.vault.visible=passage<1.07;
+      this.vault.material.opacity=1-THREE.MathUtils.smoothstep(passage,.83,1.07);
+    }
     this.bloom?.setLabPresence(lab);
     const opening=this.compact?1-THREE.MathUtils.smoothstep(p,0,spatialArrivalEnd(this.journeyStops)):0;
     const portrait=1-choreography.arrival;
@@ -639,6 +658,17 @@ export class SpatialSceneRuntime {
     this.spineLight.intensity=(this.compact?65:58)*galleryPresence*(1-lab);
     this.spineLight.color.set(0x91b9c9).lerp(this.accent,.55);
     this.edgeLight.color.set(0x92c5d5).lerp(this.accent,.22*galleryPresence);
+    const side=1-THREE.MathUtils.smoothstep(passage,.59,1);
+    if(side>0){
+      this.keyLight.position.x-=4.8*side;
+      this.keyLight.position.z-=1.9*side;
+      this.keyLight.intensity+=2.85*side;
+      this.faceLight.intensity*=1-.7*side;
+      this.edgeLight.intensity+=2.45*side;
+      this.anatomyLight.position.x-=2.5*side;
+      this.anatomyLight.intensity*=1+.68*side;
+      this.spineLight.intensity+=72*side*THREE.MathUtils.smoothstep(passage,.22,.5);
+    }
     this.atmosphereOrigin.set(0,this.reduced?0:this.camera.position.y*lab,0);
     this.atmosphere.setChoreography(choreography.arrival,lab);
     const atmosphereDpr=Math.min(this.bloom?1.25:Infinity,this.rendererHost!.renderer.getPixelRatio());

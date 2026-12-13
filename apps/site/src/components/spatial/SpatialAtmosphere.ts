@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 export const SPATIAL_ATMOSPHERE_QUALITY = {
   desktop: { particles: 1800, hazeLayers: 2, shafts: 2, bloom: true, dpr: 1.5 },
-  mobile: { particles: 480, hazeLayers: 1, shafts: 1, bloom: false, dpr: 1.25 },
+  mobile: { particles: 192, hazeLayers: 1, shafts: 1, bloom: false, dpr: 1.25 },
 } as const;
 
 const dustVertex = `
@@ -242,7 +242,7 @@ export class SpatialAtmosphere extends THREE.Group {
     this.compact=compact;this.reduced=reduced;
     const quality=SPATIAL_ATMOSPHERE_QUALITY[compact?"mobile":"desktop"];
     this.dust.geometry.setDrawRange(0,reduced?Math.min(quality.particles,compact?160:500):quality.particles);
-    this.facets.geometry.instanceCount=reduced?(compact?24:80):(compact?96:360);
+    this.facets.geometry.instanceCount=reduced?(compact?24:80):(compact?36:360);
     this.haze.forEach((mesh,i)=>{mesh.visible=i<quality.hazeLayers;});
     this.shafts.forEach((mesh,i)=>{mesh.visible=i<quality.shafts;});
     this.motion.value=reduced?0:1;

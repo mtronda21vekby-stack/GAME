@@ -318,3 +318,58 @@ html[data-reduced-motion="1"] .spatialPage *,html[data-reduced-motion="1"] .spat
  .spatialSceneNav .spatialNavLabel,.spatialSceneNav .spatialNavChapter,.spatialSceneNav>a { display:none; }
  .spatialIntro { min-height:100svh; }
 }
+
+/* Tall handsets. Reserve a clean top half for the portrait and keep both links
+   on one line above the safe area. The true page scroll still owns every stop. */
+@media (max-width:760px) and (min-height:521px) and (orientation:portrait) {
+ .spatialHero {
+   --dock-inset:max(24px,env(safe-area-inset-bottom));
+   --title-size:clamp(36px,min(13.6vw,6.5svh),64px);
+   --portrait-gutter:clamp(18px,6vw,35px);
+ }
+ .spatialHero:before { background:linear-gradient(0deg,#070b10 0%,#080e13e8 17%,#080e13ae 28%,transparent 46%); }
+ .spatialHeroLabel,.spatialHeroCopy,.spatialHeroDock { left:var(--portrait-gutter);right:var(--portrait-gutter);text-align:left; }
+ .spatialHeroLabel {
+   display:flex;align-items:center;gap:12px;top:auto;bottom:calc(var(--dock-inset) + 133px + 2 * var(--title-size));
+   color:#b5cdd3;letter-spacing:.15em;font-size:9px;margin:0;
+ }
+ .spatialHeroLabel:before { content:"";width:30px;height:1px;background:currentColor; }
+ .spatialHeroCopy { bottom:calc(var(--dock-inset) + 81px); }
+ .spatialHero h1 { font-size:var(--title-size);line-height:1;letter-spacing:-.055em;margin:0 0 11px; }
+ .spatialHero h1>span { color:#bcd1d9; }
+ .spatialLead { font-size:14px;color:#c0cdd0; }
+ .spatialHeroDock .spatialActions { flex-direction:row;gap:16px;justify-content:space-between;flex-wrap:nowrap; }
+ .spatialHeroDock .platButton { width:auto;flex:1 1 auto;max-width:250px;padding-left:16px;gap:10px;font-size:14px; }
+ .spatialHeroDock .platTextLink { min-height:50px;gap:6px;font-size:12px;white-space:nowrap; }
+ .spatialLoad { bottom:calc(100% + 81px + 2 * var(--title-size));width:auto;right:0;gap:4px;min-height:0;font-size:9px;margin:0; }
+ .spatialLoad span { position:absolute;clip-path:inset(50%);white-space:nowrap; }
+ .spatialLoad svg { height:20px;width:20px; }
+ .spatialBrandSlot { top:0;height:100svh;max-height:none;width:100%; }
+ .spatialBrandPoster {
+   object-fit:contain;object-position:center;filter:none;box-sizing:border-box;
+   padding:clamp(0px,128px - 16.5svh,34px) 0 clamp(0px,82px - 10.5svh,22px);
+   mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);
+ }
+ .spatialIntro { padding:62px clamp(18px,6vw,35px);min-height:70svh;
+    --intro-scrim:linear-gradient(90deg,#080e13f2,#080e13dc 33%,#080e13a6 47%,transparent 69%); }
+ .spatialIntro:before { mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent); }
+ .spatialIntro h2 { font-size:clamp(33px,9.5vw,46px);max-width:54vw;margin-bottom:17px; }
+ .spatialIntro>p:not(.spatialEyebrow) { font-size:13px;line-height:1.65;max-width:49vw; }
+ .spatialIntro .platTextLink { margin-top:9px; }
+ .spatialGallerySection { padding-top:116px; }
+ .spatialGalleryHead { margin-bottom:42px; }
+ .spatialGalleryHeading h2 { font-size:clamp(32px,9.9vw,46px); }
+}
+@media (max-width:760px) and (min-height:521px) and (orientation:portrait) and (max-height:700px) {
+ .spatialHero { --dock-inset:max(12px,env(safe-area-inset-bottom)); }
+ .spatialHeroLabel { display:none; }
+ .spatialHeroCopy { bottom:calc(var(--dock-inset) + 69px); }
+ .spatialHero:before { background:linear-gradient(0deg,#070b10 0%,#080e13ed 19%,#080e13a6 33%,transparent 47%); }
+ .spatialLead { font-size:12px; }
+ .spatialHero h1 { margin-bottom:6px; }
+ .spatialLoad { bottom:auto;top:-43svh; }
+}
+@media (max-width:359px) and (min-height:521px) {
+ .spatialHeroLaunchPrefix { display:none; }
+ .spatialHeroDock .spatialActions { gap:12px; }
+}

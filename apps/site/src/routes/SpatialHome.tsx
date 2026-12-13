@@ -167,7 +167,11 @@ export default function SpatialHome() {
           <div className="spatialJourneyContent">
             <section className="spatialHero" id="spatial-start" aria-labelledby="spatial-title">
               <p className="spatialHeroLabel spatialEyebrow">НЕЗАВИСИМЫЕ ИГРОВЫЕ МИРЫ</p>
-              <div className="spatialBrandSlot" aria-hidden="true"><picture><source media="(max-width:760px) and (min-height:521px)" srcSet={SPATIAL_BRAND_MODEL.mobilePosterUrl}/><img className="spatialBrandPoster" src={SPATIAL_BRAND_MODEL.posterUrl} alt="" width="640" height="465" decoding="async"/></picture></div>
+              <div className="spatialBrandSlot" aria-hidden="true"><picture>
+                <source type="image/webp" media="(max-width:760px) and (min-height:521px) and (orientation:portrait)" srcSet={SPATIAL_BRAND_MODEL.portraitPosterUrl}/>
+                <source media="(max-width:760px) and (min-height:521px)" srcSet={SPATIAL_BRAND_MODEL.mobilePosterUrl}/>
+                <img className="spatialBrandPoster" src={SPATIAL_BRAND_MODEL.posterUrl} alt="" width="640" height="465" decoding="async"/>
+              </picture></div>
               <div className="spatialHeroCopy">
                 <h1 id="spatial-title">У каждого —<br/><span>свой мир.</span></h1>
                 <p className="spatialLead">От первого боя до тихой долины.</p>
