@@ -151,3 +151,18 @@ html[data-reduced-motion="1"] .spatialCaseOptics>i { animation:none!important; }
 .spatialPage[data-case-chrome-held=true] .spatialJourneyContent :is(.spatialHeroLabel,.spatialHeroCopy,.spatialHeroDock,.spatialGalleryHead,.spatialGalleryFoot,.spatialPanelHeader,.spatialPanelTitle,.spatialPanelBody,.spatialMaterialCopy,.spatialClothHint,.spatialAboutCopy,.spatialAboutText),
 .spatialPage[data-case-chrome-held=true] .spatialIntro>:is(p,h2,a),
 .spatialPage[data-case-chrome-held=true] .spatialTransition>div { visibility:hidden; }
+
+/* The selected plane opens to the full width of a phone. The description
+   stays in normal dialog flow and the underlying scroll position is retained. */
+.spatialHandoffTitle>strong { font-weight:600; letter-spacing:-.06em; text-transform:uppercase; }
+.spatialDetail .spatialDetailFrame { width:min(1120px,calc(100% - 96px)); }
+.spatialDetail .spatialDetailInner { grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr); }
+.spatialDetail .spatialDetailBody { background:rgb(6 13 18 / calc(.88 * var(--detail-reveal))); border:0; border-radius:0; }
+@media(max-width:760px) {
+  .spatialDetail .spatialDetailFrame { width:100%; margin-top:calc(72px + env(safe-area-inset-top)); }
+  .spatialDetail .spatialDetailMedia { width:100%; border-radius:0; aspect-ratio:16/10; }
+  .spatialDetail .spatialDetailTop { top:calc(63px + env(safe-area-inset-top)); margin:0; border:0; border-radius:0; padding-inline:var(--rail); }
+  .spatialDetail .spatialDetailBody { margin:0; padding:24px var(--rail); }
+  .spatialDetail .spatialDetailCopy h2 { font-size:min(11vw,52px); font-weight:600; letter-spacing:-.055em; text-transform:uppercase; }
+  .spatialDetail .spatialCaseNav { border:none; border-radius:0; left:0; right:0; padding-inline:var(--rail); }
+}

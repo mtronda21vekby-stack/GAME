@@ -84,3 +84,19 @@ export function detailReveal(arrival:number) {
   const smooth=(from:number,to:number)=>{const t=Math.max(0,Math.min(1,(arrival-from)/(to-from)));return t*t*(3-2*t);};
   return {frame:smooth(.06,.66),copy:smooth(.12,.78),source:1-smooth(0,.36)};
 }
+
+
+/** Fractional source crop shared by the mesh, the native image and the
+ * expanding dialog. Keep the fighter's helmet in frame without stretching. */
+export const fighterCrop={width:4.66,left:-2.8,top:-.228};
+export function detailPosterFrame(width:number,height:number,aspect:number,arrival:number,fighter:boolean){
+  const fit=detailPosterSize(width,height,aspect,arrival);
+  if(!fighter)return {...fit,x:.5,y:.5};
+  const t=1-clamp(arrival,0,1),w=width*fighterCrop.width,h=w/aspect;
+  return {
+    width:fit.width+(w-fit.width)*t,
+    height:fit.height+(h-fit.height)*t,
+    x:.5+t*(fighterCrop.left+fighterCrop.width*.5-.5),
+    y:.5+t*((fighterCrop.top+.5)*h/height-.5),
+  };
+}

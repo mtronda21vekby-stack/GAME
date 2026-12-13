@@ -1,4 +1,4 @@
-import { MathUtils, type PerspectiveCamera } from "three";
+import { MathUtils, Vector3, type PerspectiveCamera } from "three";
 import type { CameraKeyframe } from "../../experience/camera/CameraKeyframes";
 import { spatialArrivalEnd } from "./SpatialChoreography";
 
@@ -83,11 +83,13 @@ export function applySculptureParallax(camera:PerspectiveCamera,pointer:{x:numbe
   if(progress>=intro||(!pointer.x&&!pointer.y))return;
   const weight=1-MathUtils.smoothstep(progress,Math.min(spatialArrivalEnd(stops),intro*.6),intro);
   const {x,y,z}=camera.position;
+  const ray=camera.getWorldDirection(new Vector3());
+  const along=-z/ray.z;
   // With the atmosphere's smoothed pointer range (±.425, ±.325), cap
   // horizontal and vertical travel at roughly 7° and 3° respectively.
   camera.position.x+=z*weight*pointer.x*.28;
   camera.position.y-=z*weight*pointer.y*.17;
-  camera.lookAt(x,y,0);
+  camera.lookAt(x+along*ray.x,y+along*ray.y,0);
 }
 
 /** One restrained turn around Y. Reverse scroll retraces it; pointer/time cannot add spin. */

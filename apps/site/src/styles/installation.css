@@ -1,0 +1,132 @@
+/* The title sits behind the sculpture. Only the controls live on the glass. */
+.spatialPage {
+  --rail: clamp(18px, 5vw, 72px);
+  --top: max(12px, env(safe-area-inset-top));
+  --paper: #f4f3ec;
+}
+.installationText, .spatialNavChapter {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+}
+.spatialPage>.platHeader {
+  position:fixed; top:0; left:0; z-index:30; display:flex; align-items:center; gap:5vw;
+  width:100%; max-width:none; box-sizing:border-box; min-height:0; padding:var(--top) var(--rail) 18px;
+  border:none; background:linear-gradient(180deg,#050a0ef7,#050a0e91 50%,transparent); pointer-events:none;
+}
+.spatialPage .platBrand { min-height:48px; min-width:44px; color:var(--paper); }
+.spatialPage .platBrand>span { display:none; }
+.spatialPage .platBrand svg { width:28px; height:26px; }
+.spatialPage .platNav { margin:0 auto; gap:32px; padding-right:160px; }
+.spatialPage .platNav>a, .spatialIndexFrame>nav>a { min-height:48px; color:#d8e0de; display:flex; align-items:center; }
+.spatialMotionToggle, .spatialSceneNav {
+  position:fixed; z-index:32; top:var(--top); right:var(--rail); display:flex; align-items:center;
+  color:var(--paper); text-shadow:0 1px 5px #000;
+}
+.spatialSceneNav[hidden] { display:none; }
+.spatialSceneNav button, .spatialSceneNav>a, .spatialPage .spatialMotionToggle {
+  display:flex; align-items:center; justify-content:center; border:0; border-radius:0; padding:0;
+  min-height:48px; min-width:48px; gap:11px; background:none; color:inherit; font:12px var(--spatial-mono);
+  text-transform:uppercase; letter-spacing:.06em; text-decoration:none;
+}
+.spatialSceneNav>a { order:-1; margin-right:16px; }
+.spatialPage .spatialMotionToggle { right:calc(var(--rail) + 144px); font:17px var(--spatial-type); }
+.spatialMotionToggle span+span { display:none; }
+.spatialPage .spatialSceneNav button:hover, .spatialSceneNav>a:hover, .spatialPage .spatialMotionToggle:hover { color:#b0d4e4; }
+.spatialVignette { background:linear-gradient(transparent 74%,#060a0f4d 87%,#060a0fbd); }
+.spatialBrandSlot { position:absolute; inset:0; overflow:hidden; }
+.spatialBrandPoster { width:100%; height:100%; display:block; object-fit:fill; transition:opacity .38s ease; }
+.spatialSceneHost { transition-duration:.38s; }
+.spatialHeroDock {
+  position:absolute; inset:auto var(--rail) max(4svh,env(safe-area-inset-bottom)); display:flex;
+  align-items:end; justify-content:space-between; gap:12px; color:var(--paper);
+  opacity:var(--spatial-hero-ui-opacity,1); text-shadow:0 2px 9px #000;
+}
+.spatialHeroDock a { display:flex; align-items:center; gap:14px; min-height:48px; text-decoration:none; color:inherit; }
+.spatialHeroDock .enterWorlds { font-size:clamp(18px,4.6vw,26px); letter-spacing:-.04em; }
+.enterWorlds svg { width:26px; transition:transform .25s; }
+.enterWorlds:hover svg { transform:translateY(5px); }
+.installationPlay,.spatialLoad { font:11px var(--spatial-mono); letter-spacing:.04em; text-transform:uppercase; }
+.spatialLoad { display:flex; align-items:center; min-height:48px; }
+.spatialGallerySection { position:relative; }
+.spatialGalleryHead, #spatial-games, #spatial-intro { position:absolute; top:0; left:0; }
+.spatialGameGrid { padding-block:14svh; }
+.spatialGamePanel {
+  position:relative; display:grid; place-items:center; height:72svh;
+  pointer-events:none; --ink:#f6f5ef; --accent:#c4f493;
+}
+.spatialGamePanel[data-game-id=evofish] { --accent:#8bddff; }
+.spatialGamePanel[data-game-id=quiet-valley] { --accent:#fdde96; }
+.spatialGamePanel[data-game-id=crown-front] { --accent:#ff8666; }
+.spatialPanelSurface {
+  position:relative; width:min(77vw,51svh); height:min(100vw,59svh);
+  container-type:inline-size; transform-origin:0 0; color:var(--ink);
+}
+[data-projection=ready] .spatialPanelSurface { position:absolute; top:0; left:0; }
+.spatialPanelMedia {
+  position:absolute; inset:0; overflow:hidden; margin:0; background:#0b131c;
+}
+.spatialPanelMedia img { position:absolute; width:100%; height:100%; object-fit:cover; }
+.spatialPanelSurface:after, .spatialPanelMedia:after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(#050a0f94,transparent 22%,transparent 38%,#050910cb 63%,#050910f5);
+}
+.spatialPanelSurface:after {
+  border:1px solid #e5f2f47d;
+  background:radial-gradient(ellipse at var(--panel-light-x,19%) 0%,#d4faff1c,transparent 55%),linear-gradient(125deg,#dcfff626,transparent 39%,transparent 83%,#add8e618);
+  box-shadow:inset 2px 0 #c0dadd29,inset -1px 0 #94bcbd4f;
+}
+.spatialPanelTitle, .spatialPanelHeader, .spatialPanelBody {
+  position:absolute; left:7%; right:7%; text-shadow:0 2px 12px #0009;
+}
+.spatialPanelHeader,.spatialPanelBody { display:flex; align-items:center; justify-content:space-between; }
+.spatialPanelTitle { z-index:1; bottom:21%; }
+.spatialPanelState, .spatialPanelHeader {
+  font:clamp(10px,3.5cqw,14px)/1.2 var(--spatial-mono); letter-spacing:.08em; text-transform:uppercase;
+}
+.spatialPanelHeader { top:6%; }
+.spatialPanelState { color:var(--accent); }
+.spatialPanelTitle h3 {
+  margin: .17em 0 0 -.045em; font:600 13.65cqw/.94 var(--spatial-type);
+  letter-spacing:-.064em; text-transform:uppercase; white-space:nowrap;
+}
+.spatialGamePanel[data-game-id=evofish] h3, .spatialGamePanel[data-game-id=quiet-valley] h3 { font-size:11.9cqw; }
+.spatialGamePanel[data-game-id=crown-front] h3 { font-size:10.9cqw; }
+.spatialPanelBody { inset:0; padding:0 7%; align-items:end; }
+.spatialPanelBody:before { content:""; position:absolute; left:7%; right:7%; bottom:16%; height:1px; background:#ffffff50; }
+.spatialPanelBody button,.spatialPanelBody a {
+  display:flex; align-items:center; min-height:48px; height:16%; padding:0; border:0;
+  color:inherit; background:none; text-decoration:none; font:500 clamp(14px,4.7cqw,19px) var(--spatial-type);
+}
+.spatialPanelPrimary:before { content:""; position:absolute; inset:0; z-index:1; }
+.spatialPanelPrimary:focus-visible { outline:none; }
+.spatialPanelPrimary:focus-visible:before { outline:2px solid white; outline-offset:4px; }
+.spatialPanelLaunch { position:relative; z-index:2; }
+.spatialPanelBody a:hover,.spatialPanelBody button:hover { color:var(--accent); }
+.spatialGalleryFoot {
+  position:absolute; bottom:24px; inset-inline:var(--rail); display:flex; gap:24px; justify-content:end; align-items:center;
+}
+.spatialGalleryFoot a, .spatialGalleryFoot button {
+  display:flex; align-items:center; min-height:48px; padding:0; border:0; background:none;
+  color:var(--paper); text-decoration:none; font-size:14px;
+}
+@media (max-width:1000px) {
+  .spatialPage>.platHeader .platNav { display:none; }
+}
+@media (min-aspect-ratio:1/1) {
+  .spatialPanelSurface { width:min(52vw,72svh); height:min(48vw,54svh); }
+  .spatialPanelTitle { bottom:23%; }
+  .spatialPanelBody:before { bottom:18%; }
+  .spatialPanelBody button, .spatialPanelBody a { height:18%; }
+}
+@media (max-height:520px) {
+  .spatialPage { --top:1px; }
+  .spatialHeroDock { bottom:8px; }
+  .spatialPanelSurface { width:min(75vw,94svh); height:62svh; }
+  .spatialPanelTitle { bottom:26%; }
+  .spatialPanelBody:before { bottom:22%; }
+  .spatialPanelBody button,.spatialPanelBody a { height:22%; }
+  .spatialGalleryFoot { bottom:0; }
+}
+.spatialPage { overflow-x:clip; }
+[data-projection=ready] .spatialPanelSurface { opacity:var(--exposure); }
+[data-plane=far] .spatialPanelBody { opacity:.7; }
+.spatialGamePanel[data-case-handoff=true] .spatialPanelSurface:after { visibility:hidden; }

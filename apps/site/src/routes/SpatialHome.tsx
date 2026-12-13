@@ -7,13 +7,14 @@ import { GamePanelGrid } from "../components/spatial/GamePanel";
 import type { SpatialSceneHandle } from "../components/spatial/SpatialScene";
 import { isSpatialGameLaunch, nextWorldIndex } from "../components/spatial/spatialState";
 import { platformGames } from "../lib/platformGames";
-import { readSpatialReturn, rememberSpatialReturn, spatialReturnForGame, SPATIAL_CATEGORIES, type SpatialReturn } from "../components/spatial/spatialNavigation";
+import { readSpatialReturn, rememberSpatialReturn, spatialReturnForGame, type SpatialReturn } from "../components/spatial/spatialNavigation";
 import "../styles/spatial.css";
+import "../styles/installation.css";
 import { clearSpatialCase, hasSpatialCaseEntry, spatialCaseIndex, spatialCaseOrigin, writeSpatialCase } from "../components/spatial/spatialHistory";
 import { SpatialNavigator } from "../components/spatial/SpatialNavigator";
 
 const SpatialScene = React.lazy(() => import("../components/spatial/SpatialScene"));
-const categories = SPATIAL_CATEGORIES;
+
 
 export default function SpatialHome() {
   const stageRef = React.useRef<HTMLElement>(null);
@@ -65,7 +66,7 @@ export default function SpatialHome() {
     const linkedCase=spatialCaseIndex(window.location.hash);
     if(linkedCase!==undefined){
       detailCommand.current={open:true,index:linkedCase};
-      if(!initialView){const panel=document.querySelector(`[data-game-id="${platformGames[linkedCase].id}"]`);if(panel)window.scrollTo({top:window.scrollY+panel.getBoundingClientRect().top-140,behavior:"instant"});}
+      if(!initialView){const panel=document.querySelector(`[data-game-id="${platformGames[linkedCase].id}"]`);panel?.scrollIntoView({block:"center",behavior:"instant"});}
       setDetailFocus(true);setDetailOpen(true);
     }
     pageScroll.current = window.scrollY;
@@ -128,7 +129,7 @@ export default function SpatialHome() {
     else{clearSpatialCase(window.history,window.location);setDetailOpen(false);}
   }
   function navigateGame(index:number){
-    setWorldIndex(index);requestAnimationFrame(()=>{const el=document.querySelector<HTMLElement>(`[data-game-id="${platformGames[index].id}"]`);if(el)window.scrollTo({top:window.scrollY+el.getBoundingClientRect().top-140,behavior:"instant"});});
+    setWorldIndex(index);requestAnimationFrame(()=>{const el=document.querySelector<HTMLElement>(`[data-game-id="${platformGames[index].id}"]`);el?.scrollIntoView({block:"center",behavior:"instant"});});
   }
 
   function changeCategory(next: string) {
@@ -166,27 +167,29 @@ export default function SpatialHome() {
           </div>
           <div className="spatialJourneyContent">
             <section className="spatialHero" id="spatial-start" aria-labelledby="spatial-title">
-              <p className="spatialHeroLabel spatialEyebrow">НЕЗАВИСИМЫЕ ИГРОВЫЕ МИРЫ</p>
+              <h1 id="spatial-title" className="installationText">BLACKCROWN — игровые миры</h1>
               <div className="spatialBrandSlot" aria-hidden="true"><picture>
-                <source type="image/webp" media="(max-width:760px) and (min-height:521px) and (orientation:portrait)" srcSet={SPATIAL_BRAND_MODEL.portraitPosterUrl}/>
-                <source media="(max-width:760px) and (min-height:521px)" srcSet={SPATIAL_BRAND_MODEL.mobilePosterUrl}/>
-                <img className="spatialBrandPoster" src={SPATIAL_BRAND_MODEL.posterUrl} alt="" width="640" height="465" decoding="async"/>
+                <source media="(max-aspect-ratio:55/100)" srcSet={SPATIAL_BRAND_MODEL.portraitPosterUrl}/>
+                <source media="(max-aspect-ratio:92/100)" srcSet={SPATIAL_BRAND_MODEL.mediumPosterUrl}/>
+                <img className="spatialBrandPoster" src={SPATIAL_BRAND_MODEL.widePosterUrl} alt="" width="1440" height="900" fetchPriority="high"/>
               </picture></div>
-              <div className="spatialHeroCopy">
-                <h1 id="spatial-title">У каждого —<br/><span>свой мир.</span></h1>
-                <p className="spatialLead">От первого боя до тихой долины.</p>
-              </div>
               <div className="spatialHeroDock">
-                {sceneStatus!=="fallback"&&load.phase!=="complete"&&<div className="spatialLoad" role="status"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="12" style={{strokeDasharray:76,strokeDashoffset:76*(1-(load.total?Math.min(.99,load.complete/load.total):0))}}/></svg><span>{load.phase==="prepare"?"Подготовка сцены":load.total?"Сцена · "+Math.min(99,Math.round(load.complete/load.total*100))+"%":"Загрузка сцены"}</span></div>}
-                <div className="spatialActions"><a className="platButton" href="#spatial-worlds">Выбрать игру <span aria-hidden="true">↓</span></a><a className="platTextLink" href={platformGames[0].href}><span><span className="spatialHeroLaunchPrefix">Начать с </span>Ballcrown</span><span aria-hidden="true">↗</span></a></div>
+                <a href="#spatial-worlds" className="enterWorlds">
+                  <svg viewBox="0 0 32 54" width="32" height="54" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M16 1V50M2 36L16 51L30 36"/></svg>
+                  Коллекция игр
+                </a>
+                {sceneStatus!=="fallback"&&load.phase!=="complete"
+                  ? <div className="spatialLoad" role="status"><span className="installationText">Загрузка скульптуры</span>{load.total?Math.min(99,Math.round(load.complete/load.total*100))+"%":"···"}</div>
+                  : <a className="installationPlay" href={platformGames[0].href}>Ballcrown ↗</a>}
               </div>
             </section>
-            <section className="spatialIntro" id="spatial-intro" aria-labelledby="spatial-intro-title"><p className="spatialEyebrow">01 / BLACKCROWN</p><h2 id="spatial-intro-title">Один знак.<br/><span>Разные миры.</span></h2><p>Быстрый бой, неизвестный океан или день в своей долине.<br/>Здесь у каждой игры — собственный характер и темп.</p><a className="platTextLink" href="/about">О платформе ↗</a></section>
-            <section className="spatialGallerySection" id="spatial-worlds" aria-labelledby="spatial-world-title"><span id="spatial-games"/>
-              <div className="spatialGalleryHead"><div className="spatialGalleryHeading"><p className="spatialEyebrow">02 / КОЛЛЕКЦИЯ</p><h2 id="spatial-world-title">Выбери историю.</h2></div><div className="spatialFilters" role="group" aria-label="Жанр игры">{categories.map(item => <button key={item} type="button" aria-label={item} aria-pressed={category === item} onClick={() => changeCategory(item)}>{item === "Все игры" ? "Все" : item}</button>)}</div></div>
-              <div className="spatialGalleryDeck">
-                <GamePanelGrid selected={worldIndex} visible={visibleGames} onOpen={openDetail}/>
-                <div className="spatialGalleryFoot"><span>Выбери мир — и начинай игру.</span><a className="platTextLink" href="/games/">Весь каталог <span aria-hidden="true">↗</span></a></div>
+            <section className="spatialGallerySection" id="spatial-worlds" aria-labelledby="spatial-world-title">
+              <span id="spatial-games"/><span id="spatial-intro"/>
+              <div className="spatialGalleryHead"><h2 className="installationText" id="spatial-world-title">Игры BLACKCROWN</h2></div>
+              <GamePanelGrid selected={worldIndex} visible={visibleGames} onOpen={openDetail}/>
+              <div className="spatialGalleryFoot">
+                {category!=="Все игры"&&<button type="button" onClick={()=>changeCategory("Все игры")}>{category} ×</button>}
+                <a href="/games/">Весь каталог ↗</a>
               </div>
             </section>
             <section className="spatialTransition" id="spatial-transition" aria-labelledby="spatial-transition-title"><div><p className="spatialEyebrow">03 / МЕЖДУ МИРАМИ</p><h2 id="spatial-transition-title">Форма.<br/><span>В движении.</span></h2><p>Металл, свет и твой жест.</p></div></section>

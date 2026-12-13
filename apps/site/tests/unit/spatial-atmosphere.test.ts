@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AdditiveBlending, Color, Group, Mesh, NoBlending, ShaderMaterial, Vector3 } from "three";
 import { SpatialAtmosphere } from "../../src/components/spatial/SpatialAtmosphere";
 import { createOrbitCard } from "../../src/components/spatial/SpatialObjects";
-import { createPortraitVault } from "../../src/components/spatial/SpatialPortrait";
+import { createInscription } from "../../src/components/spatial/SpatialPortrait";
 import { SpatialCloth } from "../../src/components/spatial/SpatialCloth";
 import { SPATIAL_BRAND_MODEL } from "../../src/components/spatial/brandModel";
 
@@ -66,14 +66,14 @@ describe("Spatial atmosphere and authored hero budgets",()=>{
       expect(primitive.attributes.TEXCOORD_0).toBeTypeOf("number");
       return total+mobile.json.accessors[primitive.indices].count/3;
     },0);
-    const atmosphere=new SpatialAtmosphere(true),cloth=new SpatialCloth(true),vault=createPortraitVault(),root=new Group().add(atmosphere,cloth,vault,...Array.from({length:4},()=>createOrbitCard().group));
+    const atmosphere=new SpatialAtmosphere(true),cloth=new SpatialCloth(true),inscription=createInscription(),root=new Group().add(atmosphere,cloth,inscription,...Array.from({length:4},()=>createOrbitCard().group));
     let background=0;root.traverse(object=>{const mesh=object as Mesh;if(mesh.isMesh)background+=(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3*((mesh.geometry as any).isInstancedBufferGeometry?(mesh.geometry as any).instanceCount:1);});
     expect(triangles).toBeLessThanOrEqual(27200);expect(triangles+background).toBeLessThan(30000);
     expect(mobile.bytes.length).toBeLessThan(2.2*1024*1024);
     expect(mobile.json.images).toHaveLength(6);expect(mobile.json.materials).toHaveLength(3);
     expect(mobile.json.images.every((image:any)=>Number.isInteger(image.bufferView)&&!image.uri)).toBe(true);
     expect(mobile.json.buffers.every((buffer:any)=>!buffer.uri)).toBe(true);
-    atmosphere.dispose();cloth.dispose();vault.geometry.dispose();vault.material.dispose();
+    atmosphere.dispose();cloth.dispose();inscription.geometry.dispose();inscription.material.dispose();
   });
 
   it("keeps repeated cloth taps finite and bounded without rewriting the mesh buffer",()=>{

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PlatformGame } from "../../lib/platformGames";
 import { prefersStaticPlatform } from "../platform/usePlatformParallax";
-import { DETAIL_REST, detailOriginPose, detailPlaneStyle, detailPosterSize, detailProjectQuad, detailQuadPose, detailRectQuad, detailReveal, detailSettledPose, detailSurfaceQuad, type MediaRect, type PanelOrigin } from "./detailTransition";
+import { DETAIL_REST, detailOriginPose, detailPlaneStyle, detailPosterFrame, detailProjectQuad, detailQuadPose, detailRectQuad, detailReveal, detailSettledPose, detailSurfaceQuad, type MediaRect, type PanelOrigin } from "./detailTransition";
 import { SurfaceMotion, SPATIAL_TIMING } from "./spatialMotion";
 import { frameLoop } from "../../experience/core/FrameLoop";
 import { CaseMedia } from "./CaseMedia";
@@ -154,7 +154,8 @@ export function GameDetail({ open, origin, game, canCycle, paused, onTogglePause
     const image=media.querySelector("img");
     if(image){
       const aspect=image.naturalWidth&&image.naturalHeight?image.naturalWidth/image.naturalHeight:16/9;
-      const fitted=detailPosterSize(box.width*sx,box.height*sy,aspect,arrival,paintedGame.current.id==="crown-front");
+      const fitted=detailPosterFrame(box.width*sx,box.height*sy,aspect,arrival,paintedGame.current.id==="ballcrown");
+      image.style.left=fitted.x*100+"%";image.style.top=fitted.y*100+"%";
       image.style.width=`${fitted.width/sx}px`;image.style.height=`${fitted.height/sy}px`;
     }
     const reveal=detailReveal(arrival);
@@ -163,7 +164,7 @@ export function GameDetail({ open, origin, game, canCycle, paused, onTogglePause
     dialog.style.setProperty("--detail-source-title",String(connectedHandoff.current?reveal.source:0));
     dialog.style.setProperty("--detail-tools",String(phase.current==="closing"?reveal.frame:.45+.55*reveal.frame));
     const title=media.querySelector<HTMLElement>(".spatialHandoffTitle");
-    if(title){title.style.transform=`scale(${1/sx},${1/sy})`;title.style.left=`${16/sx}px`;title.style.bottom=`${14/sy}px`;}
+    if(title){title.style.transform=`scale(${1/sx},${1/sy})`;title.style.left="7%";title.style.bottom="21%";}
   }
   function finishGhost() {
     phase.current="closed";setClosingVisual(false);setArrived(false);clearSource();clearReturnTracking();

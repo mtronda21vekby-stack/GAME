@@ -19,7 +19,7 @@ import { createHeroStudio } from "./SpatialHeroStudio";
 import { SpatialGalleryStage } from "./SpatialGalleryStage";
 import { spatialArrivalEnd, spatialChoreography, spatialInterludeVisible, spatialWorldBlend } from "./SpatialChoreography";
 import { applySculptureParallax, spatialAxisJourney, spatialAxisTurn, type SpatialJourneyStops } from "./SpatialAxis";
-import { createPortraitVault, portraitFrames, PORTRAIT_HEIGHT } from "./SpatialPortrait";
+import { createInscription, engrave, installationFrames, placeInscription } from "./SpatialPortrait";
 import { SpatialCloth } from "./SpatialCloth";
 import { SpatialRefraction, SPATIAL_NATIVE_WARMUP_SIZE } from "./SpatialRefraction";
 import { panelFrontWidth, panelScreenPosition } from "./panelProjection";
@@ -53,8 +53,7 @@ export class SpatialSceneRuntime {
   private readonly lightAim = new THREE.Vector3();
   private readonly gallery:SpatialGalleryStage;
   private axisHeight=1;
-  private portrait=false;
-  private vault?:ReturnType<typeof createPortraitVault>;
+  private inscription?:ReturnType<typeof createInscription>;
   private brandAbort?:AbortController;
   private shaderAbort?:AbortController;
   private readonly atmosphere:SpatialAtmosphere;
@@ -84,7 +83,6 @@ export class SpatialSceneRuntime {
   private viewportWidth=1; private viewportHeight=1;
   private brandReady=false;
   private brandRevision=0;
-  private brandArrival=0;
   private grab?:{id:number;x:number;y:number;u:number;v:number;active:boolean;element:HTMLElement};
   private grabFinished=0;
   private focusSide=1;
@@ -157,7 +155,7 @@ export class SpatialSceneRuntime {
       catch{warmed=false;}
       if(this.disposed||this.brandAbort!==controller||this.contextLost||this.restoring)return;
       this.options.stage.dataset.shaderWarmup=warmed?"ready":"fallback";
-      if(!this.brandReady)this.brandArrival=this.elapsed;
+
       this.brandReady=true;this.options.stage.dataset.brandReady="1";
       this.resize();this.requestFrame();this.options.onStatus("ready");
       this.budget.reset(frameLoop.now());
@@ -320,6 +318,7 @@ export class SpatialSceneRuntime {
       // the old framebuffer handles in the new context is INVALID_OPERATION.
       this.scene.environment=null;this.environment?.dispose();this.environment=undefined;
       this.bloom?.dispose();this.bloom=undefined;
+      this.gallery.clear();
       this.options.stage.dataset.contextState="lost";this.options.onStatus("fallback");
     }else if(this.contextLost&&!this.restoring){void this.restoreContext();}
   };
@@ -343,7 +342,7 @@ export class SpatialSceneRuntime {
       }
       this.contextLost=false;this.restoring=false;
       this.updateMotionHold();
-      if(this.brand.children.length){if(!this.brandReady)this.brandArrival=this.elapsed;this.brandReady=true;this.options.stage.dataset.brandReady="1";}
+      if(this.brand.children.length){this.brandReady=true;this.options.stage.dataset.brandReady="1";}
       this.resize();
       this.options.stage.dataset.contextState="ready";this.options.stage.dataset.shaderWarmup=warmed?"ready":"fallback";
       this.budget.suspend(this.budgetInactive(),frameLoop.now());
@@ -448,7 +447,7 @@ export class SpatialSceneRuntime {
       about:about?at(about.top+about.height*.5-this.viewportHeight*.5):undefined,
       intro:at(heading.top-this.viewportHeight*.35),
       projects:panels.map(panel=>at(panel.top+panel.height*.5-this.viewportHeight*.5)),
-      exit:at((transition??material).top-this.viewportHeight*.65),
+      exit:at((transition??material).top-this.viewportHeight*.18),
       lab:at(cloth?cloth.top+cloth.height*.5-this.viewportHeight*.5:material.top-this.viewportHeight*.18),
     };
     this.fitBrand();this.onScroll();
@@ -457,14 +456,14 @@ export class SpatialSceneRuntime {
     const journey=spatialAxisJourney({compact:this.compact,width:this.viewportWidth,height:this.viewportHeight,
       slot:{x:this.brandSlot.x,y:this.brandSlot.pageY-this.stageTop,width:this.brandSlot.width,height:this.brandSlot.height},stops:this.journeyStops});
     const stops=this.journeyStops;
-    this.portrait=!!stops&&stops.intro>.01&&this.compact&&!this.reduced&&this.viewportHeight>520&&this.viewportHeight>this.viewportWidth;
-    if(this.portrait&&!this.vault){
-      this.vault=createPortraitVault();this.scene.add(this.vault);
+    if(!this.inscription){
+      this.inscription=createInscription();
+      engrave(this.inscription);
+      this.scene.add(this.inscription);
     }
-    this.vault?.scale.setScalar(journey.axisHeight/PORTRAIT_HEIGHT);
-    const frames=this.portrait&&stops
-      ?portraitFrames(journey.frames,stops,journey.axisHeight,this.camera.aspect,this.viewportHeight)
-      :journey.frames;
+    placeInscription(this.inscription,journey.axisHeight,this.camera.aspect);
+    const frames=stops?installationFrames(journey.frames,stops,journey.axisHeight,this.camera.aspect,
+      this.viewportHeight,this.compact,this.reduced):journey.frames;
     this.cameraRig=new CameraRig(this.camera,frames,true);
     this.brand.scale.setScalar(journey.axisHeight/4.2);this.brand.position.set(0,0,0);
     this.axisHeight=journey.axisHeight;
@@ -476,9 +475,7 @@ export class SpatialSceneRuntime {
     // Native dialog scroll locking must never rewind the sculpture timeline.
     if(this.detailOpen)return;
     const heroTravel=Math.max(0,window.scrollY-this.stageTop);
-    const heroOpacity=this.portrait
-      ?1-THREE.MathUtils.smoothstep(heroTravel,this.heroHeight*.035,this.heroHeight*.32)
-      :1-THREE.MathUtils.smoothstep(heroTravel,this.heroHeight*.18,this.heroHeight*.6);
+    const heroOpacity=1-THREE.MathUtils.smoothstep(heroTravel,this.heroHeight*.03,this.heroHeight*.235);
     this.options.stage.style.setProperty("--spatial-hero-ui-opacity",String(heroOpacity));
     this.options.stage.dataset.heroUiHidden=heroOpacity===0?"1":"0";
     this.desiredProgress=spatialProgress(window.scrollY,this.stageTop,this.stageHeight,this.viewportHeight);
@@ -580,11 +577,6 @@ export class SpatialSceneRuntime {
     // Resolve the authored scroll path before adding the home-only camera offset.
     this.cameraRig!.update(snapshot,{x:0,y:0},0);
     if(!this.compact&&!this.reduced)applySculptureParallax(this.camera,this.pointer,this.progress,this.journeyStops);
-    // One restrained arrival, then scroll owns the pose. Elapsed freezes on pause.
-    if(this.compact&&!this.portrait&&this.brandReady&&!this.reduced){
-      const opening=1-THREE.MathUtils.smoothstep(this.progress,0,spatialArrivalEnd(this.journeyStops));
-      this.camera.position.z+=2.2*(1-THREE.MathUtils.smoothstep(this.elapsed-this.brandArrival,0,2.2))*opening;
-    }
     if(this.detail>0&&!this.reduced){this.camera.position.x+=this.focusSide*(this.compact?.55:1.15)*this.detail;this.camera.position.z-=(this.compact?1.1:2)*this.detail;this.camera.lookAt(this.camera.position.x,this.camera.position.y,0);}
     this.camera.updateMatrixWorld();
     this.updateObjects();
@@ -595,7 +587,7 @@ export class SpatialSceneRuntime {
     if(this.cloth.visible)this.cloth.setOpticalBackgroundDepth(this.atmosphere.setLabDepth(this.clothBackgroundDepth(),this.camera.position.z,this.camera.position.y));
     else this.cloth.setOpticalBackgroundDepth(null);
     if(!this.detailOpen)this.gallery.update(this.camera,this.paused?window.scrollY:this.stageTop+this.progress*(this.stageHeight-this.viewportHeight),window.scrollY,this.reduced,this.brandReady);
-    this.gallery.focus(this.detail);
+    this.gallery.syncHandoff();
     const opticsTarget=!this.reduced&&!this.constrained&&!this.detailOpen&&this.budget.snapshot().level===0&&!this.refraction?.snapshot().failed?1:0;
     if(this.reduced||this.constrained)this.opticsWeight=0;
     else this.opticsWeight+=(opticsTarget-this.opticsWeight)*-Math.expm1(-Math.max(0,delta)/180);
@@ -633,12 +625,13 @@ export class SpatialSceneRuntime {
   private updateObjects(){
     const p=this.progress,t=this.elapsed;
     this.brand.visible=this.brandReady;
-    this.brand.rotation.set(0,spatialAxisTurn(p,this.compact,this.reduced),0);
     const choreography=spatialChoreography(p,this.journeyStops),lab=choreography.departure;
-    const passage=this.portrait&&this.journeyStops?p/Math.max(.001,this.journeyStops.intro):2;
-    if(this.vault){
-      this.vault.visible=passage<1.07;
-      this.vault.material.opacity=1-THREE.MathUtils.smoothstep(passage,.83,1.07);
+    const passage=p/Math.max(.001,this.journeyStops?.projects[0]??.2);
+    const turn=THREE.MathUtils.smoothstep(passage,this.reduced?.54:0,.78);
+    this.brand.rotation.set(0,THREE.MathUtils.lerp(1.14,spatialAxisTurn(p,this.compact,this.reduced),turn),0);
+    if(this.inscription){
+      this.inscription.visible=passage<.68;
+      this.inscription.material.opacity=1-THREE.MathUtils.smoothstep(passage,.35,.68);
     }
     this.bloom?.setLabPresence(lab);
     const opening=this.compact?1-THREE.MathUtils.smoothstep(p,0,spatialArrivalEnd(this.journeyStops)):0;
@@ -660,12 +653,12 @@ export class SpatialSceneRuntime {
     this.edgeLight.color.set(0x92c5d5).lerp(this.accent,.22*galleryPresence);
     const side=1-THREE.MathUtils.smoothstep(passage,.59,1);
     if(side>0){
-      this.keyLight.position.x-=4.8*side;
+      this.keyLight.position.x+=14*side;
       this.keyLight.position.z-=1.9*side;
       this.keyLight.intensity+=2.85*side;
-      this.faceLight.intensity*=1-.7*side;
+      this.faceLight.intensity*=1-.86*side;
       this.edgeLight.intensity+=2.45*side;
-      this.anatomyLight.position.x-=2.5*side;
+      this.anatomyLight.position.x+=4.5*side;
       this.anatomyLight.intensity*=1+.68*side;
       this.spineLight.intensity+=72*side*THREE.MathUtils.smoothstep(passage,.22,.5);
     }

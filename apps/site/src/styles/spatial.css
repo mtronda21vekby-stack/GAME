@@ -5,15 +5,6 @@ html:has(.spatialPage) { scroll-behavior:smooth; scrollbar-gutter:stable; }
 .spatialPage a,.spatialPage button { pointer-events:auto; }
 .spatialPage :focus-visible { outline:2px solid #b8d1d3; outline-offset:5px; }
 .spatialPage button:disabled { opacity:.3; cursor:default; }
-.spatialPage>.platHeader { position:fixed; inset:0 0 auto; z-index:30; width:100%; max-width:none; min-height:92px; padding:18px clamp(24px,5vw,80px); border:0; background:linear-gradient(#090d11f5,#090d11b3 65%,#090d1100); pointer-events:none; }
-.spatialPage:has(.spatialJourney[data-hero-ui-hidden="1"])>.platHeader { background:linear-gradient(#090d11 76%,#090d11eb 90%,#090d1100); }
-.spatialPage>.platHeader>* { pointer-events:auto; }
-.spatialPage .platBrand { color:#e9ece6; gap:12px; }
-.spatialPage .platBrand>span { font-size:14px; letter-spacing:.14em; font-weight:550; }
-.spatialPage .platBrand small { font-size:7px; color:#8f9b9f; letter-spacing:.22em; margin-top:5px; }
-.spatialPage .platNav { gap:30px; }
-.spatialPage .platNav>a { min-height:48px; font-size:12px; color:#aab7bb; }
-.spatialPage .platNav>a:hover { color:#fff; }
 .spatialJourney { position:relative; isolation:isolate; }
 .spatialCanvasSticky { position:sticky; top:0; height:100svh; overflow:hidden; background:#090d11; }
 .spatialSceneHost,.spatialSceneCanvas,.spatialPoster,.spatialVignette { position:absolute; inset:0; width:100%; height:100%; }
@@ -23,35 +14,16 @@ html:has(.spatialPage) { scroll-behavior:smooth; scrollbar-gutter:stable; }
 .spatialPoster { transition:opacity .6s; }
 .spatialSceneCanvas { display:block; touch-action:pan-y pinch-zoom; }
 .spatialPoster,.spatialVignette { pointer-events:none; }
-.spatialVignette { background:radial-gradient(ellipse at 50% 35%,transparent 25%,#060a0e55 90%),linear-gradient(0deg,#090d11e6,transparent 30%,transparent 80%,#090d1155); }
 .spatialJourneyContent { position:relative; margin-top:-100svh; z-index:2; pointer-events:none; }
 .spatialHero { min-height:100svh; position:relative; }
-.spatialHeroCopy,.spatialHeroDock,.spatialHeroLabel { position:absolute; z-index:2; opacity:var(--spatial-hero-ui-opacity,1); }
 [data-hero-ui-hidden="1"] .spatialHeroDock { visibility:hidden; }
-.spatialHero h1 { margin:0 0 20px; font-size:clamp(52px,5vw,76px); font-weight:350; line-height:1.04; letter-spacing:-.055em; }
-.spatialHero h1>span { color:#a9b9be; }
-.spatialLead { color:#99acb5; font-size:14px; line-height:1.7; margin:0; }
 .spatialEyebrow { margin:0 0 18px; color:#8a9fa7; font:9px/1.6 var(--spatial-mono); letter-spacing:.12em; text-transform:uppercase; }
-.spatialBrandSlot { position:absolute; top:max(13svh,52svh - 30vw); left:min(67%,50% + 29svh); width:min(50vw,87svh); height:min(78svh,60vw); transform:translateX(-50%); pointer-events:none; overflow:hidden; }
 .spatialBrandSlot>picture { display:block; height:100%; }
-.spatialLoad { display:flex; gap:10px; align-items:center; min-height:36px; margin-bottom:12px; color:#9db3bb; font:10px var(--spatial-mono); }
-.spatialLoad svg { transform:rotate(-90deg); }
-.spatialLoad circle { fill:none;stroke:#8cbcc122;stroke-width:1.5; }
-.spatialLoad circle+circle { stroke:#bdd2d4;transition:stroke-dashoffset .15s linear; }
-.spatialIntro { position:relative; isolation:isolate; min-height:75svh; padding:120px clamp(24px,5vw,84px); display:flex; flex-direction:column; justify-content:center; align-items:flex-start; --intro-scrim:linear-gradient(90deg,#090d11d9,transparent 65%); }
-.spatialIntro:before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:var(--intro-scrim); mask-image:linear-gradient(transparent,#000 120px,#000 calc(100% - 120px),transparent); }
 .spatialIntro h2,.spatialTransition h2 { max-width:480px; margin:0 0 24px; font-size:clamp(48px,5.5vw,80px); font-weight:350;line-height:1.03;letter-spacing:-.055em; }
 .spatialIntro h2>span,.spatialTransition h2>span { color:#a0b6bd; }
-.spatialIntro>p:not(.spatialEyebrow) { color:#b0c0c6; max-width:430px; font-size:15px;line-height:1.8;text-shadow:0 2px 16px #000; }
-.spatialIntro .platTextLink { margin-top:18px; }
 .spatialTransition { min-height:56svh;position:relative;display:flex;align-items:center;padding:110px clamp(24px,5vw,84px) 70px; }
 .spatialTransition>div { max-width:400px;text-shadow:0 3px 24px #000; }
 .spatialTransition>div>p:last-child { color:#a7bdc4;font-size:14px; }
-.spatialSceneNav { position:fixed;z-index:31;left:24px;bottom:24px;display:flex;align-items:center;border:1px solid #b7cdd02b;border-radius:99px;background:#081118ed;padding:0 6px; }
-.spatialSceneNav[hidden] { display:none; }
-.spatialSceneNav button,.spatialSceneNav>a { display:flex;gap:10px;align-items:center;justify-content:center;min-height:48px;padding:0 14px;border:0;background:none;color:#b9cbd0;font:11px var(--spatial-type);text-decoration:none; }
-.spatialSceneNav button>span:first-child { font:24px var(--spatial-type);color:#dbe7e3; }
-.spatialNavChapter { color:#748f9b;font-size:10px; }
 .spatialIndex { position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:#dfe9e4;overflow-y:auto;overscroll-behavior:contain;font-family:var(--spatial-type); }
 .spatialIndex::backdrop { background:#03080ce0; }
 .spatialIndexFrame { width:min(520px,calc(100% - 40px));margin:calc(90px + env(safe-area-inset-top,0px)) auto 40px;padding:22px 26px;border:1px solid #abc8ca38;border-radius:12px;background:linear-gradient(135deg,#182a32f5,#0a141cf5); }
@@ -74,7 +46,6 @@ html:has(.spatialPage) { scroll-behavior:smooth; scrollbar-gutter:stable; }
 .spatialSearchEmpty button { text-decoration:underline; }
 .spatialIndexFrame>footer { display:flex;align-items:center;justify-content:space-between;gap:20px;font-size:10px;line-height:1.7;color:#6f8c99;margin-top:24px; }
 .spatialIndexFrame>footer>a { color:#b9ccd0;min-height:48px;display:flex;align-items:center;white-space:nowrap; }
-.spatialBrandPoster { mask-image:radial-gradient(ellipse closest-side,#000 66%,transparent); filter:brightness(1.24); display:block; width:100%; height:100%; object-fit:cover; object-position:50% 0; pointer-events:none; opacity:1; transition:opacity .8s ease; }
 [data-scene-state=ready] .spatialJourney[data-brand-ready="1"] .spatialBrandPoster { opacity:0; }
 .spatialActions { display:flex; align-items:center; gap:10px 26px; flex-wrap:wrap; }
 .spatialPage .platButton { display:inline-flex; align-items:center; justify-content:space-between; gap:30px; min-height:56px; padding:8px 10px 8px 22px; border:1px solid #c6d5d563; border-radius:99px; background:#12202999; color:#e5ece8; font:500 14px/1.4 var(--spatial-type); text-decoration:none; }
@@ -84,46 +55,6 @@ html:has(.spatialPage) { scroll-behavior:smooth; scrollbar-gutter:stable; }
 .spatialPage .platTextLink>span { color:inherit; font:inherit; }
 .spatialPage .platTextLink>span[aria-hidden] { font-size:18px; }
 .spatialPage .platTextLink:hover { color:#eef4ee; }
-.spatialGallerySection { position:relative; padding:150px clamp(24px,5vw,84px) 100px; scroll-margin-top:0; }
-.spatialGalleryDeck { position:relative; max-width:1250px; margin:0 auto; }
-/* The chapter navigator and the hero CTA land at the same padded heading. */
-.spatialGallerySection>#spatial-games { position:absolute; top:0; left:0; }
-.spatialGalleryHead { position:relative; display:flex; align-items:end; justify-content:space-between; gap:30px; margin-bottom:60px; }
-.spatialGalleryHead:before { content:""; position:absolute; z-index:-1; inset:-30px -30px; pointer-events:none; background:linear-gradient(90deg,#090d11f0,#090d11c9 35%,#090d1155 70%,transparent); mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent); }
-.spatialGalleryHeading h2 { margin:0; font-size:clamp(36px,4vw,60px); font-weight:350; line-height:1.1; letter-spacing:-.05em; text-shadow:0 2px 18px #000; }
-.spatialGalleryHeading .spatialEyebrow { margin-bottom:12px; }
-.spatialFilters { display:flex; flex-wrap:wrap; gap:4px; align-items:center; padding:4px; border:1px solid #b7cdd029; border-radius:99px; background:#0a1218a6; }
-.spatialFilters button { min-height:48px; padding:5px 14px; border:0; border-radius:99px; background:transparent; color:#8fa5ad; font:11px var(--spatial-type); }
-.spatialFilters button[aria-pressed=true] { background:#d3dfdb14; color:#ebeee7; }
-.spatialGameGrid { display:flex; flex-direction:column; gap:160px; padding:30px 0 140px; }
-.spatialGamePanel { position:relative; isolation:isolate; box-sizing:border-box; width:clamp(280px,30%,360px); min-width:0; color:#e9ece6; font-family:var(--spatial-type); pointer-events:auto; touch-action:pan-y pinch-zoom; }
-.spatialGamePanel:nth-child(even) { align-self:flex-end; }
-.spatialPanelSurface { position:relative; transform-origin:0 0; }
-[data-projection=ready]>.spatialPanelSurface { will-change:transform; }
-.spatialGamePanel[data-plane=far] .spatialPanelWindow { border-color:#b5c8cc3b; box-shadow:0 14px 36px #0004; background:linear-gradient(130deg,#263740a6,#101c24cc); }
-.spatialGamePanel[data-plane=far] .spatialPanelMedia>img { opacity:.89; }
-.spatialPanelHeader { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:32px; padding:0 3px 12px; color:#92a6ae; font:calc(10px / var(--plane-factor,1))/1.4 var(--spatial-mono); letter-spacing:.06em; }
-.spatialPanelWindow { border:1px solid #c2d3d23b; border-radius:9px; box-shadow:0 22px 65px #0005; background:linear-gradient(135deg,#16262cbd,#0a141cdd); }
-.spatialPanelWindow:before { content:"";position:absolute;inset:40px 0 0;border-radius:9px;pointer-events:none;background:radial-gradient(ellipse at var(--panel-light-x,35%) 0,#b9d4d014,transparent 60%);z-index:1; }
-.spatialPanelMedia { position:relative; margin:0; width:100%; aspect-ratio:16/10; overflow:hidden; border-radius:8px 8px 0 0; background:#071016; }
-.spatialPanelMedia>img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; filter:saturate(.72) contrast(1.03); }
-.spatialGamePanel[data-game-id="crown-front"] .spatialPanelMedia>img { object-fit:contain; }
-.spatialPanelMedia:after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(0deg,#050b11f2,transparent 70%); }
-.spatialPanelTitle { position:absolute; z-index:1; left:22px; right:16px; bottom:17px; }
-.spatialPanelState { display:block; margin-bottom:9px; color:#c1cfd0; font:8px/1.4 var(--spatial-mono); letter-spacing:.07em; }
-.spatialPanelTitle h3 { margin:0; font-size:calc(clamp(28px,2.8vw,42px) / var(--plane-factor,1)); font-weight:400; line-height:1.05; letter-spacing:-.045em; overflow-wrap:anywhere; }
-.spatialGamePanel[data-game-id=crown-front] .spatialPanelTitle h3 { font-size:calc(28px / var(--plane-factor,1)); white-space:nowrap; overflow-wrap:normal; }
-.spatialPanelBody { padding:0 18px; }
-.spatialPanelActions { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.spatialPanelActions button,.spatialPanelActions a { display:inline-flex; align-items:center; justify-content:space-between; gap:12px; min-height:64px; padding:10px 0; border:0; background:transparent; color:#c9d6d5; font:500 calc(13px / var(--plane-factor,1))/1.4 var(--spatial-type); text-decoration:none; white-space:nowrap; }
-.spatialPanelPrimary:before { content:""; position:absolute; inset:0; z-index:1; border-radius:9px; touch-action:pan-y pinch-zoom; }
-.spatialPanelPrimary:focus-visible { outline:none; }
-.spatialPanelPrimary:focus-visible:before { outline:2px solid #c1d7d6; outline-offset:4px; }
-.spatialPanelActionLabel { color:#8fa7b1; }
-.spatialPanelActions .spatialPanelLaunch { position:relative; z-index:2; color:#e1e9e4; }
-.spatialPanelLaunch:hover { color:#b7dedb; }
-.spatialGalleryFoot { display:flex; align-items:center; justify-content:space-between; gap:20px; padding-right:100px; }
-.spatialGalleryFoot>span { color:#8b9da5; font-size:12px; }
 .spatialMaterial { position:relative; min-height:100svh; display:grid; grid-template-columns:.85fr 1.25fr; align-items:center; gap:60px; padding:90px clamp(24px,5vw,84px) 90px; }
 .spatialMaterialCopy { max-width:440px; }
 .spatialMaterial h2 { margin:0 0 26px; font-size:clamp(48px,5.4vw,82px); line-height:1.03; font-weight:480; letter-spacing:-.055em; }
@@ -146,75 +77,8 @@ html:has(.spatialPage) { scroll-behavior:smooth; scrollbar-gutter:stable; }
 .spatialAboutText>.spatialReturnLink { min-width:230px; margin-bottom:20px; }
 .spatialAboutText>.spatialActions { gap:8px 24px; }
 .spatialOutroClothSlot { display:none; }
-.spatialMotionToggle { position:fixed; z-index:32; bottom:max(18px,env(safe-area-inset-bottom)); right:20px; display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:0 15px; border:1px solid #accbd02c; border-radius:30px; background:#0a1119cf; color:#9ebac5; font:10px var(--spatial-type)!important; }
-.spatialMotionToggle>span:first-child { font-size:17px; }
 [data-detail-open=true]>.platHeader,[data-detail-open=true] .spatialJourneyContent,[data-detail-open=true]>.spatialMotionToggle { visibility:hidden; }
-
-.spatialHeroDock .platButton { background:#e2ebe9; color:#101b20; border-color:transparent; }
-.spatialHeroDock .platButton>span { background:#152229; color:#e2ebe9; }
-.spatialHeroDock .platButton:hover { background:#fff; }
-@media(min-width:761px) and (min-height:521px), (min-width:1001px) {
- .spatialHero { box-sizing:border-box; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; padding:100px clamp(40px,7vw,150px); }
- .spatialHeroCopy,.spatialHeroDock,.spatialHeroLabel { position:relative; }
- .spatialHeroLabel { display:flex; align-items:center; gap:14px; color:#b3c9cf; font-size:11px; letter-spacing:.16em; margin-bottom:30px; }
- .spatialHeroLabel:before { content:""; width:36px; height:1px; background:#869da4; }
- .spatialHero h1 { font-size:clamp(48px,min(6.25vw,11svh),110px); line-height:1.01; margin-bottom:24px; }
- .spatialHero h1>span { color:#a9c1ca; }
- .spatialLead { font-size:clamp(15px,1.2vw,19px); color:#b1c2cb; }
- .spatialHeroDock { margin-top:36px; }
- .spatialHeroDock .platTextLink { font-size:14px; }
- .spatialHeroDock .platButton { min-width:208px; }
- .spatialLoad { position:absolute; top:calc(100% + 10px); }
- .spatialPage .platNav>a { font-size:14px; }
-}
-@media(min-width:761px) and (max-width:1000px) and (min-height:521px) {
- .spatialHero { padding-inline:5vw; }
- .spatialHeroDock .spatialActions { flex-direction:column; align-items:flex-start; gap:6px; }
-}
-@media(max-width:1050px) and (min-width:761px) {
- .spatialGamePanel { width:44%; }
- .spatialFilters button { padding-inline:10px; }
-}
 @media(max-width:760px) {
- .spatialPage>.platHeader { min-height:104px; padding:10px 22px 4px; gap:0; flex-wrap:wrap; background:linear-gradient(#090d11f5,#090d11d9 70%,#090d1100); }
- .spatialPage .platBrand { min-height:42px; gap:10px; }
- .spatialPage .platBrand svg { width:22px; height:22px; }
- .spatialPage .platBrand>span { font-size:12px; letter-spacing:.13em; }
- .spatialPage .platBrand small { display:none; }
- .spatialPage .platNav { width:100%; justify-content:space-between; gap:8px; }
- .spatialPage .platNav>a { min-height:48px; padding:0; font-size:12px; }
- .spatialPage .platNav>a:last-child { margin-left:0; }
- .spatialHero:before { content:""; position:absolute; inset:0; z-index:1; pointer-events:none; opacity:var(--spatial-hero-ui-opacity,1); background:linear-gradient(0deg,#090d11 24%,#090d11ed 33%,transparent 47%); }
- .spatialHeroLabel { top:126px; left:24px; right:24px; text-align:center; color:#aec4ca; font-size:10px; letter-spacing:.13em; }
- .spatialHero { --dock-inset:max(12px,env(safe-area-inset-bottom)); }
- .spatialHeroCopy { left:24px; right:24px; bottom:calc(146px + var(--dock-inset)); text-align:center; }
- .spatialHero h1 { font-size:46px; line-height:1.04; letter-spacing:-.055em; margin-bottom:15px; }
- .spatialLead { font-size:13px; color:#b1c2cb; }
- .spatialBrandSlot { top:138px; left:50%; width:calc(100% - 40px); height:50svh; max-height:470px; margin:0; }
- .spatialHeroDock { left:24px; right:24px; bottom:var(--dock-inset); }
- .spatialLoad { position:absolute; bottom:100%; width:100%; margin:0; justify-content:center; }
- .spatialHeroDock .spatialActions { flex-direction:column; align-items:center; justify-content:center; gap:4px; }
- .spatialHeroDock .platButton { width:min(100%,380px); min-height:54px; font-size:15px; }
- .spatialHeroDock .platTextLink { min-height:48px; font-size:13px; }
- .spatialHeroLaunchPrefix { display:inline; }
- .spatialGallerySection { padding:130px 22px 70px; }
- .spatialGalleryHead { display:block; margin-bottom:55px; }
- .spatialGalleryHeading h2 { font-size:36px; }
- .spatialGalleryHeading .spatialEyebrow { font-size:8px; }
- .spatialFilters { width:max-content; max-width:100%; margin-top:22px; padding:3px; }
- .spatialFilters button { padding:3px 11px; font-size:10px; min-height:48px; }
- .spatialGameGrid { gap:170px; padding:15px 0 100px; }
- .spatialGamePanel { width:min(264px,86%); align-self:flex-start; }
- .spatialGamePanel:nth-child(even) { align-self:flex-end; }
- .spatialPanelHeader { min-height:30px; padding-bottom:10px; font-size:calc(9px / var(--plane-factor,1)); }
- .spatialPanelTitle { left:16px; right:12px; bottom:14px; }
- .spatialPanelState { font-size:9px; margin-bottom:7px; }
- .spatialPanelTitle h3 { font-size:calc(30px / var(--plane-factor,1)); }
- .spatialGamePanel[data-game-id=crown-front] .spatialPanelTitle h3 { font-size:calc(24px / var(--plane-factor,1)); white-space:nowrap; overflow-wrap:normal; }
- .spatialPanelBody { padding-inline:15px; }
- .spatialPanelActions button,.spatialPanelActions a { min-height:64px; font-size:calc(12px / var(--plane-factor,1)); gap:8px; }
- .spatialGalleryFoot { padding-right:0; gap:12px; }
- .spatialGalleryFoot>span { max-width:130px; line-height:1.6; font-size:11px; }
  .spatialPage .platTextLink { font-size:12px; }
  .spatialMaterial { display:grid; grid-template-columns:minmax(0,1fr); align-content:center; gap:10px; min-height:100svh; padding:125px 24px 55px; }
  .spatialMaterial h2 { font-size:40px; margin-bottom:18px; }
@@ -227,29 +91,6 @@ html:has(.spatialPage) { scroll-behavior:smooth; scrollbar-gutter:stable; }
  .spatialAboutText { margin-top:30px;max-width:240px; }
  .spatialAboutText>p { font-size:15px; }
  .spatialAboutText>.spatialActions { align-items:flex-start; flex-direction:column;gap:0; }
- .spatialMotionToggle { top:13px; bottom:auto; right:18px; width:48px; min-height:48px; padding:0; border-color:#b7ced02b; }
- .spatialMotionToggle>span:last-child { display:none; }
-}
-@media(max-width:760px) and (max-height:740px) {
- .spatialBrandSlot { top:109px; height:clamp(180px,100svh - 375px,315px); width:min(100% - 36px,100svh - 375px); }
- .spatialHero:before { background:linear-gradient(0deg,#090d11 33%,#090d11d9 40%,transparent 49%); }
- .spatialLoad { min-height:24px; }
- .spatialLoad svg { width:20px; height:20px; }
- .spatialHeroLabel { display:none; }
- .spatialHeroCopy { bottom:calc(134px + var(--dock-inset)); }
- .spatialHero h1 { font-size:36px; }
-}
-@media(max-width:380px) {
- .spatialPage>.platHeader { padding-inline:18px; }
- .spatialHero h1 { font-size:38px; }
- .spatialGallerySection { padding-inline:18px; }
- .spatialGalleryHeading h2 { font-size:32px; }
- .spatialFilters button { padding-inline:9px; font-size:9px; }
- .spatialGamePanel { width:86%; }
- .spatialPanelTitle h3 { font-size:calc(28px / var(--plane-factor,1)); }
- .spatialPanelState { font-size:9px; }
- .spatialPanelBody { padding-inline:12px; }
- .spatialPanelActions button,.spatialPanelActions a { font-size:calc(12px / var(--plane-factor,1)); }
 }
 @media(prefers-reduced-motion:reduce) {
  html:has(.spatialPage) { scroll-behavior:auto; }
@@ -258,34 +99,17 @@ html:has(.spatialPage) { scroll-behavior:smooth; scrollbar-gutter:stable; }
 html[data-reduced-motion="1"]:has(.spatialPage) { scroll-behavior:auto; }
 html[data-reduced-motion="1"] .spatialPage *,html[data-reduced-motion="1"] .spatialPage *:before,html[data-reduced-motion="1"] .spatialPage *:after { animation:none!important; transition:none!important; }
 @media(max-width:760px) {
- .spatialSceneNav { top:13px;right:76px;left:auto;bottom:auto;border-radius:50%;padding:0;width:48px;height:48px; }
- .spatialSceneNav button { width:48px;padding:0; }
- .spatialSceneNav .spatialNavLabel,.spatialSceneNav .spatialNavChapter,.spatialSceneNav>a { display:none; }
- .spatialIntro { min-height:75svh;padding:110px 24px;--intro-scrim:linear-gradient(90deg,#090d11d9,transparent 100%); }
- .spatialIntro h2,.spatialTransition h2 { font-size:42px;max-width:250px; }
- .spatialIntro>p:not(.spatialEyebrow) { max-width:250px;font-size:14px; }
- .spatialTransition { min-height:0;padding:76px 24px 28px; }
- .spatialTransition h2 { font-size:40px;max-width:220px; }
  .spatialIndexFrame { padding:16px 18px;width:calc(100% - 32px);margin-top:calc(86px + env(safe-area-inset-top,0px)); }
  .spatialIndexResults img { width:68px;height:44px; }
  .spatialIndexResults strong { font-size:17px; }
  .spatialIndexFrame>footer { display:block; }
 }
-@media(prefers-reduced-motion:reduce) { .spatialLoad circle+circle { transition:none; } }
 .spatialGamePanel[data-media-depth=ready] .spatialPanelMedia { background:transparent; }
 .spatialGamePanel[data-media-depth=ready] .spatialPanelMedia>img { opacity:0; }
-.spatialGamePanel[data-media-depth=ready] .spatialPanelWindow { background:transparent; }
-.spatialGamePanel[data-media-depth=ready] .spatialPanelBody { background:linear-gradient(135deg,#16262cd9,#0a141ceb);border-radius:0 0 8px 8px; }
 @media(min-width:761px) and (min-height:521px) {
- .spatialIntro { --intro-scrim:linear-gradient(90deg,#090d11eb, #090d1199 30%,transparent 62%); }
- .spatialIntro h2 { max-width:490px; }
  .spatialTransition>div { align-self:center; }
 }
 @media(max-width:760px) {
- .spatialIntro { min-height:85svh; --intro-scrim:linear-gradient(90deg,#090d11f5,#090d11d9 30%,#090d1177 52%,transparent 83%); }
- .spatialIntro h2 { max-width:200px; font-size:36px; }
- .spatialIntro>p:not(.spatialEyebrow) { max-width:190px; font-size:13px; line-height:1.85; }
- .spatialGalleryHead:before { inset:-24px -22px -16px; background:linear-gradient(90deg,#090d11f5,#090d11cf 50%,#090d1166 85%,transparent); }
  .spatialTransition { min-height:0; align-items:flex-start; padding:76px 24px 28px; }
  .spatialTransition h2 { max-width:210px; font-size:38px; }
  .spatialMaterial { align-content:start; gap:24px; padding-top:122px; padding-bottom:70px; }
@@ -300,80 +124,4 @@ html[data-reduced-motion="1"] .spatialPage *,html[data-reduced-motion="1"] .spat
  .spatialAboutText>.spatialActions { flex-direction:row; flex-wrap:wrap; gap:0 18px; }
  .spatialAboutText>.spatialActions>.platTextLink { font-size:11px; min-height:44px; }
  .spatialJourney[data-brand-ready="1"] .spatialOutroClothSlot { display:block; width:100%; height:clamp(230px,29svh,300px); margin-top:28px; flex-shrink:0; }
-}
-@media(max-height:520px) and (max-width:1000px) {
- .spatialHero:before { display:none; }
- .spatialHeroCopy { top:108px;bottom:auto;left:24px;right:auto;text-align:left; }
- .spatialHero h1 { font-size:clamp(28px,9svh,36px);line-height:1.04;margin-bottom:10px; }
- .spatialLead { font-size:12px; }
- .spatialHeroLabel { display:none; }
- .spatialBrandSlot { top:80px;left:68%;width:44vw;height:70svh; }
- .spatialHeroDock { left:24px;right:auto;bottom:max(16px,env(safe-area-inset-bottom)); }
- .spatialHeroDock .spatialActions { flex-direction:row; gap:14px; }
- .spatialHeroDock .platButton { width:auto; min-height:48px; font-size:13px; gap:16px; }
- .spatialHeroLaunchPrefix { display:none; }
- .spatialLoad { position:absolute; bottom:100%;top:auto; margin:0; }
- .spatialSceneNav { left:auto;right:150px;bottom:18px;top:auto;width:48px;height:48px;padding:0; }
- .spatialSceneNav button { width:48px;padding:0; }
- .spatialSceneNav .spatialNavLabel,.spatialSceneNav .spatialNavChapter,.spatialSceneNav>a { display:none; }
- .spatialIntro { min-height:100svh; }
-}
-
-/* Tall handsets. Reserve a clean top half for the portrait and keep both links
-   on one line above the safe area. The true page scroll still owns every stop. */
-@media (max-width:760px) and (min-height:521px) and (orientation:portrait) {
- .spatialHero {
-   --dock-inset:max(24px,env(safe-area-inset-bottom));
-   --title-size:clamp(36px,min(13.6vw,6.5svh),64px);
-   --portrait-gutter:clamp(18px,6vw,35px);
- }
- .spatialHero:before { background:linear-gradient(0deg,#070b10 0%,#080e13e8 17%,#080e13ae 28%,transparent 46%); }
- .spatialHeroLabel,.spatialHeroCopy,.spatialHeroDock { left:var(--portrait-gutter);right:var(--portrait-gutter);text-align:left; }
- .spatialHeroLabel {
-   display:flex;align-items:center;gap:12px;top:auto;bottom:calc(var(--dock-inset) + 133px + 2 * var(--title-size));
-   color:#b5cdd3;letter-spacing:.15em;font-size:9px;margin:0;
- }
- .spatialHeroLabel:before { content:"";width:30px;height:1px;background:currentColor; }
- .spatialHeroCopy { bottom:calc(var(--dock-inset) + 81px); }
- .spatialHero h1 { font-size:var(--title-size);line-height:1;letter-spacing:-.055em;margin:0 0 11px; }
- .spatialHero h1>span { color:#bcd1d9; }
- .spatialLead { font-size:14px;color:#c0cdd0; }
- .spatialHeroDock .spatialActions { flex-direction:row;gap:16px;justify-content:space-between;flex-wrap:nowrap; }
- .spatialHeroDock .platButton { width:auto;flex:1 1 auto;max-width:250px;padding-left:16px;gap:10px;font-size:14px; }
- .spatialHeroDock .platTextLink { min-height:50px;gap:6px;font-size:12px;white-space:nowrap; }
- .spatialLoad { bottom:calc(100% + 81px + 2 * var(--title-size));width:auto;right:0;gap:4px;min-height:0;font-size:9px;margin:0; }
- .spatialLoad span { position:absolute;clip-path:inset(50%);white-space:nowrap; }
- .spatialLoad svg { height:20px;width:20px; }
- .spatialBrandSlot { top:0;height:100svh;max-height:none;width:100%; }
- .spatialBrandPoster {
-   object-fit:contain;object-position:center;filter:none;box-sizing:border-box;
-   --poster-top:clamp(0px,128px - 16.5svh,34px);
-   --poster-bottom:clamp(0px,82px - 10.5svh,22px);
-   /* Fade the edges of the actual portrait, including on wider, short phones. */
-   width:min(100%,calc((100svh - var(--poster-top) - var(--poster-bottom)) * 650 / 1407));
-   padding:var(--poster-top) 0 var(--poster-bottom);margin-inline:auto;
-   mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
- }
- .spatialIntro { padding:62px clamp(18px,6vw,35px);min-height:70svh;
-    --intro-scrim:linear-gradient(90deg,#080e13f2,#080e13dc 33%,#080e13a6 47%,transparent 69%); }
- .spatialIntro:before { mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent); }
- .spatialIntro h2 { font-size:clamp(33px,9.5vw,46px);max-width:54vw;margin-bottom:17px; }
- .spatialIntro>p:not(.spatialEyebrow) { font-size:13px;line-height:1.65;max-width:49vw; }
- .spatialIntro .platTextLink { margin-top:9px; }
- .spatialGallerySection { padding-top:116px; }
- .spatialGalleryHead { margin-bottom:42px; }
- .spatialGalleryHeading h2 { font-size:clamp(32px,9.9vw,46px); }
-}
-@media (max-width:760px) and (min-height:521px) and (orientation:portrait) and (max-height:700px) {
- .spatialHero { --dock-inset:max(12px,env(safe-area-inset-bottom)); }
- .spatialHeroLabel { display:none; }
- .spatialHeroCopy { bottom:calc(var(--dock-inset) + 69px); }
- .spatialHero:before { background:linear-gradient(0deg,#070b10 0%,#080e13ed 19%,#080e13a6 33%,transparent 47%); }
- .spatialLead { font-size:12px; }
- .spatialHero h1 { margin-bottom:6px; }
- .spatialLoad { bottom:auto;top:-43svh; }
-}
-@media (max-width:359px) and (min-height:521px) {
- .spatialHeroLaunchPrefix { display:none; }
- .spatialHeroDock .spatialActions { gap:12px; }
 }

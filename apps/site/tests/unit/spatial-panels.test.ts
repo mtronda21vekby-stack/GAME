@@ -10,7 +10,7 @@ import { panelCSSMatrix, panelFrontWidth, panelScreenPosition, panelScrollOffset
 import { ORBIT_CARD_WIDTH } from "../../src/components/spatial/spatialState";
 import { spatialAxisJourney } from "../../src/components/spatial/SpatialAxis";
 import { platformGames } from "../../src/lib/platformGames";
-import { SpatialGalleryStage } from "../../src/components/spatial/SpatialGalleryStage";
+import { exhibitionPose, SpatialGalleryStage } from "../../src/components/spatial/SpatialGalleryStage";
 
 describe("Live spatial interface panels", () => {
   it.each([393,430,1440])("keeps the native panel slot fixed while the sculpture camera settles at %ipx",width=>{
@@ -42,7 +42,7 @@ describe("Live spatial interface panels", () => {
       }
     }finally{gallery.dispose();vi.unstubAllGlobals();}
   });
-  it("keeps mobile covers in front and restores world occlusion on cached desktop meshes",()=>{
+  it("keeps near and far covers depth-tested against the spine across quality changes",()=>{
     vi.stubGlobal("window",{scrollX:0,scrollY:0});
     try {
     const style=()=>({setProperty(){},removeProperty(){}});
@@ -56,9 +56,14 @@ describe("Live spatial interface panels", () => {
     gallery.layout(393,710,true,false);
     const group=scene.children[0] as Group,meshes=group.children.slice() as Mesh[],materials=meshes.map(m=>m.material as MeshBasicMaterial);
     expect(meshes).toHaveLength(2);
-    expect(materials.every(m=>!m.depthTest&&!m.depthWrite)).toBe(true);
-    expect(meshes.every(m=>m.renderOrder>100)).toBe(true);
-    expect(meshes[0].renderOrder).toBeLessThan(meshes[1].renderOrder);
+    expect(materials.every(m=>m.depthTest&&!m.depthWrite)).toBe(true);
+    expect(materials.every(m=>m.forceSinglePass)).toBe(true);
+    const near=exhibitionPose(0,true,false,393/710),far=exhibitionPose(1,false,false,393/710);
+    expect(near.z).toBeGreaterThan(0);
+    expect(far.z).toBeLessThan(0);
+    expect(near.scale-far.scale).toBeGreaterThan(.25);
+    expect(far.x-near.x).toBeGreaterThan(.4);
+    expect(far.y-near.y).toBeGreaterThan(.2);
     gallery.layout(1440,900,false,false);
     expect(group.children).toEqual(meshes);
     expect(meshes.map(m=>m.material)).toEqual(materials);
@@ -66,8 +71,8 @@ describe("Live spatial interface panels", () => {
     expect(meshes.every(m=>m.renderOrder===0)).toBe(true);
     gallery.layout(393,710,true,false);
     expect(group.children).toEqual(meshes);
-    expect(materials.every(m=>!m.depthTest)).toBe(true);
-    expect(meshes.every(m=>m.renderOrder>100)).toBe(true);
+    expect(materials.every(m=>m.depthTest)).toBe(true);
+    expect(materials.every(m=>m.forceSinglePass)).toBe(true);
     gallery.dispose();
     } finally { vi.unstubAllGlobals(); }
   });
