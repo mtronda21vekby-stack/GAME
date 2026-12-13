@@ -347,8 +347,12 @@ html[data-reduced-motion="1"] .spatialPage *,html[data-reduced-motion="1"] .spat
  .spatialBrandSlot { top:0;height:100svh;max-height:none;width:100%; }
  .spatialBrandPoster {
    object-fit:contain;object-position:center;filter:none;box-sizing:border-box;
-   padding:clamp(0px,128px - 16.5svh,34px) 0 clamp(0px,82px - 10.5svh,22px);
-   mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);
+   --poster-top:clamp(0px,128px - 16.5svh,34px);
+   --poster-bottom:clamp(0px,82px - 10.5svh,22px);
+   /* Fade the edges of the actual portrait, including on wider, short phones. */
+   width:min(100%,calc((100svh - var(--poster-top) - var(--poster-bottom)) * 650 / 1407));
+   padding:var(--poster-top) 0 var(--poster-bottom);margin-inline:auto;
+   mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
  }
  .spatialIntro { padding:62px clamp(18px,6vw,35px);min-height:70svh;
     --intro-scrim:linear-gradient(90deg,#080e13f2,#080e13dc 33%,#080e13a6 47%,transparent 69%); }
