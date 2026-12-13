@@ -14,7 +14,8 @@ export function GamePanel({ game, index, selected, onOpen }: Props) {
   return <article className="spatialGamePanel" role="listitem" data-game-id={game.id} data-selected={selected} aria-labelledby={title}
     onFocus={event=>{
       // Tabbing onto a distant plane brings its native slot into reading range.
-      if(!event.target.matches(":focus-visible"))return;
+      if(!event.target.matches(":focus-visible")||event.target.dataset.returnFocus||
+        event.currentTarget.closest("[data-case-chrome-held]"))return;
       const box=event.currentTarget.getBoundingClientRect();
       if(Math.abs(box.top+box.height/2-innerHeight/2)>box.height*.32)
         event.currentTarget.scrollIntoView({block:"center",behavior:"instant"});

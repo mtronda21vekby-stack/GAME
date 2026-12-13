@@ -221,7 +221,12 @@ export function GameDetail({ open, origin, game, canCycle, paused, onTogglePause
           if(token!==focusEpoch.current||phase.current==="open"||phase.current==="opening"||document.querySelector("dialog[open]"))return;
           const candidates=[...document.querySelectorAll<HTMLElement>(`.spatialGamePanel[data-game-id="${currentGameId.current}"] button`)];
           const panel=candidates.find(element=>element.getClientRects().length&&getComputedStyle(element).visibility!=="hidden");
-          (panel??(opener?.isConnected?opener:null))?.focus({preventScroll:true});
+          const target=panel??(opener?.isConnected?opener:null);
+          if(!target)return;
+          // WebKit may treat restored focus as keyboard navigation. preventScroll
+          // suppresses UA scrolling, but cannot suppress our own onFocus handler.
+          target.dataset.returnFocus="true";
+          try{target.focus({preventScroll:true});}finally{delete target.dataset.returnFocus;}
         });
       };
     };

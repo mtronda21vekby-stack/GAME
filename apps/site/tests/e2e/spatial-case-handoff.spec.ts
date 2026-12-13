@@ -88,3 +88,23 @@ test("@off closing a preview releases its media even if the old node is retained
   })).toEqual([false,true,false,0,0,0]);
   await player!.dispose();
 });
+
+test("@off focus restoration must not centre a partly visible neighbour",async({page})=>{
+  await installApiAdapter(page);
+  await page.goto("/");
+  const neighbour=page.locator('[data-game-id="evofish"] .spatialPanelPrimary');
+  await neighbour.evaluate(()=>{
+    document.querySelector(".spatialGamePanel")!.scrollIntoView({block:"center",behavior:"instant"});
+  });
+  await page.keyboard.press("Shift");
+  const start=await page.evaluate(()=>scrollY);
+  await neighbour.evaluate(element=>{
+    element.dataset.returnFocus="true";
+    try{element.focus({preventScroll:true});}finally{delete element.dataset.returnFocus;}
+  });
+  await expect(neighbour).toBeFocused();
+  expect(await page.evaluate(()=>scrollY)).toBe(start);
+  await neighbour.evaluate(element=>element.blur());
+  await page.keyboard.press("Tab");
+  await expect(page.locator(":focus")).toHaveCount(1);
+});
