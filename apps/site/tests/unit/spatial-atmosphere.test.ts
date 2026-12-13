@@ -68,8 +68,8 @@ describe("Spatial atmosphere and authored hero budgets",()=>{
     },0);
     const atmosphere=new SpatialAtmosphere(true),cloth=new SpatialCloth(true),inscription=createInscription(),root=new Group().add(atmosphere,cloth,inscription,...Array.from({length:4},()=>createOrbitCard().group));
     let background=0;root.traverse(object=>{const mesh=object as Mesh;if(mesh.isMesh)background+=(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3*((mesh.geometry as any).isInstancedBufferGeometry?(mesh.geometry as any).instanceCount:1);});
-    expect(triangles).toBeLessThanOrEqual(40000);
-    expect(triangles+background).toBeLessThan(43000);
+    expect(triangles).toBeLessThanOrEqual(32000);
+    expect(triangles+background).toBeLessThan(35000);
     expect(mobile.bytes.length).toBeLessThan(2.2*1024*1024);
     expect(mobile.json.images).toHaveLength(6);expect(mobile.json.materials).toHaveLength(3);
     expect(mobile.json.images.every((image:any)=>Number.isInteger(image.bufferView)&&!image.uri)).toBe(true);
@@ -90,8 +90,9 @@ describe("Spatial atmosphere and authored hero budgets",()=>{
     for(const url of [SPATIAL_BRAND_MODEL.mobileUrl,SPATIAL_BRAND_MODEL.url]){
       const name=url.split("/").pop()!;
       const old=asset("sculpt-v3/"+name),current=asset(url.replace("/experience/blackcrown-skull/",""));
-      expect(head(current)).toBeGreaterThan(2*head(old));
-      expect(count(current,"SKULL_FACE")).toBeGreaterThan(2*count(old,"SKULL_FACE"));
+      const compact=url===SPATIAL_BRAND_MODEL.mobileUrl;
+      expect(head(current)).toBeGreaterThan((compact?1.4:2)*head(old));
+      expect(count(current,"SKULL_FACE")).toBeGreaterThan((compact?1.5:2)*count(old,"SKULL_FACE"));
       expect(current.bytes.length).toBeLessThan(old.bytes.length);
       for(const k of ["CROWN","SPINE"]){
         const data=(m:Model)=>{

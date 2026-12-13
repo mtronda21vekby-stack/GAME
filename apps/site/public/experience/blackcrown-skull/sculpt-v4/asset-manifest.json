@@ -8,7 +8,8 @@
   "notes": [
     "Author facial surface aligned to the unmodified first desktop GLB. Transferred the corrected eye and brow profile from sculpt-v3 in the original UV correspondence.",
     "Custom nasal and malar relief, socket contours, upper and lower dental arcades. The 28 teeth share the face primitive and material.",
-    "Reprojected skull PBR data and baked visibility into vertex colours. Original crown and spine geometry, PBR atlases, transforms and global extents preserved. Offline vertex and triangle ordering for post-transform cache reuse."
+    "Reprojected skull PBR data and baked visibility into vertex colours. Original crown and spine geometry, PBR atlases, transforms and global extents preserved. Offline vertex and triangle ordering for post-transform cache reuse.",
+    "The mobile LOD uses projected normals from the detailed facial mesh and compact 512 px skull maps."
   ],
   "desktop": {
     "file": "blackcrown-skull-desktop.glb",
@@ -72,19 +73,19 @@
   },
   "mobile": {
     "file": "blackcrown-skull-mobile.glb",
-    "bytes": 2213184,
-    "sha256": "1e8cfa82a998494c45af92859dfb58c37f7a244a5707976da629b1790edcb33a",
-    "triangles": 39142,
-    "skull_triangles": 21060,
+    "bytes": 1968032,
+    "sha256": "221cefe4dce26d390e0f69f86de1fd74673c11397949688599ae7a3e5dd9eb04",
+    "triangles": 31311,
+    "skull_triangles": 13229,
     "parts": {
       "CROWN": 11992,
-      "SKULL_CRANIUM": 1707,
-      "SKULL_FACE": 17690,
-      "SKULL_REAR_LEFT": 817,
-      "SKULL_REAR_RIGHT": 846,
+      "SKULL_CRANIUM": 1237,
+      "SKULL_FACE": 10838,
+      "SKULL_REAR_LEFT": 565,
+      "SKULL_REAR_RIGHT": 589,
       "SPINE": 6090
     },
-    "image_bytes": 846164,
+    "image_bytes": 813059,
     "textures": {
       "CROWN_ORM": {
         "bytes": 247694,
@@ -101,17 +102,17 @@
         ]
       },
       "SKULL_ORM": {
-        "bytes": 117875,
+        "bytes": 95251,
         "size": [
-          640,
-          640
+          512,
+          512
         ]
       },
       "SKULL_BaseColor": {
-        "bytes": 58692,
+        "bytes": 48211,
         "size": [
-          640,
-          640
+          512,
+          512
         ]
       },
       "SPINE_ORM": {
@@ -136,16 +137,16 @@
         650,
         1407
       ],
-      "bytes": 82354,
-      "sha256": "bdb135672515b71261106ce5434387965ff8b7553d578296eb7fb8df28b55e87"
+      "bytes": 81822,
+      "sha256": "ab9b5ae61c3207a96863cbd980f13bc2acd2b533027cf5f0388bedfa7fc47782"
     },
     "installation-medium.webp": {
       "size": [
         730,
         1120
       ],
-      "bytes": 66054,
-      "sha256": "eb52420bf49bf9c064e8781d51a93b1f068baa93bd0c7c0d07b28d3e0bd47666"
+      "bytes": 65824,
+      "sha256": "a6c9122b291f50552e0a53293a50f461b088388bc609099ed9876df91570cbfa"
     },
     "installation-wide.webp": {
       "size": [
