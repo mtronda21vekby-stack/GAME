@@ -38,9 +38,12 @@ vec3 sky(vec3 d){
   float bank=h+.019*sin(d.x*9.+1.)+.007*cos(d.x*31.-1.);
   float wisp=sin(bank*125.+.6*sin(92.*bank-5.*d.x)+2.*sin(d.x*14.));
   c+=smoothstep(.14,.35,h)*(.028*wisp+.052*sin(bank*47.-2.));
-  c+=vec3(.43,.131,.011)*streak(r,.117);
+  // Keep the horizon silver as the oculus leaves the field of view.
+  float glow=streak(r,.117);
+  c+=vec3(.43,.131,.011)*glow;
   c+=vec3(.295,.117,.012)*streak(r,.046);
-  return mix(min(c,vec3(1.03,.785,.555)),vec3(1.43,1.048,.764),1.-smoothstep(.031,.0325,r));
+  vec3 limit=mix(vec3(.993,.864,.729),vec3(1.04,.757,.49),glow);
+  return mix(min(c,limit),vec3(1.43,1.048,.764),1.-smoothstep(.031,.0325,r));
 }
 vec3 water(vec3 p,vec3 d){
   float t=uClock*.42;
