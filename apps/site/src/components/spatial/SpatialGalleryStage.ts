@@ -42,6 +42,9 @@ export class SpatialGalleryStage {
     this.clear();this.width=width;this.height=height;
     if(this.compact!==compact){this.media.forEach(r=>r.texture?.dispose());this.media.clear();this.compact=compact;}
     const articles=[...this.stage.querySelectorAll<HTMLElement>(".spatialGamePanel")];
+    // A quality change can rebuild the same planes under a stationary cursor.
+    // Only discard the hover when filtering actually removed its card.
+    if(this.hoverId&&!articles.some(article=>article.dataset.gameId===this.hoverId))this.clearPointer();
     const depth=18.8+(compact?(height<=520?.9:1.8):0),single=articles.length===1;
     for(const article of articles){
       const plane=planes[article.dataset.gameId??""]??planes.ballcrown;
@@ -122,7 +125,6 @@ export class SpatialGalleryStage {
   }
 
   clear(){
-    this.clearPointer();
     for(const surface of this.surfaces){
       surface.element.style.removeProperty("transform");surface.article.style.removeProperty("--plane-factor");surface.article.style.removeProperty("z-index");delete surface.article.dataset.projection;delete surface.article.dataset.plane;delete surface.article.dataset.mediaDepth;surface.backing?.removeFromParent();
     }
