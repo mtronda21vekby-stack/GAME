@@ -106,7 +106,7 @@ export class SpatialSceneRuntime {
       this.buildLighting();this.configureBloom();this.createRefraction();this.installObservers();this.resize();
       this.budget.suspend(this.budgetInactive(),frameLoop.now());
       this.progress=this.journey.snap(this.desiredProgress);
-      options.onStatus("ready"); options.onProgress(0,1);
+      // Keep both posters until the model and its shaders are available.
       void this.loadBrand();
     } catch(error) { this.dispose(); throw error; }
   }
@@ -155,9 +155,14 @@ export class SpatialSceneRuntime {
       if(this.disposed||this.brandAbort!==controller||this.contextLost||this.restoring)return;
       this.options.stage.dataset.shaderWarmup=warmed?"ready":"fallback";
       if(!this.brandReady)this.brandArrival=this.elapsed;
-      this.brandReady=true;this.options.stage.dataset.brandReady="1";this.resize();this.requestFrame();
+      this.brandReady=true;this.options.stage.dataset.brandReady="1";
+      this.resize();this.requestFrame();this.options.onStatus("ready");
       this.budget.reset(frameLoop.now());
-    } catch { /* A missing hero model must not disable the games or their native fallback. */ }
+    } catch {
+      // A stale request or a failed breakpoint swap must not hide a live model.
+      // On initial failure keep the static artwork, controls and CSS ripple.
+      if(!this.disposed&&this.brandAbort===controller&&!this.brandReady)this.options.onStatus("fallback");
+    }
     finally { if(!this.disposed&&this.brandAbort===controller)this.options.onProgress(1,1,"complete"); }
   }
 
@@ -338,7 +343,8 @@ export class SpatialSceneRuntime {
       if(this.brand.children.length){if(!this.brandReady)this.brandArrival=this.elapsed;this.brandReady=true;this.options.stage.dataset.brandReady="1";}
       this.resize();
       this.options.stage.dataset.contextState="ready";this.options.stage.dataset.shaderWarmup=warmed?"ready":"fallback";
-      this.budget.suspend(this.budgetInactive(),frameLoop.now());this.options.onStatus("ready");this.requestFrame();
+      this.budget.suspend(this.budgetInactive(),frameLoop.now());
+      this.options.onStatus(this.brandReady?"ready":"fallback");this.requestFrame();
     }catch{if(!this.disposed&&revision===this.contextRevision)this.fail();}
   }
 
