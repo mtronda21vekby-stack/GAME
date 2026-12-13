@@ -1,0 +1,159 @@
+{
+  "source": "Meshy_AI__1018232923_part-segmentation.blend",
+  "source_sha256": "19aa8e7afebbd1a93842caa5eec44cb87b07714a1f453edbd1ff2f71c2d8c0e1",
+  "source_triangles": 341924,
+  "source_head": 93927,
+  "source_face": 66256,
+  "preserved_from": "sculpt-v3",
+  "notes": [
+    "Author facial surface aligned to the unmodified first desktop GLB. Transferred the corrected eye and brow profile from sculpt-v3 in the original UV correspondence.",
+    "Custom nasal and malar relief, socket contours, upper and lower dental arcades. The 28 teeth share the face primitive and material.",
+    "Reprojected skull PBR data and baked visibility into vertex colours. Original crown and spine geometry, PBR atlases, transforms and global extents preserved."
+  ],
+  "desktop": {
+    "file": "blackcrown-skull-desktop.glb",
+    "bytes": 6044952,
+    "sha256": "e6e48e53f8e6813b3a0ade52b6f96dad4ad6b783c766802f7f7b86c30400b109",
+    "triangles": 118937,
+    "skull_triangles": 68956,
+    "parts": {
+      "CROWN": 27831,
+      "SKULL_CRANIUM": 6198,
+      "SKULL_FACE": 56011,
+      "SKULL_REAR_LEFT": 3277,
+      "SKULL_REAR_RIGHT": 3470,
+      "SPINE": 22150
+    },
+    "image_bytes": 2658755,
+    "textures": {
+      "CROWN_ORM": {
+        "bytes": 406018,
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "CROWN_BaseColor": {
+        "bytes": 217085,
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "SKULL_ORM": {
+        "bytes": 856442,
+        "size": [
+          1536,
+          1536
+        ]
+      },
+      "SKULL_BaseColor": {
+        "bytes": 419797,
+        "size": [
+          1536,
+          1536
+        ]
+      },
+      "SPINE_ORM": {
+        "bytes": 583127,
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "SPINE_BaseColor": {
+        "bytes": 176286,
+        "size": [
+          1024,
+          1024
+        ]
+      }
+    }
+  },
+  "mobile": {
+    "file": "blackcrown-skull-mobile.glb",
+    "bytes": 2213184,
+    "sha256": "291115208a9cdd949aa34ab199be5c3945924754b329f01f2c3be16c87ef44df",
+    "triangles": 39142,
+    "skull_triangles": 21060,
+    "parts": {
+      "CROWN": 11992,
+      "SKULL_CRANIUM": 1707,
+      "SKULL_FACE": 17690,
+      "SKULL_REAR_LEFT": 817,
+      "SKULL_REAR_RIGHT": 846,
+      "SPINE": 6090
+    },
+    "image_bytes": 846164,
+    "textures": {
+      "CROWN_ORM": {
+        "bytes": 247694,
+        "size": [
+          512,
+          512
+        ]
+      },
+      "CROWN_BaseColor": {
+        "bytes": 48888,
+        "size": [
+          512,
+          512
+        ]
+      },
+      "SKULL_ORM": {
+        "bytes": 117875,
+        "size": [
+          640,
+          640
+        ]
+      },
+      "SKULL_BaseColor": {
+        "bytes": 58692,
+        "size": [
+          640,
+          640
+        ]
+      },
+      "SPINE_ORM": {
+        "bytes": 333570,
+        "size": [
+          512,
+          512
+        ]
+      },
+      "SPINE_BaseColor": {
+        "bytes": 39445,
+        "size": [
+          512,
+          512
+        ]
+      }
+    }
+  },
+  "posters": {
+    "installation.webp": {
+      "size": [
+        650,
+        1407
+      ],
+      "bytes": 82354,
+      "sha256": "bdb135672515b71261106ce5434387965ff8b7553d578296eb7fb8df28b55e87"
+    },
+    "installation-medium.webp": {
+      "size": [
+        730,
+        1120
+      ],
+      "bytes": 66054,
+      "sha256": "eb52420bf49bf9c064e8781d51a93b1f068baa93bd0c7c0d07b28d3e0bd47666"
+    },
+    "installation-wide.webp": {
+      "size": [
+        1280,
+        800
+      ],
+      "bytes": 56460,
+      "sha256": "8dee977606b8c3bccc1bfc1c06af76b8a3733182a679b74375106c601977a19e"
+    }
+  }
+}

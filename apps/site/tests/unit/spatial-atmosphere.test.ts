@@ -49,14 +49,14 @@ describe("Spatial atmosphere and authored hero budgets",()=>{
     atmosphere.dispose();expect(dispose).toHaveBeenCalledTimes(1);
   });
 
-  it("preserves the desktop source and leaves the complete mobile scene below 30k triangles",()=>{
+  it("preserves the originals and budgets the extra triangles only for the skull",()=>{
     const source=asset("blackcrown-skull-desktop.glb"),sourceMobile=asset("blackcrown-skull-mobile.glb");
     expect(createHash("sha256").update(source.bytes).digest("hex")).toBe("7c1d400b5c8a91c3e3383c7d34fa07757e43a9bcdcbde3c3031c0a110e4c53a4");
     expect(createHash("sha256").update(sourceMobile.bytes).digest("hex")).toBe("8478540437c68bcf3bb1ac584f07a21dd08941b4aa4314b0c6f2ee5fca40d508");
     const desktop=asset(SPATIAL_BRAND_MODEL.url.replace("/experience/blackcrown-skull/",""));
     const mobile=asset(SPATIAL_BRAND_MODEL.mobileUrl.replace("/experience/blackcrown-skull/",""));
     const desktopTriangles=desktop.json.meshes.flatMap((mesh:any)=>mesh.primitives).reduce((n:number,p:any)=>n+desktop.json.accessors[p.indices].count/3,0);
-    expect(desktopTriangles).toBe(80310);expect(desktop.json.meshes).toHaveLength(6);expect(mobile.json.meshes).toHaveLength(6);
+    expect(desktopTriangles).toBe(118937);expect(desktop.json.meshes).toHaveLength(6);expect(mobile.json.meshes).toHaveLength(6);
     for(const model of [desktop,mobile]){
       const face=model.json.meshes.find((mesh:any)=>mesh.name==="SKULL_FACE");
       expect(face.primitives[0].attributes.COLOR_0).toBeTypeOf("number");
@@ -68,12 +68,43 @@ describe("Spatial atmosphere and authored hero budgets",()=>{
     },0);
     const atmosphere=new SpatialAtmosphere(true),cloth=new SpatialCloth(true),inscription=createInscription(),root=new Group().add(atmosphere,cloth,inscription,...Array.from({length:4},()=>createOrbitCard().group));
     let background=0;root.traverse(object=>{const mesh=object as Mesh;if(mesh.isMesh)background+=(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3*((mesh.geometry as any).isInstancedBufferGeometry?(mesh.geometry as any).instanceCount:1);});
-    expect(triangles).toBeLessThanOrEqual(27200);expect(triangles+background).toBeLessThan(30000);
+    expect(triangles).toBeLessThanOrEqual(40000);
+    expect(triangles+background).toBeLessThan(43000);
     expect(mobile.bytes.length).toBeLessThan(2.2*1024*1024);
     expect(mobile.json.images).toHaveLength(6);expect(mobile.json.materials).toHaveLength(3);
     expect(mobile.json.images.every((image:any)=>Number.isInteger(image.bufferView)&&!image.uri)).toBe(true);
     expect(mobile.json.buffers.every((buffer:any)=>!buffer.uri)).toBe(true);
     atmosphere.dispose();cloth.dispose();inscription.geometry.dispose();inscription.material.dispose();
+  });
+
+  it("compares each skull with sculpt-v3 and keeps the crown and spine buffers identical",()=>{
+    type Model=ReturnType<typeof asset>;
+    const view=(m:Model,id:number)=>{
+      const {byteOffset=0,byteLength}=m.json.bufferViews[id];
+      const start=28+m.bytes.readUInt32LE(12)+byteOffset;
+      return createHash("sha256").update(m.bytes.subarray(start,start+byteLength)).digest("hex");
+    };
+    const primitive=(model:Model,name:string)=>model.json.meshes.find((m:any)=>m.name===name).primitives[0];
+    const count=(model:Model,name:string)=>model.json.accessors[primitive(model,name).indices].count/3;
+    const head=(m:Model)=>["FACE","CRANIUM","REAR_LEFT","REAR_RIGHT"].reduce((n,k)=>n+count(m,"SKULL_"+k),0);
+    for(const url of [SPATIAL_BRAND_MODEL.mobileUrl,SPATIAL_BRAND_MODEL.url]){
+      const name=url.split("/").pop()!;
+      const old=asset("sculpt-v3/"+name),current=asset(url.replace("/experience/blackcrown-skull/",""));
+      expect(head(current)).toBeGreaterThan(2*head(old));
+      expect(count(current,"SKULL_FACE")).toBeGreaterThan(2*count(old,"SKULL_FACE"));
+      expect(current.bytes.length).toBeLessThan(old.bytes.length);
+      for(const k of ["CROWN","SPINE"]){
+        const data=(m:Model)=>{
+          const p=primitive(m,k);
+          const attrs=[p.indices,p.attributes.POSITION,p.attributes.NORMAL,p.attributes.TEXCOORD_0];
+          const images=m.json.images.filter((img:any)=>img.name.startsWith(k+"_"));
+          return [m.json.nodes.find((node:any)=>node.name===k).translation,
+            ...attrs.map(id=>view(m,m.json.accessors[id].bufferView)),
+            ...images.map((img:any)=>view(m,img.bufferView))];
+        };
+        expect(data(current)).toEqual(data(old));
+      }
+    }
   });
 
   it("keeps mobile haze interpolation local to the two visible planes and restores desktop quality",()=>{
