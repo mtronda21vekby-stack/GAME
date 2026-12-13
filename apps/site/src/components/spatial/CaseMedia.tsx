@@ -19,13 +19,22 @@ function AttachedCaseMedia({game,open,paused,onPosterLoad}:CaseMediaProps){
   const [reduced,setReduced]=useState(()=>typeof window==="undefined"||prefersStaticPlatform(window.matchMedia("(prefers-reduced-motion: reduce)")));
   useEffect(()=>{const q=window.matchMedia("(prefers-reduced-motion: reduce)"),read=()=>setReduced(prefersStaticPlatform(q));q.addEventListener("change",read);const o=new MutationObserver(read);o.observe(document.documentElement,{attributes:true,attributeFilter:["data-reduced-motion"]});return()=>{q.removeEventListener("change",read);o.disconnect();};},[]);
   useEffect(()=>{
+    if(!video)return;
+    return ()=>{
+      // Detaching a looping element alone can keep its decoder alive in WebKit.
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    };
+  },[video]);
+  useEffect(()=>{
     const v=video;if(!v)return;
     const apply=()=>{if(!shouldPlayCasePreview({open,paused,hidden:document.hidden,reduced,requested,stopped})){v.pause();return;}void v.play().catch(()=>setPlaying(false));};
     apply();document.addEventListener("visibilitychange",apply);return()=>{document.removeEventListener("visibilitychange",apply);v.pause();};
   },[video,open,paused,reduced,requested,stopped]);
   return <>
     <img src={game.image} alt={game.imageAlt} width="1280" height="720" onLoad={onPosterLoad}/>
-    {open&&!failed&&<video key={game.id} ref={setVideo} className="spatialCaseVideo" style={{opacity:ready?1:0}} src={reduced&&!requested?undefined:"/media/game-previews/"+game.id+".webm"} poster={game.image} muted playsInline loop preload={reduced?"none":"metadata"} aria-label={"Запись интерфейса "+game.title} onLoadedData={()=>setReady(true)} onError={()=>{setFailed(true);setPlaying(false);}} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)}/>}
+    {open&&!failed&&<video key={game.id} ref={setVideo} className="spatialCaseVideo" style={{opacity:ready?1:0}} src={(paused||reduced)&&!requested&&!ready?undefined:"/media/game-previews/"+game.id+".webm"} poster={game.image} muted playsInline loop preload="none" aria-label={"Запись интерфейса "+game.title} onLoadedData={()=>setReady(true)} onError={()=>{setFailed(true);setPlaying(false);}} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)}/>}
     <figcaption className="spatialMediaControl"><span>{failed?"Статичный кадр":paused?"Сцена на паузе":playing?(game.id==="ballcrown"?"Запись экрана запуска":"Запись интерфейса"):"Превью интерфейса"}</span>{!failed&&<button type="button" disabled={paused} aria-label={playing?"Остановить превью":"Воспроизвести превью"} onClick={()=>{if(paused)return;const v=video;if(playing){setStopped(true);v?.pause();}else{setStopped(false);setRequested(true);void v?.play().catch(()=>setPlaying(false));}}}>{playing?"Ⅱ":"▷"}</button>}</figcaption>
   </>;
 }

@@ -5,8 +5,8 @@ import { panelCSSMatrix, panelScreenPosition, panelStyle } from "./panelProjecti
 type MediaTexture={texture?:CanvasTexture;ready:boolean};
 type Surface={
   article:HTMLElement;element:HTMLElement;left:number;top:number;stride:number;
-  width:number;height:number;style:string;screenVisible?:boolean;
-  backing:Mesh<PlaneGeometry,MeshBasicMaterial>;texture:MediaTexture;
+  width:number;height:number;style:string;screenVisible?:boolean;exposure?:string;
+  backing:Mesh<PlaneGeometry,MeshBasicMaterial>;texture?:MediaTexture;
 };
 
 /** Signed distance in native project slots. The two ends of the helix
@@ -100,15 +100,15 @@ export class SpatialGalleryStage {
     if(reduced)return;
     this.surfaces=articles.flatMap(article=>{
       const element=article.querySelector<HTMLElement>(".spatialPanelSurface");if(!element)return [];
-      const box=article.getBoundingClientRect(),texture=this.textureFor(article,compact);
+      const box=article.getBoundingClientRect(),texture=this.media.get(article.dataset.gameId??"");
       const id=article.dataset.gameId??"";let backing=this.backings.get(id);
       if(!backing){
-        backing=new Mesh(this.plane,new MeshBasicMaterial({map:texture.texture??this.placeholder,
+        backing=new Mesh(this.plane,new MeshBasicMaterial({map:texture?.texture??this.placeholder,
           transparent:true,depthWrite:false,depthTest:true,side:DoubleSide,toneMapped:false,fog:false}));
         backing.matrixAutoUpdate=false;backing.material.forceSinglePass=true;
         this.backings.set(id,backing);
       }
-      backing.material.map=texture.texture??this.placeholder;backing.visible=false;this.backingGroup.add(backing);
+      backing.material.map=texture?.texture??this.placeholder;backing.visible=false;this.backingGroup.add(backing);
       return [{article,element,left:box.left+window.scrollX,top:box.top+window.scrollY,
         stride:box.height||element.offsetHeight,width:element.offsetWidth,height:element.offsetHeight,
         style:"",backing,texture}];
@@ -142,6 +142,22 @@ export class SpatialGalleryStage {
     for(const [i,surface] of this.surfaces.entries()){
       const d=(surface.top-nativeScroll+(surface.stride-this.height)/2)/surface.stride;
       const pose=exhibitionPose(d,i===0,i===this.surfaces.length-1,this.width/this.height);
+      // The position is already expressed in viewport units. Skip both CPU
+      // projection and GPU work outside a generous pre-roll on either side.
+      const onStage=pose.y>-.48&&pose.y<1.48&&pose.x>-.5&&pose.x<1.5;
+      if(!onStage){
+        if(surface.screenVisible!==false){
+          surface.screenVisible=false;
+          surface.backing.visible=false;
+          surface.article.dataset.projection="ready";
+          surface.article.dataset.outside="true";
+          surface.element.style.removeProperty("transform");surface.style="";
+        }
+        continue;
+      }
+      if(surface.screenVisible===false)delete surface.article.dataset.outside;
+      surface.screenVisible=true;
+      surface.texture??=this.textureFor(surface.article,this.compact);
       const position=panelScreenPosition(camera,this.width*pose.x,this.height*pose.y,this.width,this.height,pose.z*camera.position.z);
       const distance=forward.dot(position.clone().sub(camera.position));
       const unit=tangent*distance*pose.scale;
@@ -157,9 +173,12 @@ export class SpatialGalleryStage {
         this.world.compose(position,this.rotation,this.scale);
       }
       const order=100-Math.round(Math.min(Math.abs(d),3)*30);
-      surface.article.style.zIndex=String(order);
-      surface.article.dataset.plane=pose.z>0?"near":"far";
-      surface.article.style.setProperty("--exposure",String(pose.opacity));
+      const article=surface.article;
+      const plane=pose.z>0?"near":"far";
+      if(article.style.zIndex!==String(order))article.style.zIndex=String(order);
+      if(article.dataset.plane!==plane)article.dataset.plane=plane;
+      const exposure=pose.opacity.toFixed(4);
+      if(surface.exposure!==exposure){surface.exposure=exposure;article.style.setProperty("--exposure",exposure);}
       if(surface.texture.ready){
         const backing=surface.backing;
         backing.material.map=surface.texture.texture!;
@@ -168,9 +187,8 @@ export class SpatialGalleryStage {
         this.size.makeScale(surface.width*unit,surface.height*unit,1);
         backing.matrix.copy(this.world).multiply(this.size);
         backing.matrixWorldNeedsUpdate=true;
-        surface.screenVisible=pose.y>-.48&&pose.y<1.48&&pose.x>-.5&&pose.x<1.5;
-        backing.visible=surface.screenVisible;
-        surface.article.dataset.mediaDepth="ready";
+        backing.visible=true;
+        if(article.dataset.mediaDepth!=="ready")article.dataset.mediaDepth="ready";
       }
       const matrix=panelCSSMatrix(camera,this.world,this.width,this.height,surface.width,surface.height,surface.width*unit);
       this.origin.makeTranslation(-surface.left,-(surface.top-nativeScroll),0);matrix.premultiply(this.origin);
@@ -178,16 +196,16 @@ export class SpatialGalleryStage {
       matrix.elements.forEach((value,index)=>{matrix.elements[index]=Math.abs(value)<1e-7?0:Number(value.toFixed(7));});
       const style=panelStyle(matrix);
       if(style!==surface.style){surface.element.style.transform=style;surface.style=style;}
-      surface.article.dataset.projection="ready";
+      if(article.dataset.projection!=="ready")article.dataset.projection="ready";
     }
   }
 
   clear(){
     for(const surface of this.surfaces){
-      surface.element.style.removeProperty("transform");surface.article.style.removeProperty("z-index");surface.article.style.removeProperty("--exposure");delete surface.article.dataset.projection;delete surface.article.dataset.plane;delete surface.article.dataset.mediaDepth;surface.backing?.removeFromParent();
+      surface.element.style.removeProperty("transform");surface.article.style.removeProperty("z-index");surface.article.style.removeProperty("--exposure");delete surface.article.dataset.outside;delete surface.article.dataset.projection;delete surface.article.dataset.plane;delete surface.article.dataset.mediaDepth;surface.backing?.removeFromParent();
     }
     this.surfaces=[];this.invalidate();
   }
-  syncHandoff(){for(const surface of this.surfaces)if(surface.backing){surface.backing.visible=Boolean(surface.screenVisible)&&surface.article.dataset.caseHandoff!=="true";}}
+  syncHandoff(){for(const surface of this.surfaces)if(surface.backing){surface.backing.visible=Boolean(surface.screenVisible&&surface.texture?.ready)&&surface.article.dataset.caseHandoff!=="true";}}
   dispose(){this.disposed=true;this.clear();this.media.forEach(r=>r.texture?.dispose());this.media.clear();this.backings.forEach(m=>m.material.dispose());this.backings.clear();this.placeholder.dispose();this.plane.dispose();this.backingGroup.removeFromParent();}
 }

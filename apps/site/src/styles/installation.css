@@ -130,3 +130,8 @@
 [data-projection=ready] .spatialPanelSurface { opacity:var(--exposure); }
 [data-plane=far] .spatialPanelBody { opacity:.7; }
 .spatialGamePanel[data-case-handoff=true] .spatialPanelSurface:after { visibility:hidden; }
+
+/* Keep offstage buttons in the tab sequence. Focusing them scrolls their
+   native slot into view, but stale projections must never receive a tap. */
+.spatialGamePanel[data-outside] .spatialPanelSurface { opacity:0; }
+.spatialGamePanel[data-outside] :is(button,a) { pointer-events:none; }

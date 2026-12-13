@@ -171,7 +171,7 @@ export default function SpatialHome() {
               <div className="spatialBrandSlot" aria-hidden="true"><picture>
                 <source media="(max-aspect-ratio:55/100)" srcSet={SPATIAL_BRAND_MODEL.portraitPosterUrl}/>
                 <source media="(max-aspect-ratio:92/100)" srcSet={SPATIAL_BRAND_MODEL.mediumPosterUrl}/>
-                <img className="spatialBrandPoster" src={SPATIAL_BRAND_MODEL.widePosterUrl} alt="" width="1440" height="900" fetchPriority="high"/>
+                <img className="spatialBrandPoster" src={SPATIAL_BRAND_MODEL.widePosterUrl} alt="" width="1440" height="900" {...{fetchpriority:"high"}}/>
               </picture></div>
               <div className="spatialHeroDock">
                 <a href="#spatial-worlds" className="enterWorlds">

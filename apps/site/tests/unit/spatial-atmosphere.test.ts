@@ -76,6 +76,30 @@ describe("Spatial atmosphere and authored hero budgets",()=>{
     atmosphere.dispose();cloth.dispose();inscription.geometry.dispose();inscription.material.dispose();
   });
 
+  it("keeps mobile haze interpolation local to the two visible planes and restores desktop quality",()=>{
+    const atmosphere=new SpatialAtmosphere(false);
+    const fields:Mesh[]=[];
+    atmosphere.traverse(object=>{
+      const mesh=object as Mesh;
+      if(mesh.material instanceof ShaderMaterial && mesh.material.uniforms.uShaft)fields.push(mesh);
+    });
+    atmosphere.setQuality(true,false);
+    const visible=fields.filter(field=>field.visible);
+    expect(visible).toHaveLength(2);
+    for(const mesh of visible){
+      const material=mesh.material as ShaderMaterial;
+      expect(material.defines.INTERPOLATE_HAZE).toBe(1);
+      expect(mesh.geometry.attributes.position.count).toBeLessThan(300);
+    }
+    const previous=visible.map(mesh=>mesh.geometry);
+    atmosphere.setQuality(true,true);
+    visible.forEach((mesh,i)=>expect(mesh.geometry).toBe(previous[i]));
+    atmosphere.setQuality(false,false);
+    expect(fields.filter(field=>field.visible)).toHaveLength(4);
+    fields.forEach(mesh=>expect((mesh.material as ShaderMaterial).defines.INTERPOLATE_HAZE).toBeUndefined());
+    atmosphere.dispose();
+  });
+
   it("keeps repeated cloth taps finite and bounded without rewriting the mesh buffer",()=>{
     const cloth=new SpatialCloth(true),positions=cloth.geometry.attributes.position.array,copy=positions.slice();
     for(let i=0;i<20;i++){cloth.touch(i/10,-i/10,i);cloth.update(i+.5);}

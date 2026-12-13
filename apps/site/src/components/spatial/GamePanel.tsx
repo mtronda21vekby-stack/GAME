@@ -21,7 +21,7 @@ export function GamePanel({ game, index, selected, onOpen }: Props) {
     }}>
     <div className="spatialPanelSurface">
       <figure className="spatialPanelMedia">
-        <img style={crop} src={game.image} alt={game.imageAlt} width="1280" height="720" decoding="async"/>
+        <img style={crop} src={game.image} alt={game.imageAlt} width="1280" height="720" decoding="async" loading={index<2?"eager":"lazy"} {...{fetchpriority:"low"}}/>
         <figcaption className="spatialPanelTitle">
           <span className="spatialPanelState">{game.status}</span>
           <h3 id={title}>{game.title}</h3>

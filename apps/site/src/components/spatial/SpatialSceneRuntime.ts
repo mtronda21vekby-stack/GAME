@@ -60,14 +60,22 @@ export class SpatialSceneRuntime {
   private readonly cloth:SpatialCloth;
   private bloom?:SpatialBloom;
   private refraction?:SpatialRefraction;
-  private readonly budget=new RuntimeBudget();
+  private readonly compactQuery = window.matchMedia("(max-width:760px), (max-width:1000px) and (max-height:520px)");
+  private budget=this.newBudget();
+  private newBudget(){return new RuntimeBudget(this.compactQuery.matches
+    ? {warmupMs:180,windowMs:500,pressureWindows:1,recoveryWindows:6,cooldownMs:3500,maxLevel:1}
+    : {});}
+  private idleTimer=0;
+  private resting=false;
+  private clothAfter=0;
+  private heroAlpha=-1;
+  private hintAlpha=-1;
   private readonly renderSize=new THREE.Vector2();
   private opticsWeight=0;private opticsLastSeen=-Infinity;
   private contextLost=false;private contextRevision=0;private restoring=false;
   private readonly constrained=Boolean((navigator as Navigator&{connection?:{saveData?:boolean};deviceMemory?:number}).connection?.saveData)||((navigator as Navigator&{deviceMemory?:number}).deviceMemory??8)<=2||navigator.hardwareConcurrency<=2;
   private readonly metrics={frames:0,frameMs:0,cpuMs:0,drawCalls:0,triangles:0,points:0};
   private readonly motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-  private readonly compactQuery = window.matchMedia("(max-width:760px), (max-width:1000px) and (max-height:520px)");
   private readonly pointerQuery = window.matchMedia("(hover:hover) and (pointer:fine)");
   private rendererHost?:RendererHost;
   private environment?:THREE.WebGLRenderTarget;
@@ -104,11 +112,12 @@ export class SpatialSceneRuntime {
       this.rendererHost.setExposure(1.02);
       this.scene.background=new THREE.Color(0x090d11);
       this.scene.fog=new THREE.FogExp2(0x090d11,.026);
+      // Fetch while the studio lighting is generated. The async parser resumes
+      // after this synchronous constructor has installed the camera and observers.
+      void this.loadBrand();
       this.buildLighting();this.configureBloom();this.createRefraction();this.installObservers();this.resize();
       this.budget.suspend(this.budgetInactive(),frameLoop.now());
       this.progress=this.journey.snap(this.desiredProgress);
-      // Keep both posters until the model and its shaders are available.
-      void this.loadBrand();
     } catch(error) { this.dispose(); throw error; }
   }
 
@@ -132,11 +141,22 @@ export class SpatialSceneRuntime {
     try {
       const response=await fetch(url,{signal:controller.signal});
       if(!response.ok)throw new Error("brand_"+response.status);
-      const total=Number(response.headers.get("content-length"))||0;let bytes:ArrayBuffer;
-      if(response.body){
-        const reader=response.body.getReader(),chunks:Uint8Array[]=[];let loaded=0,last=0;this.options.onProgress(0,total,"download");
-        while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);loaded+=value.byteLength;if(performance.now()-last>70){this.options.onProgress(loaded,total,"download");last=performance.now();}}
-        const joined=new Uint8Array(loaded);let offset=0;for(const chunk of chunks){joined.set(chunk,offset);offset+=chunk.byteLength;}bytes=joined.buffer;
+      const total=Number(response.headers.get("content-length"))||0;
+      let bytes:ArrayBuffer;
+      // Decoded stream size is known only without content encoding. A bounded
+      // destination preserves progress without keeping a second GLB in chunks.
+      if(response.body&&!response.headers.has("content-encoding")&&Number.isSafeInteger(total)&&total>0&&total<=8*1024*1024){
+        const reader=response.body.getReader(),buffer=new Uint8Array(total);
+        let loaded=0,last=performance.now();
+        this.options.onProgress(0,total,"download");
+        while(true){
+          const {done,value}=await reader.read();
+          if(done)break;
+          buffer.set(value,loaded);loaded+=value.byteLength;
+          if(performance.now()-last>120){this.options.onProgress(loaded,total,"download");last=performance.now();}
+        }
+        if(loaded!==total)throw new Error("Truncated sculpture");
+        bytes=buffer.buffer;
       }else bytes=await response.arrayBuffer();
       this.options.onProgress(bytes.byteLength,bytes.byteLength,"prepare");
       const gltf=await new GLTFLoader().parseAsync(bytes,url.slice(0,url.lastIndexOf("/")+1));
@@ -149,9 +169,9 @@ export class SpatialSceneRuntime {
       this.brandRevision++;
       previous.forEach(disposeModel);
       if(this.contextLost||this.restoring)return; // Recovery prepares the latest attached CPU model.
-      // The cloth is initially outside the viewport. Compile it before scroll can reveal it.
+      // Compile the LAB material even on the first mobile visit. Only defer capture passes.
       let warmed=true;
-      try{warmed=await this.prepareShaders();}
+      try{warmed=await this.prepareShaders(this.compact&&!this.brandReady);}
       catch{warmed=false;}
       if(this.disposed||this.brandAbort!==controller||this.contextLost||this.restoring)return;
       this.options.stage.dataset.shaderWarmup=warmed?"ready":"fallback";
@@ -169,17 +189,19 @@ export class SpatialSceneRuntime {
 
   private configureBloom() {
     if(this.contextLost&&!this.restoring)return;
-    if(this.compact||this.constrained||this.budget.snapshot().level>=3){if(this.bloom)this.shaderAbort?.abort();this.bloom?.dispose();this.bloom=undefined;return;}
+    if(this.compact||this.constrained||this.budget.level>=3){if(this.bloom)this.shaderAbort?.abort();this.bloom?.dispose();this.bloom=undefined;return;}
     if(!this.bloom&&this.rendererHost){
       try{this.bloom=new SpatialBloom(this.rendererHost.renderer,this.scene,this.camera);}catch{/* Keep the 3D scene usable if HDR targets are unavailable. */}
     }
   }
 
-  private async prepareShaders(){
+  private async prepareShaders(compileOnly=false){
     this.shaderAbort?.abort();const controller=this.shaderAbort=new AbortController();
     const sceneReady=await(this.bloom?this.bloom.warmup(controller.signal):prepareSceneShaders(this.rendererHost!.renderer,this.scene,this.camera,controller.signal));
     if(controller.signal.aborted||this.disposed||this.contextLost&&!this.restoring)return false;
-    if(this.reduced||this.constrained||!this.refraction)return sceneReady;
+    // compile() includes the LAB material. On phones avoid two extra optics
+    // renders and a full canvas repaint behind the poster before the first draw.
+    if(compileOnly||this.reduced||this.constrained||!this.refraction)return sceneReady;
     const renderer=this.rendererHost!.renderer,context=renderer.getContext(),host=this.options.host;
     let visibility:{value:string;priority:string}|undefined;
     const nativeReady=await this.refraction.warmup(controller.signal,sampler=>{
@@ -285,12 +307,15 @@ export class SpatialSceneRuntime {
     // Conservative bounds include the authored folds and bounded input response.
     return m[14]-(Math.abs(m[2])*.9+Math.abs(m[6])*.9+Math.abs(m[10])*1.2)-.05;
   }
-  private applyBudget(){
+  private applyBudget(qualityOnly=false){
     if(!this.rendererHost)return;
-    const level=this.budget.snapshot().level,preset=this.compact?COMPACT_PRESET:DESKTOP_PRESET;
-    this.rendererHost.setPreset({...preset,dprCap:Math.min(this.constrained?1:Infinity,level>=2?(this.compact?.85:1.05):preset.dprCap)});
+    const level=this.budget.level,preset=this.compact?COMPACT_PRESET:DESKTOP_PRESET;
+    const cap=this.compact&&level>0 ? .85 : level>=2 ? 1.05 : preset.dprCap;
+    this.rendererHost.setPreset({...preset,dprCap:Math.min(this.constrained?1:Infinity,cap)});
     this.options.stage.dataset.runtimeQuality=String(level);
-    this.configureBloom();this.resize();
+    this.configureBloom();
+    // Only the drawing buffer changes. Keep native slots and hit targets intact.
+    if(!qualityOnly||!this.compact)this.resize();
   }
   private cancelGrab(){
     const grab=this.grab;this.grab=undefined;
@@ -416,7 +441,7 @@ export class SpatialSceneRuntime {
     this.preferenceObserver=new MutationObserver(this.onPreferenceChange);
     this.preferenceObserver.observe(document.documentElement,{attributes:true,attributeFilter:["data-reduced-motion"]});
     this.motionQuery.addEventListener("change",this.onPreferenceChange);this.compactQuery.addEventListener("change",this.onPreferenceChange);
-    window.addEventListener("scroll",this.onScroll,{passive:true});window.addEventListener("resize",this.resize,{passive:true});
+    window.addEventListener("scroll",this.onScroll,{passive:true});window.addEventListener("resize",this.onViewportResize,{passive:true});
     window.addEventListener("pointerdown",this.onGrabStart);window.addEventListener("pointerup",this.onGrabEnd);window.addEventListener("pointercancel",this.onGrabEnd);
     document.documentElement.addEventListener("pointerleave",this.clearPointer);
     window.addEventListener("lostpointercapture",this.onGrabEnd);
@@ -425,6 +450,11 @@ export class SpatialSceneRuntime {
     window.addEventListener("pointermove",this.onPointer,{passive:false});document.addEventListener("visibilitychange",this.onVisibility);
     window.addEventListener("spatialcasehandoff",this.onCaseHandoff);
   }
+  // iOS changes innerHeight repeatedly when the toolbar moves. Geometry is
+  // based on svh. ResizeObserver owns genuine host and section size changes.
+  private onViewportResize=()=>{
+    if(!this.compact||this.viewportWidth!==this.options.host.clientWidth||this.viewportHeight!==this.options.host.clientHeight)this.resize();
+  };
   private resize=()=>{
     if(this.disposed||!this.rendererHost)return;
     this.viewportWidth=this.options.host.clientWidth;this.viewportHeight=this.options.host.clientHeight;
@@ -445,6 +475,7 @@ export class SpatialSceneRuntime {
     const material=this.options.stage.querySelector(".spatialMaterial")?.getBoundingClientRect();
     const transition=this.options.stage.querySelector(".spatialTransition")?.getBoundingClientRect();
     const cloth=this.clothSlot?.getBoundingClientRect();
+    this.clothAfter=transition?transition.top+window.scrollY-1:0;
     const span=Math.max(1,this.stageHeight-this.viewportHeight);
     const at=(y:number)=>Math.max(0,Math.min(.98,(y+window.scrollY-this.stageTop)/span));
     if(hero&&heading&&panels.length&&material)this.journeyStops={
@@ -480,8 +511,11 @@ export class SpatialSceneRuntime {
     if(this.detailOpen)return;
     const heroTravel=Math.max(0,window.scrollY-this.stageTop);
     const heroOpacity=1-THREE.MathUtils.smoothstep(heroTravel,this.heroHeight*.03,this.heroHeight*.235);
-    this.options.stage.style.setProperty("--spatial-hero-ui-opacity",String(heroOpacity));
-    this.options.stage.dataset.heroUiHidden=heroOpacity===0?"1":"0";
+    if(heroOpacity!==this.heroAlpha){
+      this.heroAlpha=heroOpacity;
+      this.options.stage.style.setProperty("--spatial-hero-ui-opacity",String(heroOpacity));
+      this.options.stage.dataset.heroUiHidden=heroOpacity===0?"1":"0";
+    }
     this.desiredProgress=spatialProgress(window.scrollY,this.stageTop,this.stageHeight,this.viewportHeight);
     this.requestFrame();
   };
@@ -530,6 +564,7 @@ export class SpatialSceneRuntime {
     this.shaderAbort?.abort();
     const compact=this.compactQuery.matches,changed=compact!==this.compact;
     this.cancelGrab();
+    if(changed)this.budget=this.newBudget();
     this.compact=compact;this.reduced=prefersStaticPlatform(this.motionQuery);this.clearPointer();
     if(compact||this.reduced)this.pointer.x=this.pointer.y=0;
     this.atmosphere.setQuality(compact,this.reduced);
@@ -549,18 +584,29 @@ export class SpatialSceneRuntime {
     this.budget.suspend(this.budgetInactive(),frameLoop.now());
     if(document.hidden){this.clearPointer();this.cancelGrab();this.releaseOptics();this.stop();}else this.requestFrame();
   };
-  private stop(){frameLoop.cancel(this.frame);this.frame=0;this.lastFrame=0;}
-  private requestFrame=()=>{if(!this.disposed&&!this.contextLost&&!this.frame&&this.inView&&!document.hidden)this.frame=frameLoop.request(this.tick,"spatial-scene");};
+  private stop(){
+    window.clearTimeout(this.idleTimer);this.idleTimer=0;this.resting=false;
+    frameLoop.cancel(this.frame);this.frame=0;this.lastFrame=0;
+  }
+  private requestFrame=()=>{
+    if(this.idleTimer){window.clearTimeout(this.idleTimer);this.idleTimer=0;}
+    if(!this.disposed&&!this.contextLost&&!this.frame&&this.inView&&!document.hidden)this.frame=frameLoop.request(this.tick,"spatial-scene");
+  };
 
   private tick=(now:number)=>{
     this.frame=0;if(this.disposed||this.contextLost||!this.inView||document.hidden||!this.rendererHost)return;
     const cpuStart=performance.now();
     const delta=this.lastFrame?now-this.lastFrame:16.67;
     this.lastFrame=now;
-    const quality=this.budget.sample(delta,now);if(quality)this.applyBudget();
+    // A deliberate idle wait is never evidence of GPU pressure.
+    const quality=this.resting?null:this.budget.sample(delta,now);
+    this.resting=false;
+    if(quality)this.applyBudget(true);
     const staticScene=this.reduced||this.paused,blend=staticScene?1:-Math.expm1(-Math.max(0,delta)/180);
     if(!staticScene)this.elapsed+=Math.min(delta,100)/1000;
-    this.progress=this.journey.update(this.desiredProgress,delta,{paused:this.paused,detailOpen:this.detailOpen,reduced:this.reduced});
+    this.progress=this.journey.update(this.desiredProgress,this.compact?delta*2:delta,{paused:this.paused,detailOpen:this.detailOpen,reduced:this.reduced});
+    if(!staticScene&&!this.detailOpen&&Math.abs(this.progress-this.desiredProgress)*this.stageHeight<.025)
+      this.progress=this.journey.snap(this.desiredProgress);
     if(this.reduced)this.detailMotion.rebase([this.detailFocus?1:0]);else if(!this.paused)this.detailMotion.sample(now);
     this.detail=this.detailMotion.value[0];
     // Snap the last subpixel of travel so stationary input stays cacheable.
@@ -584,15 +630,16 @@ export class SpatialSceneRuntime {
     if(this.detail>0&&!this.reduced){this.camera.position.x+=this.focusSide*(this.compact?.55:1.15)*this.detail;this.camera.position.z-=(this.compact?1.1:2)*this.detail;this.camera.lookAt(this.camera.position.x,this.camera.position.y,0);}
     this.camera.updateMatrixWorld();
     this.updateObjects();
-    this.scene.updateMatrixWorld();
     // The poster owns the screen until the GLB and shaders are ready. loadBrand
     // requests the first visible frame, even if the page is paused or reduced.
     if(!this.brandReady){this.lastFrame=0;return;}
-    if(this.cloth.visible)this.cloth.setOpticalBackgroundDepth(this.atmosphere.setLabDepth(this.clothBackgroundDepth(),this.camera.position.z,this.camera.position.y));
-    else this.cloth.setOpticalBackgroundDepth(null);
+    if(this.cloth.visible){
+      this.cloth.updateWorldMatrix(true,false);
+      this.cloth.setOpticalBackgroundDepth(this.atmosphere.setLabDepth(this.clothBackgroundDepth(),this.camera.position.z,this.camera.position.y));
+    }else this.cloth.setOpticalBackgroundDepth(null);
     if(!this.detailOpen)this.gallery.update(this.camera,this.paused?window.scrollY:this.stageTop+this.progress*(this.stageHeight-this.viewportHeight),window.scrollY,this.reduced,this.brandReady);
     this.gallery.syncHandoff();
-    const opticsTarget=!this.reduced&&!this.constrained&&!this.detailOpen&&this.budget.snapshot().level===0&&!this.refraction?.snapshot().failed?1:0;
+    const opticsTarget=!this.reduced&&!this.constrained&&!this.detailOpen&&this.budget.level===0&&!this.refraction?.snapshot().failed?1:0;
     if(this.reduced||this.constrained)this.opticsWeight=0;
     else this.opticsWeight+=(opticsTarget-this.opticsWeight)*-Math.expm1(-Math.max(0,delta)/180);
     if(this.cloth.visible)this.opticsLastSeen=now;
@@ -603,21 +650,29 @@ export class SpatialSceneRuntime {
       }else{this.fail();return;}
     }
     this.metrics.frames++;this.metrics.frameMs=delta;this.metrics.cpuMs=performance.now()-cpuStart;
-    // No 25/32fps idle cap: the turn and camera must share the display's frame cadence.
-    // An opaque settled case owns its video; a hidden background does not burn GPU.
-    if(!staticScene&&(!this.detailOpen||this.detailMotion.active))this.requestFrame();else this.lastFrame=0;
+    if(staticScene||(this.detailOpen&&!this.detailMotion.active)){this.lastFrame=0;return;}
+    // Only dust drifts when the phone is at rest. User input cancels the timer
+    // immediately. Keep the full frame cadence for the camera, handoff and LAB.
+    if(this.compact&&!this.frame&&!this.cloth.visible&&!this.detailMotion.active&&
+      this.progress===this.desiredProgress&&!this.options.stage.closest("[data-case-chrome-held]")){
+      this.resting=true;
+      this.idleTimer=window.setTimeout(this.requestFrame,36);
+    }else this.requestFrame();
   };
   /** The one complete render boundary: capture + final scene/composer. */
   private renderFrame(now=frameLoop.now()){
     const renderer=this.rendererHost!.renderer;renderer.info.reset();
     if(this.bloom)this.bloom.getTargetSize(this.renderSize);else renderer.getDrawingBufferSize(this.renderSize);
     const capture=this.refraction,active=this.cloth.visible&&this.opticsWeight>.005&&!this.reduced;
-    if(capture){
+    // No refraction target exists above LAB. Avoid resetting its uniforms
+    // every frame, but release the last capture when leaving the sheet.
+    if(capture&&(this.cloth.visible||this.opticsLastSeen!==-Infinity)){
       capture.resize(this.viewportWidth,this.viewportHeight,this.renderSize.x/Math.max(1,this.viewportWidth),this.compact);
-      const hold=active||(!this.reduced&&!this.constrained&&this.budget.snapshot().level===0&&now-this.opticsLastSeen<1000);
+      const hold=active||(!this.reduced&&!this.constrained&&this.budget.level===0&&now-this.opticsLastSeen<1000);
       this.cloth.setOptics(null,this.renderSize.x,this.renderSize.y,0);
       this.cloth.setDepthOptics(null,this.camera.near,this.camera.far);
       capture.setEnabled(hold);
+      if(!hold&&!this.cloth.visible)this.opticsLastSeen=-Infinity;
       if(active&&capture.render()){
         this.cloth.setOptics(capture.texture,this.renderSize.x,this.renderSize.y,this.opticsWeight*(.5+.5*this.cloth.sculpture.value));
         this.cloth.setDepthOptics(capture.depthTexture,this.camera.near,this.camera.far);
@@ -671,6 +726,13 @@ export class SpatialSceneRuntime {
     const atmosphereDpr=Math.min(this.bloom?1.25:Infinity,this.rendererHost!.renderer.getPixelRatio());
     this.atmosphere.update(t,p,this.detail,this.pointer,this.atmosphereOrigin,atmosphereDpr,this.accent,lab);
     this.accentLight.position.set(2,this.camera.position.y+2,4);
+    // The entrance cannot begin until the native transition reaches the top.
+    // Skip synchronous layout reads across the entire upper journey.
+    if(window.scrollY<this.clothAfter){
+      this.cloth.visible=false;
+      if(this.hintAlpha!==1){this.hintAlpha=1;this.options.stage.style.setProperty("--spatial-cloth-hint-opacity","1");}
+      return;
+    }
     const sheet=this.clothSlot?.getBoundingClientRect();
     const transition=this.options.stage.querySelector(".spatialTransition")?.getBoundingClientRect();
     const interlude=spatialInterludeVisible(transition);
@@ -680,7 +742,8 @@ export class SpatialSceneRuntime {
     this.cloth.setSculpture(1-farewell);
     const closingTravel=this.compact?THREE.MathUtils.smoothstep(farewell,.5,1):farewell;
     const closingFold=this.compact?Math.sin(Math.PI*THREE.MathUtils.smoothstep(farewell,.18,1)):0;
-    this.options.stage.style.setProperty("--spatial-cloth-hint-opacity",String(1-THREE.MathUtils.smoothstep(farewell,.15,.4)));
+    const hint=1-THREE.MathUtils.smoothstep(farewell,.15,.4);
+    if(hint!==this.hintAlpha){this.hintAlpha=hint;this.options.stage.style.setProperty("--spatial-cloth-hint-opacity",String(hint));}
     const catalogueCleared=!!transition&&transition.top<=0;
     this.cloth.visible=this.brandReady&&!!sheet&&catalogueCleared&&((sheet.bottom>0&&sheet.top<this.viewportHeight)||interlude||outroPresence)&&!this.detailOpen;
     const interludeReveal=transition?THREE.MathUtils.smoothstep(-transition.top,0,this.viewportHeight*.24):0;
@@ -731,7 +794,7 @@ export class SpatialSceneRuntime {
     window.removeEventListener("lostpointercapture",this.onGrabEnd);
     window.removeEventListener("blur",this.onBlur);
     this.pointerQuery.removeEventListener("change",this.clearPointer);
-    window.removeEventListener("scroll",this.onScroll);window.removeEventListener("resize",this.resize);window.removeEventListener("pointermove",this.onPointer);document.removeEventListener("visibilitychange",this.onVisibility);
+    window.removeEventListener("scroll",this.onScroll);window.removeEventListener("resize",this.onViewportResize);window.removeEventListener("pointermove",this.onPointer);document.removeEventListener("visibilitychange",this.onVisibility);
     window.removeEventListener("pointerdown",this.onGrabStart);window.removeEventListener("pointerup",this.onGrabEnd);window.removeEventListener("pointercancel",this.onGrabEnd);
     window.removeEventListener("spatialcasehandoff",this.onCaseHandoff);
     delete this.options.stage.dataset.brandReady;delete this.options.stage.dataset.shaderWarmup;delete this.options.stage.dataset.heroUiHidden;

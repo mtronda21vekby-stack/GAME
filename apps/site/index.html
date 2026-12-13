@@ -37,6 +37,15 @@
 
     <script>
       (function () {
+        // On phones start fetching the same responsive poster before the React route loads.
+        if (window.location.pathname === "/" && window.matchMedia("(max-aspect-ratio:55/100)").matches) {
+          var poster = document.createElement("link");
+          poster.rel = "preload";
+          poster.as = "image";
+          poster.href = "/experience/blackcrown-skull/sculpt-v3/installation.webp";
+          poster.fetchPriority = "high";
+          document.head.appendChild(poster);
+        }
         function clearRuntimeCaches() {
           var tasks = [];
           var siteScope = new URL("/", window.location.origin).href;

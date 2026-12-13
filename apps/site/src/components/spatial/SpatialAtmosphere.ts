@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 export const SPATIAL_ATMOSPHERE_QUALITY = {
   desktop: { particles: 1800, hazeLayers: 2, shafts: 2, bloom: true, dpr: 1.5 },
-  mobile: { particles: 192, hazeLayers: 1, shafts: 1, bloom: false, dpr: 1.25 },
+  mobile: { particles: 192, hazeLayers: 1, shafts: 1, bloom: false, dpr: 1 },
 } as const;
 
 const dustVertex = `
@@ -83,47 +83,34 @@ const dustFragment = `
     #include <colorspace_fragment>
   }
 `;
-const hazeVertex = `
-  uniform float uTime;
-  varying vec2 vUv;
-  varying float vWorldZ;
-  varying vec3 vFieldPosition;
-  void main() {
-    vUv = uv;
-    vec3 p = position;
-    p.z += sin(p.y*.35+uTime*.09)*.12;
-    vec4 world=modelMatrix*vec4(p,1.);
-    vWorldZ=world.z;vFieldPosition=world.xyz;
-    gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.);
-  }
-`;
-const hazeFragment = `
-  #include <packing>
+// Only the large, smooth entrance field is interpolated on compact devices.
+// Keep LAB's fine density ridges and packed depth at fragment precision.
+const hazeField = `
   uniform float uTime, uOpacity, uShaft, uLab;
   uniform vec3 uTint;
   varying vec2 vUv;
   varying float vWorldZ;
   varying vec3 vFieldPosition;
-  uniform vec2 uBackgroundClip;
-  uniform float uBackgroundDepthCapture;
+  #ifdef INTERPOLATE_HAZE
+    varying vec4 vMedium;
+  #endif
   float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
   float noise(vec2 p) {
     vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
     return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
   }
-  void main() {
-    if(uBackgroundClip.x>.5&&vWorldZ>uBackgroundClip.y)discard;
+  vec4 mediumAt(vec2 uvField,vec3 point) {
     vec2 drift=vec2(uTime*.012,-uTime*.008);
-    float cloud=noise(vUv*vec2(2.4,3.1)+drift)*.66+noise(vUv*vec2(6.,7.)-drift*.5)*.34;
-    float vertical=smoothstep(0.,.16,vUv.y)*(1.-smoothstep(.73,1.,vUv.y));
-    float edge=pow(max(0.,sin(vUv.x*3.141593)),1.8)*vertical;
-    float sweep=vUv.x-.47+(vUv.y-.5)*.25;
+    float cloud=noise(uvField*vec2(2.4,3.1)+drift)*.66+noise(uvField*vec2(6.,7.)-drift*.5)*.34;
+    float vertical=smoothstep(0.,.16,uvField.y)*(1.-smoothstep(.73,1.,uvField.y));
+    float edge=pow(max(0.,sin(uvField.x*3.141593)),1.8)*vertical;
+    float sweep=uvField.x-.47+(uvField.y-.5)*.25;
     float bank=0.,ridge=0.,fieldPresence=uLab;
     // The same moving medium becomes structured in the LAB. A uniform branch
     // keeps its extra field samples out of the hero/catalogue GPU workload;
     // the LAB envelope blends the field in continuously on the existing planes.
     if(uLab>.001) {
-      vec2 field=vFieldPosition.xy*vec2(.48,.34)+vFieldPosition.z*vec2(.13,-.09);
+      vec2 field=point.xy*vec2(.48,.34)+point.z*vec2(.13,-.09);
       field+=vec2(uTime*.015,-uTime*.01);
       float turn=noise(field*.72+vec2(.8,2.1));
       vec2 flow=field+vec2(turn*.85,sin(field.x*.9+turn)*.42);
@@ -131,24 +118,50 @@ const hazeFragment = `
       ridge=smoothstep(.53,.76,bank+.14*sin(flow.y*2.4+flow.x*.7));
       float density=.1+smoothstep(.26,.7,bank)*.58+ridge*.46;
       cloud=mix(cloud,clamp(density,0.,1.),fieldPresence);
-      sweep+=uLab*(sin(vUv.y*6.2+uTime*.08)*.10+sin(vUv.y*11.4-uTime*.04)*.012);
+      sweep+=uLab*(sin(uvField.y*6.2+uTime*.08)*.10+sin(uvField.y*11.4-uTime*.04)*.012);
     }
     float beam=(exp(-pow(sweep*mix(5.2,14.,uLab),2.))*mix(.68,.28,uLab)+exp(-pow((sweep-mix(.2,.14,uLab))*mix(12.,26.,uLab),2.))*mix(.24,.82,uLab))*vertical;
-    vec2 pocketDelta=(vUv-vec2(.57,.58))*vec2(3.1,1.7);
+    vec2 pocketDelta=(uvField-vec2(.57,.58))*vec2(3.1,1.7);
     float pocket=.12+.88*exp(-dot(pocketDelta,pocketDelta));
     // Broad banks retain quiet negative space. Outlined noise contours read as
     // decorative loops; density and the curved shaft carry the depth instead.
     float medium=.08+smoothstep(.32,.68,bank)*.85;
     float fieldEdge=edge*pocket*mix(.24+.76*cloud,mix(.12+cloud*.88,medium,uLab),fieldPresence);
     float alpha=mix(fieldEdge,beam*(.2+.8*cloud),uShaft)*uOpacity;
-    if(uBackgroundDepthCapture>.5) {
-      if(alpha<.018)discard;
-      gl_FragColor=packDepthToRGBA(gl_FragCoord.z);return;
-    }
-    vec3 tint=mix(uTint*vec3(.78,.7,1.12),uTint,smoothstep(.2,.75,vUv.x));
+    vec3 tint=mix(uTint*vec3(.78,.7,1.12),uTint,smoothstep(.2,.75,uvField.x));
     vec3 warm=uTint*vec3(1.38,.94,.64);
     tint=mix(tint,warm,ridge*fieldPresence*mix(.3,.5,uLab)*(1.-uShaft*.65));
-    gl_FragColor=vec4(tint,alpha);
+    return vec4(tint,alpha);
+  }
+`;
+const hazeVertex = hazeField + `
+  void main() {
+    vUv = uv;
+    vec3 p = position;
+    p.z += sin(p.y*.35+uTime*.09)*.12;
+    vec4 world=modelMatrix*vec4(p,1.);
+    vWorldZ=world.z;vFieldPosition=world.xyz;
+    #ifdef INTERPOLATE_HAZE
+      vMedium=uLab>.001?vec4(0.):mediumAt(vUv,vFieldPosition);
+    #endif
+    gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.);
+  }
+`;
+const hazeFragment = hazeField + `
+  #include <packing>
+  uniform vec2 uBackgroundClip;
+  uniform float uBackgroundDepthCapture;
+  void main() {
+    if(uBackgroundClip.x>.5&&vWorldZ>uBackgroundClip.y)discard;
+    #ifdef INTERPOLATE_HAZE
+      gl_FragColor=uLab>.001?mediumAt(vUv,vFieldPosition):vMedium;
+    #else
+      gl_FragColor=mediumAt(vUv,vFieldPosition);
+    #endif
+    if(uBackgroundDepthCapture>.5) {
+      if(gl_FragColor.a<.018)discard;
+      gl_FragColor=packDepthToRGBA(gl_FragCoord.z);return;
+    }
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -234,7 +247,7 @@ export class SpatialAtmosphere extends THREE.Group {
     return new THREE.Mesh(new THREE.PlaneGeometry(1,1,1,8),new THREE.ShaderMaterial({
       uniforms:{uTime:this.time,uOpacity:{value:0},uShaft:{value:shaft?1:0},uTint:{value:new THREE.Color(shaft?0x8dc5d3:0x587c90).multiplyScalar(shaft?1.55:1)},uBackgroundClip:this.backgroundClip,uLab:this.lab,uBackgroundDepthCapture:this.backgroundDepthCapture},
       vertexShader:hazeVertex,fragmentShader:hazeFragment,transparent:true,depthWrite:false,depthTest:true,
-      side:THREE.DoubleSide,blending:shaft?THREE.AdditiveBlending:THREE.NormalBlending,
+      side:THREE.FrontSide,blending:shaft?THREE.AdditiveBlending:THREE.NormalBlending,
     }));
   }
 
@@ -243,6 +256,15 @@ export class SpatialAtmosphere extends THREE.Group {
     const quality=SPATIAL_ATMOSPHERE_QUALITY[compact?"mobile":"desktop"];
     this.dust.geometry.setDrawRange(0,reduced?Math.min(quality.particles,compact?160:500):quality.particles);
     this.facets.geometry.instanceCount=reduced?(compact?24:80):(compact?36:360);
+    for(const plane of [this.haze[0],this.shafts[0]]){
+      const segments=compact?16:1;
+      if(plane.geometry.parameters.widthSegments===segments)continue;
+      plane.geometry.dispose();
+      plane.geometry=new THREE.PlaneGeometry(1,1,segments,compact?14:8);
+      if(compact)plane.material.defines.INTERPOLATE_HAZE=1;
+      else delete plane.material.defines.INTERPOLATE_HAZE;
+      plane.material.needsUpdate=true;
+    }
     this.haze.forEach((mesh,i)=>{mesh.visible=i<quality.hazeLayers;});
     this.shafts.forEach((mesh,i)=>{mesh.visible=i<quality.shafts;});
     this.motion.value=reduced?0:1;

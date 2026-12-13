@@ -155,8 +155,10 @@ export function GameDetail({ open, origin, game, canCycle, paused, onTogglePause
     if(image){
       const aspect=image.naturalWidth&&image.naturalHeight?image.naturalWidth/image.naturalHeight:16/9;
       const fitted=detailPosterFrame(box.width*sx,box.height*sy,aspect,arrival,paintedGame.current.id==="ballcrown");
-      image.style.left=fitted.x*100+"%";image.style.top=fitted.y*100+"%";
-      image.style.width=`${fitted.width/sx}px`;image.style.height=`${fitted.height/sy}px`;
+      // Preserve the authored crop on a fixed-size layer. Changing width and
+      // top every frame re-laid out the entire modal on mobile Safari.
+      const dx=(fitted.x-.5)*100,dy=(fitted.y-.5)*100;
+      image.style.transform=`translate(${dx}%,${dy}%) scale(${fitted.width/(box.width*sx)},${fitted.height/(box.height*sy)})`;
     }
     const reveal=detailReveal(arrival);
     dialog.style.setProperty("--detail-reveal",String(reveal.frame));

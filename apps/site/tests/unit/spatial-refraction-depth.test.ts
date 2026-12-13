@@ -85,6 +85,12 @@ describe("Significant atmospheric depth capture",()=>{
         if(outcome==="warm throw")throw new Error("native warm draw failed");
       }else {expect(atmosphere.backgroundDepthCapture.value).toBe(format===HalfFloatType||compact?0:1);expect(cloth.renderSize.value.toArray()).toEqual([1,1]);}
     });
+    if(compact&&outcome==="success"){
+      // First mobile entry compiles the materials but leaves both capture
+      // attachments untouched. Recovery must still run the full warmup below.
+      expect(await runtime.prepareShaders(true)).toBe(true);
+      expect(events).toEqual([]);
+    }
     expect(await runtime.prepareShaders()).toBe(outcome==="success");
     expect(events[0]).toBe("warm clear");expect(events[1]).toBe("canvas");
     const normalExpected=!["lost","disposed","replaced"].includes(outcome);expect(events.includes("normal")).toBe(normalExpected);

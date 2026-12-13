@@ -71,3 +71,20 @@ test("@off closing case holds native chrome and copy through the outgoing ghost"
   await expect(page.locator(".platHeader")).toBeVisible();
   await expect(opener).toBeFocused();
 });
+
+test("@off closing a preview releases its media even if the old node is retained",async({page})=>{
+  await installApiAdapter(page);
+  await page.goto("/");
+  expect(await page.locator("video").count()).toBe(0);
+  await page.getByRole("button",{name:"Об игре Ballcrown",exact:true}).click();
+  const preview=page.locator("#spatial-game-detail video");
+  await expect.poll(()=>preview.evaluate(node=>(node as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
+  const player=await preview.elementHandle();
+  await page.goBack();
+  await expect(preview).toHaveCount(0);
+  await expect.poll(()=>player!.evaluate(node=>{
+    const video=node as HTMLVideoElement;
+    return [video.isConnected,video.paused,video.hasAttribute("src"),video.readyState,video.buffered.length,video.videoWidth];
+  })).toEqual([false,true,false,0,0,0]);
+  await player!.dispose();
+});
