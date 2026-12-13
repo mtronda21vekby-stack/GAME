@@ -481,7 +481,11 @@ export class SpatialSceneRuntime {
     this.rendererHost.resize(this.viewportWidth,this.viewportHeight);
     this.bloom?.resize(this.viewportWidth,this.viewportHeight,this.rendererHost.renderer.getPixelRatio());
     this.camera.aspect=this.viewportWidth/Math.max(1,this.viewportHeight);this.camera.updateProjectionMatrix();
-    this.gallery.layout(this.viewportWidth,this.viewportHeight,this.compact,this.reduced||!this.brandReady);
+    // Attach the hidden placeholder planes before prepareSceneShaders().
+    // Otherwise the first visible work links a new program and forces a
+    // synchronous GPU round trip in the middle of the steel passage.
+    // Uploads and projection still wait for brandReady and proximity.
+    this.gallery.layout(this.viewportWidth,this.viewportHeight,this.compact,this.reduced);
     const box=this.options.stage.getBoundingClientRect();
     this.stageTop=box.top+window.scrollY;
     // Duration of the camera rail is independent of the static links below LAB.
