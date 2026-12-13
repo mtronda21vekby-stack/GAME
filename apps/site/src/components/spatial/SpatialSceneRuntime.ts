@@ -163,7 +163,7 @@ export class SpatialSceneRuntime {
       const gltf=await new GLTFLoader().parseAsync(bytes,url.slice(0,url.lastIndexOf("/")+1));
       if(this.disposed||this.brandAbort!==controller){disposeModel(gltf.scene);return;}
       if(SPATIAL_BRAND_MODEL.finish==="blackcrown-metal")finishMetal(gltf.scene);
-      finishHeroMaterials(gltf.scene);
+      finishHeroMaterials(gltf.scene,url===SPATIAL_BRAND_MODEL.mobileUrl);
       const adapted=adaptSpatialBrand(gltf.scene,SPATIAL_BRAND_MODEL.fitSpan);
       this.shaderAbort?.abort();
       const previous=[...this.brand.children];this.brand.clear();this.brand.add(adapted.group);

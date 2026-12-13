@@ -2,12 +2,25 @@ import {describe,expect,it} from "vitest";
 import {PerspectiveCamera,Vector3} from "three";
 import {CameraRig} from "../../src/experience/camera/CameraRig";
 import {INITIAL_SCROLL_SNAPSHOT} from "../../src/experience/types";
-import {Raycaster} from "three";
+import {DoubleSide,FrontSide,Group,Mesh,MeshStandardMaterial,Raycaster} from "three";
+import {finishHeroMaterials} from "../../src/components/spatial/SpatialHeroMaterial";
 import {spatialAxisJourney} from "../../src/components/spatial/SpatialAxis";
 import {SpatialFlight} from "../../src/components/spatial/SpatialFlight";
 import {gateX,installationFrames,seaY,studioZ,sculptureMount} from "../../src/components/spatial/SpatialPortrait";
 
 describe("BLACKCROWN flight",()=>{
+  it("keeps the open mobile tip and leaves the head and desktop finish alone",()=>{
+    for(const mobile of [false,true]){
+      const parent=new Group();
+      const surfaces=["CROWN","SKULL","SPINE"].map(name=>{
+        const m=new MeshStandardMaterial();
+        m.name="BLACKCROWN_"+name+"_PBR";parent.add(new Mesh(undefined,m));return m;
+      });
+      finishHeroMaterials(parent,mobile);
+      expect(surfaces.map(m=>m.side)).toEqual([FrontSide,FrontSide,mobile?DoubleSide:FrontSide]);
+      expect(surfaces.some(m=>m.transparent)).toBe(false);
+    }
+  });
   it.each([[320,568],[390,844],[440,812],[844,390],[1440,900]])("retraces both physical openings at %i x %i", (width,height)=>{
     for(const projects of [[.2,.344,.488,.632],[.4]]){
       const inspectionEnd=projects[0]*1.44/2.44;
