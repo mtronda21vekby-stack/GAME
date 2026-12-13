@@ -14,7 +14,7 @@ function brandMark(){
 }
 
 const folds=`
-  uniform float uClothTime,uClothMotion,uClothEntrance,uClothProfile,uClothSculpture;
+  uniform float uClothTime,uClothMotion,uClothDescent,uClothEntrance,uClothProfile,uClothSculpture;
   uniform vec4 uClothHits[4];
   uniform vec3 uClothHover;
   uniform vec4 uClothDrag;
@@ -46,6 +46,13 @@ const folds=`
     float labX=x*(.925-.045*cos(q.y*6.))+.022*sin(q.y*5.);
     float labY=y*.90+hem*(.036*sin(q.x*4.+2.*q.y)-.017);
     float labZ=mix(z,-z*.72,uClothProfile)+.029*cos(q.y*9.+q.x*5.5);
+    // The falling front crosses the sheet once. It has no simulation
+    // state and is gone at both endpoints, including at the touch pose.
+    if(uClothDescent>0.&&uClothDescent<1.){
+      float ridge=q.y-.22*q.x+.17*q.x*q.x+1.58*(uClothDescent-.5);
+      float crest=max(0.,1.-ridge*ridge*26.);
+      labZ+=.135*crest*crest*rim*uClothMotion;
+    }
     labZ+=response*(.32+.68*rim)*uClothMotion;
     if(uClothSculpture<1.){
       float free=1.-p.y,loose=pow(free,.7);
@@ -172,6 +179,7 @@ export class SpatialCloth extends THREE.Mesh<THREE.PlaneGeometry,THREE.MeshPhysi
   readonly time={value:0};
   readonly motion={value:1};
   readonly entrance={value:1};
+  readonly descent={value:1};
   readonly hits={value:Array.from({length:4},()=>new THREE.Vector4(.5,.5,-100,0))};
   readonly hover={value:new THREE.Vector3(.5,.5,0)};
   readonly drag={value:new THREE.Vector4(.5,.5,0,0)};
@@ -224,6 +232,7 @@ export class SpatialCloth extends THREE.Mesh<THREE.PlaneGeometry,THREE.MeshPhysi
       // Compact keeps same-frame colour and the measured backing-plane ray.
       // Omit packed-depth code entirely instead of compiling an inactive loop.
       const useDepth=!this.compact;
+      shader.uniforms.uClothDescent=this.descent;
       shader.uniforms.uClothTime=this.time;shader.uniforms.uClothMotion=this.motion;shader.uniforms.uClothEntrance=this.entrance;
       shader.uniforms.uClothHits=this.hits;shader.uniforms.uClothHover=this.hover;
       shader.uniforms.uClothDrag=this.drag;shader.uniforms.uClothMark=this.mark;

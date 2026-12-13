@@ -129,6 +129,17 @@ function coast(){
     panel(r-1.12,-2.64,r-1.21,-2.7,.55,.74);
     if(i%12===0)panel(r-1.15,-2.62,r+.26,.19,.37);
   }
+  // A recessed iris bolted to the bronze ring. All sixteen vanes live
+  // inside the existing coast buffer, behind its two stationary lips.
+  for(let i=0;i<16;i++){
+    const j=i*3;
+    const outer=at(j,6.82,-2.79),next=at(j+3,6.82,-2.79);
+    const tip=at(j+2,5.73,-2.82),edge=at(j+5,5.73,-2.82);
+    const face=.38+.21*Math.sin(i*2.4);
+    basin.quad(outer,next,edge,tip,[face,.0,0,7]);
+    basin.quad(tip,edge,at(j+5,5.61,-2.82),at(j+2,5.61,-2.82),[.16,.75,0,7]);
+    basin.quad(at(j+.06,6.82,-2.76),at(j+.24,6.82,-2.76),at(j+2.24,5.73,-2.8),at(j+2.06,5.73,-2.8),[.18,.49,0,7]);
+  }
   // Flood stairs and a narrow, sunlit spillway below the eye.
   for(const side of [-1,1]){
     pier(x+side*5.1,z+.15,4.85,4,seaY-.1,y-r-.37,.19);
@@ -231,12 +242,24 @@ export class SpatialFlight extends THREE.Group {
   mount(x:number,y:number){
     this.finish.uniforms.uMount.value.set(x,y);
   }
-  update(camera:THREE.PerspectiveCamera,time:number,wave:number,detail:number){
+  update(camera:THREE.PerspectiveCamera,time:number,wave:number,detail:number,progress=0,projects:readonly number[]=[],reduced=false){
     const u=this.finish.uniforms;
     const eye=u.uEye.value as THREE.Vector3;
     eye.copy(camera.position);eye.z-=studioZ;
     u.uSun.value.copy(lamp).sub(eye).normalize();
     u.uMirror.value.copy(mirror).sub(eye).normalize();
+    // The gate follows the physical crossing. One reversible stroke
+    // per measured interval opens the iris and carries a wake to the eye.
+    const cut=reduced?0:THREE.MathUtils.smoothstep(10-eye.z,0,14);
+    const open=reduced?1:THREE.MathUtils.smoothstep(2-eye.z,0,16);
+    let slot=0;
+    if(!reduced)for(let i=1;i<projects.length;i++){
+      slot+=THREE.MathUtils.smoothstep(progress,projects[i-1],projects[i]);
+    }
+    const sweep=slot%1;
+    const angle=(1-open)*1.32-slot*.87;
+    u.uRotor.value.set(Math.cos(angle),Math.sin(angle));
+    u.uTravel.value.set(cut,open,sweep,16*sweep*sweep*(1-sweep)*(1-sweep));
     u.uClock.value=time;u.uWave.value=wave;u.uDetail.value=detail;
     this.split.visible=eye.z>-9;
     this.basin.visible=eye.y>seaY-3.5;

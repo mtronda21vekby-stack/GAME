@@ -59,20 +59,24 @@ describe("Home sculpture camera",()=>{
 });
 
 describe("Interruptible spatial motion", () => {
-  it.each([false,true])("keeps the scroll-owned turn monotone and bounded (compact=%s)",compact=>{
-    let previous=-.12;
+  it.each([.18,.26,.42])("faces both ways before the jaw leaves the frame, tip at %s",end=>{
+    const at=(t:number)=>spatialAxisTurn(t*end,end);
+    expect(at(0)).toBe(-.42);
+    expect(at(.12)).toBeGreaterThan(.12);
+    expect(at(.22)).toBeGreaterThan(.8);
+    expect(at(.8)-at(.28)).toBeGreaterThan(.65);
+    let previous=at(0);
     for(let i=0;i<=1000;i++){
-      const turn=spatialAxisTurn(i/1000,compact);
+      const turn=at(i/1000);
       expect(turn).toBeGreaterThanOrEqual(previous-1e-12);
-      expect(turn).toBeGreaterThanOrEqual(-.12);
-      expect(turn).toBeLessThanOrEqual(compact?.201:.321);
+      expect(turn-previous).toBeLessThan(.009);
       previous=turn;
     }
-    expect(spatialAxisTurn(.18,compact)-spatialAxisTurn(0,compact)).toBeGreaterThan(.25);
-    const positions=[0,.02,.07,.12,.17,.26,.56,.8,1];
-    const forward=positions.map(p=>spatialAxisTurn(p,compact));
-    expect([...positions].reverse().map(p=>spatialAxisTurn(p,compact))).toEqual([...forward].reverse());
-    expect(positions.map(p=>spatialAxisTurn(p,compact,true))).toEqual(positions.map(()=>-.12));
+    expect(at(1)-at(0)).toBeLessThan(Math.PI);
+    expect(at(1.2)).toEqual(at(1));
+    const poses=[0,.07,.21,.67,1,1.5];
+    expect([...poses].reverse().map(at)).toEqual(poses.map(at).reverse());
+    for(const p of poses)expect(spatialAxisTurn(p,end,true)).toBe(at(0));
   });
 
   it("integrates forward/reverse gestures equally at 30, 60 and 120Hz without overshoot",()=>{

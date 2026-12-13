@@ -6,18 +6,29 @@ export const beacon={x:6.42,y:11.4,z:-74,r:7.54,turn:.58};
 // not a scroll section. Visibility, silhouettes and occlusion are geometric.
 const vertex=`
 attribute vec4 finish;
+uniform vec2 uBearing,uRotor;
+uniform vec4 uBeacon,uTravel;
 varying vec4 vFinish;
 varying vec3 vP;
 void main(){
   vFinish=finish;vP=position;
-  gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);
+  if(finish.w>6.5){
+    vec2 axis=vec2(uBearing.y,-uBearing.x);
+    vec2 a=vec2(dot(position.xz-uBeacon.xz,axis),position.y-uBeacon.y);
+    vec2 b=mat2(uRotor.x,uRotor.y,-uRotor.y,uRotor.x)*a;
+    float blade=clamp((6.82-length(a))*.917,0.,1.);
+    b*=1.-blade*(.59*(1.-uTravel.y)+.29*uTravel.w);
+    vP.xz+=axis*(b.x-a.x);
+    vP.y+=b.y-a.y;
+  }
+  gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(vP,1.);
 }`;
 
 const fragment=`
 varying vec4 vFinish;
 varying vec3 vP;
 uniform vec3 uEye,uSun,uMirror;
-uniform vec4 uBeacon;
+uniform vec4 uBeacon,uTravel;
 uniform vec2 uBearing;
 uniform vec2 uMount;
 uniform float uClock,uWave,uDetail;
@@ -46,7 +57,8 @@ vec3 sky(vec3 d){
   return mix(min(c,limit),vec3(1.43,1.048,.764),1.-smoothstep(.031,.0325,r));
 }
 vec3 water(vec3 p,vec3 d){
-  float t=uClock*.42;
+  float t=uClock*.42-2.8*(1.-uTravel.y);
+  float spread=uTravel.y;
   vec2 s=p.xz;
   // Advect the fine ripples by the swell. Retire frequencies as soon as
   // their projected wavelength falls below a pixel near the horizon.
@@ -55,7 +67,14 @@ vec3 water(vec3 p,vec3 d){
   float cap=sin(q*11.8+1.67*sin(.94*s.x+q*1.76-t)+wave*1.1+t);
   float far=1.-smoothstep(.03,.37,abs(d.y));
   float chop=sin(s.y*31.+3.5*cap+1.2*sin(4.*s.x+t)-t);
-  float ripple=wave*.5+cap*.32+chop*.18*(1.-far);
+  // A shallow bow front crosses the rippled plane below each pair
+  // of adjacent works. The wrap is invisible at zero amplitude.
+  float wake=0.;
+  if(uTravel.w>0.){
+    float bow=(uEye.z-p.z)/max(1.1,uEye.y+3.)-.036*sq(p.x-uEye.x);
+    wake=uTravel.w*streak(bow-5.9+4.74*uTravel.z+.095*wave,.23);
+  }
+  float ripple=(wave*.5+cap*.32+chop*.18*(1.-far))*(.63+.37*spread)+wake*.46;
   float facet=sat(.47+.51*ripple);
   float under=smoothstep(-3.64,-3.01,uEye.y);
   // Reflect the ray into the plane of the physical oculus. This is a
@@ -75,12 +94,17 @@ vec3 water(vec3 p,vec3 d){
   vec2 delta=vec2(ray.x-uMirror.x,(ray.y+uMirror.y)*.21);
   float radius2=dot(delta,delta);
   float light=1./(1.+1520.*radius2)+.23/(1.+157.*radius2);
+  if(spread<1.){
+    float reach=.56*smoothstep(-66.,-18.,p.z);
+    light*=.18+.82*smoothstep(reach,reach+.44,spread);
+  }
   float fresnel=sq(sq(1.-sat(ray.y)));
   vec3 c=mix(vec3(.021,.052,.085),vec3(.186,.332,.41),facet*facet+.24*fresnel);
   c+=vec3(.244,.287,.31)*fresnel;
   c*=1.-.76*shadow;
   c+=vec3(1.,.482,.119)*light*(.28+1.43*facet)*(1.-.73*shadow);
   c+=vec3(.62,.645,.62)*smoothstep(.79,.98,facet)*(.32+.55*light);
+  c+=vec3(.315,.44,.53)*wake*(.35+facet);
   c*=1.-.54*smoothstep(6.1,10.7,abs(s.x-6.))*smoothstep(-62.,-51.,s.y);
   // Copper only reaches the water at the lip of the well.
   float lip=length((s-vec2(13.32,-51.87))/vec2(3.68,5.46));
@@ -124,6 +148,14 @@ vec3 foundry(vec3 p,vec3 d,vec3 m){
   float seam=streak(span-1.51,.065);
   iron+=vec3(.139,.29,.366)*(bounce*(.17+f)+.42*m.y)*streak(span-1.55,2.21);
   iron+=vec3(.89,.61,.33)*(seam*.54+.076*bounce+streak(p.z+4.47,.08)*m.y*.23);
+  // Carry the cold glint along the real splayed reveals and into
+  // the copper bevel. No screen plane, timer or bloom pass.
+  if(uTravel.x>0.&&uTravel.x<1.){
+    float line=h-4.4+8.1*uTravel.x+.48*r+.79*(p.z+4.);
+    float pass=4.*uTravel.x*(1.-uTravel.x);
+    vec3 glow=mix(vec3(.37,.79,1.),vec3(1.,.52,.16),smoothstep(.34,.77,uTravel.x));
+    iron+=glow*pass*(1.45*streak(line,.21)+.46*streak(line,1.12))*(m.y+.57*m.z+.26*f+.42*bevel);
+  }
   if(uWave>=0.)iron+=vec3(.5,.79,1.)*streak(length(p.xy-vec2(0.,6.))-uWave*15.,.53);
   return iron;
 }
@@ -189,7 +221,7 @@ void main(){
 
 export function flightFinish(){
   return new THREE.ShaderMaterial({
-    uniforms:{uBearing:{value:new THREE.Vector2(Math.sin(beacon.turn),Math.cos(beacon.turn))},uBeacon:{value:new THREE.Vector4(beacon.x,beacon.y,beacon.z,beacon.r)},uMount:{value:new THREE.Vector2()},uEye:{value:new THREE.Vector3()},uSun:{value:new THREE.Vector3()},uMirror:{value:new THREE.Vector3()},uClock:{value:0},uWave:{value:-1},uDetail:{value:0}},
+    uniforms:{uTravel:{value:new THREE.Vector4(0,1,0,0)},uRotor:{value:new THREE.Vector2(1,0)},uBearing:{value:new THREE.Vector2(Math.sin(beacon.turn),Math.cos(beacon.turn))},uBeacon:{value:new THREE.Vector4(beacon.x,beacon.y,beacon.z,beacon.r)},uMount:{value:new THREE.Vector2()},uEye:{value:new THREE.Vector3()},uSun:{value:new THREE.Vector3()},uMirror:{value:new THREE.Vector3()},uClock:{value:0},uWave:{value:-1},uDetail:{value:0}},
     vertexShader:vertex,fragmentShader:fragment,side:THREE.DoubleSide,toneMapped:false,
   });
 }

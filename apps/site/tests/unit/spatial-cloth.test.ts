@@ -22,11 +22,26 @@ function actualSurface(cloth:SpatialCloth) {
   const math={sin:Math.sin,cos:Math.cos,pow:Math.pow,exp:Math.exp,abs:Math.abs,max:Math.max,min:Math.min,sqrt:Math.sqrt,sign:Math.sign,
     clamp:scalar,mix:(a:number,b:number,t:number)=>a+(b-a)*t,smoothstep:(a:number,b:number,value:number)=>{const t=scalar((value-a)/(b-a),0,1);return t*t*(3-2*t);},
     length:(value:{x:number;y:number})=>Math.hypot(value.x,value.y),dot:(a:{x:number;y:number},b:{x:number;y:number})=>a.x*b.x+a.y*b.y,vector:(...values:number[])=>values};
-  const evaluate=new Function("p","uniforms","math",`const {uClothTime,uClothMotion,uClothEntrance,uClothProfile,uClothSculpture,uClothHits,uClothHover,uClothDrag}=uniforms;const {sin,cos,pow,exp,abs,max,min,sqrt,sign,clamp,mix,smoothstep,length,dot,vector}=math;${body}`);
-  return (x:number,y:number):number[]=>evaluate({x,y},{uClothTime:cloth.time.value,uClothMotion:cloth.motion.value,uClothEntrance:cloth.entrance.value,uClothProfile:cloth.profileMix.value,uClothSculpture:cloth.sculpture.value,uClothHits:cloth.hits.value,uClothHover:cloth.hover.value,uClothDrag:cloth.drag.value},math);
+  const evaluate=new Function("p","uniforms","math",`const {uClothTime,uClothMotion,uClothDescent,uClothEntrance,uClothProfile,uClothSculpture,uClothHits,uClothHover,uClothDrag}=uniforms;const {sin,cos,pow,exp,abs,max,min,sqrt,sign,clamp,mix,smoothstep,length,dot,vector}=math;${body}`);
+  return (x:number,y:number):number[]=>evaluate({x,y},{uClothTime:cloth.time.value,uClothMotion:cloth.motion.value,uClothDescent:cloth.descent.value,uClothEntrance:cloth.entrance.value,uClothProfile:cloth.profileMix.value,uClothSculpture:cloth.sculpture.value,uClothHits:cloth.hits.value,uClothHover:cloth.hover.value,uClothDrag:cloth.drag.value},math);
 }
 
 describe("Spatial cloth interaction clock",()=>{
+  it("passes the descent crest through the real LAB mesh and clears it for touch",()=>{
+    const cloth=new SpatialCloth(true);cloth.setSculpture(1);
+    const surface=actualSurface(cloth),at=(p:number,y:number)=>{
+      cloth.descent.value=p;return surface(.5,y)[2];
+    };
+    const rest=at(1,.5);
+    expect(at(.5,.5)-rest).toBeCloseTo(.135);
+    expect(at(.3,.82)-at(1,.82)).toBeGreaterThan(.12);
+    expect(at(.7,.18)-at(1,.18)).toBeGreaterThan(.12);
+    expect(at(.7,.82)).toEqual(at(1,.82));
+    expect(at(0,.5)).toEqual(rest);
+    cloth.setQuality(true,true);
+    expect(at(.5,.5)).toEqual(at(1,.5));
+    cloth.dispose();
+  });
   it("bounds a grab, holds on pause and returns to rest without replacing vertices",()=>{
     const cloth=new SpatialCloth(true),positions=cloth.geometry.attributes.position.array;
     cloth.grab(.5,.4,5,-4);for(let i=1;i<=30;i++)cloth.update(i/60);

@@ -104,6 +104,12 @@ html[data-reduced-motion="1"] #spatial-cloth-help span:not(.labStatic) { display
 }
 .spatialAbout .spatialReturnLink { min-width:226px; color:#0a141a; background:#e2e9e9; border:0; font-size:16px; }
 .spatialAbout .spatialReturnLink>span { background:#17232b; color:#f1f5f4; }
+.spatialAbout::before {
+  content:""; position:absolute; inset:-1px 0 auto; height:2px; pointer-events:none;
+  background:linear-gradient(90deg,#d89966,#dae9ef 50%,#d89966);
+  transform:scaleX(var(--settle,0)); opacity:calc(.95 - var(--settle,1) * .64);
+}
+.spatialAbout .spatialReturnLink>span { transform:rotate(calc((var(--settle,1) - 1) * 70deg)); }
 .spatialAbout .spatialReturnLink:hover { background:#fff; }
 .spatialAbout .spatialActions { display:flex; flex-wrap:wrap; gap:0 clamp(16px,3vw,46px); }
 .spatialAbout .platTextLink { gap:5px; font-size:14px; }

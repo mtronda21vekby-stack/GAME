@@ -93,12 +93,13 @@ export function applySculptureParallax(camera:PerspectiveCamera,pointer:{x:numbe
   camera.lookAt(x+along*ray.x,y+along*ray.y,0);
 }
 
-/** One restrained turn around Y. Reverse scroll retraces it; pointer/time cannot add spin. */
-export function spatialAxisTurn(progress:number,compact:boolean,reduced=false) {
-  if(reduced)return -.12;
-  const t=Math.max(0,Math.min(1,progress/.26));
-  const blend=t*t*t*(t*(t*6-15)+10);
-  return -.12+(compact?.32:.44)*blend;
+/** Local Y of the entire assembly. The face crosses the lens while it
+ * still fits the portrait, then the oblique view travels down the spine.
+ * Both terms stop at the measured tip, independent of project count. */
+export function spatialAxisTurn(progress:number,inspectionEnd:number,reduced=false) {
+  if(reduced||inspectionEnd<=0)return -.42;
+  const t=progress/inspectionEnd;
+  return -.42+1.32*MathUtils.smoothstep(t,0,.262)+1.21*MathUtils.smoothstep(t,0,1);
 }
 
 /** Crossing the same scroll boundary in reverse reveals the previous real game. */

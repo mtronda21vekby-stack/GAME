@@ -11,6 +11,24 @@ import {SpatialFlight} from "../../src/components/spatial/SpatialFlight";
 import {gateX,installationFrames,seaY,studioZ,sculptureMount} from "../../src/components/spatial/SpatialPortrait";
 
 describe("BLACKCROWN flight",()=>{
+  it("drives the bronze iris from the crossing and the measured slots, independent of time",()=>{
+    const flight=new SpatialFlight(),camera=new PerspectiveCamera(),u=flight.basin.material.uniforms;
+    const sample=(z:number,p:number,time:number,reduced=false,stops=[.3,.5,.62,.9])=>{
+      camera.position.set(6.1,3,studioZ+z);
+      flight.update(camera,time,-1,0,p,stops,reduced);
+      return [...u.uTravel.value.toArray(),...u.uRotor.value.toArray()];
+    };
+    expect(sample(3,.2,1)[0]).toBeCloseTo(.5);
+    expect(sample(-6,.25,0)[1]).toBeCloseTo(.5);
+    const first=sample(-22,.3,0),strike=sample(-26,.4,2);
+    expect(first.slice(0,4)).toEqual([1,1,0,0]);
+    expect(strike[3]).toBeCloseTo(1);
+    expect(sample(-40,.9,11)[3]).toBe(0);
+    expect(sample(-26,.4,8)).toEqual(strike);
+    expect(sample(-22,.3,13)).toEqual(first);
+    expect(sample(-22,.9,2,false,[.3])).toEqual(first);
+    expect(sample(-26,.4,2,true)).toEqual(sample(3,0,0,true));
+  });
   it("reflects the lamp across the actual sea level for each eye position",()=>{
     const camera=new PerspectiveCamera(),flight=new SpatialFlight();
     const u=flight.shore.material.uniforms;

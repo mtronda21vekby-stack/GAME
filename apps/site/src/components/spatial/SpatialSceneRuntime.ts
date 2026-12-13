@@ -446,7 +446,7 @@ export class SpatialSceneRuntime {
     this.paused=paused;
     this.updateMotionHold();this.budget.suspend(this.budgetInactive(),frameLoop.now());
     this.gallery.invalidate();
-    if(paused)this.cloth.resetInteraction();
+    if(paused)this.cloth.resetInteraction();else this.onScroll();
     this.stop();this.requestFrame();
   }
 
@@ -490,6 +490,8 @@ export class SpatialSceneRuntime {
     this.stageTop=box.top+window.scrollY;
     // Duration of the camera rail is independent of the static links below LAB.
     this.stageHeight=box.height+this.viewportHeight;
+    this.outro=this.options.stage.parentElement?.querySelector<HTMLElement>("#spatial-outro")??undefined;
+    this.finishHeight=Math.max(1,this.outro?.offsetHeight??1);
     const slot=this.options.stage.querySelector(".spatialBrandSlot")?.getBoundingClientRect();
     if(slot)this.brandSlot={x:slot.left+slot.width/2,pageY:slot.top+window.scrollY+slot.height/2,width:slot.width,height:slot.height};
     this.clothSlot=this.options.stage.querySelector<HTMLElement>(".spatialClothControl")??undefined;
@@ -533,6 +535,9 @@ export class SpatialSceneRuntime {
     this.anatomyLight.target.position.set(-.1,this.axisHeight*.275,.5);
     this.atmosphere.setAxisHeight(journey.axisHeight);
   }
+  private outro?:HTMLElement;
+  private finishHeight=1;
+  private finishProgress=-1;
   private onScroll=()=>{
     // Native dialog scroll locking must never rewind the sculpture timeline.
     if(this.detailOpen)return;
@@ -542,6 +547,13 @@ export class SpatialSceneRuntime {
       this.heroAlpha=heroOpacity;
       this.options.stage.style.setProperty("--spatial-hero-ui-opacity",String(heroOpacity));
       this.options.stage.dataset.heroUiHidden=heroOpacity===0?"1":"0";
+    }
+    // The footer follows native document travel, outside the camera rail.
+    const visible=heroTravel+2*this.viewportHeight-this.stageHeight;
+    const finish=this.reduced?1:THREE.MathUtils.smoothstep(visible,0,this.finishHeight);
+    if(!this.paused&&finish!==this.finishProgress){
+      this.finishProgress=finish;
+      this.outro?.style.setProperty("--settle",String(finish));
     }
     this.desiredProgress=spatialProgress(window.scrollY,this.stageTop,this.stageHeight,this.viewportHeight);
     this.requestFrame();
@@ -782,14 +794,20 @@ export class SpatialSceneRuntime {
     const passage=p/Math.max(.001,this.journeyStops?.projects[0]??.2);
     const turn=this.reduced?0:THREE.MathUtils.smoothstep(passage,0,.78);
     const tilt=.075*(1-turn);
-    this.brand.rotation.set(0,THREE.MathUtils.lerp(-.42,spatialAxisTurn(p,this.compact,this.reduced),turn),tilt,"ZYX");
+    const inspection=this.journeyStops?.inspectionEnd??.12;
+    const yaw=spatialAxisTurn(p,inspection,this.reduced);
+    this.brand.rotation.set(0,yaw,tilt,"ZYX");
     // Rotate about the head, not the centre of the long spine.
     const mount=this.atmosphereOrigin;
-    this.brand.position.x=mount.x+this.axisHeight*.34*Math.sin(tilt);
+    // Centre the projecting thoracic curve when it turns broadside.
+    // Both ends stay on the existing head and terminal-vertebra marks.
+    const down=p/Math.max(.001,inspection);
+    const curve=this.reduced?0:THREE.MathUtils.smoothstep(down,.23,.47)*(1-THREE.MathUtils.smoothstep(down,.58,.92));
+    this.brand.position.x=mount.x+this.axisHeight*(.34*Math.sin(tilt)-.027*curve*Math.sin(yaw));
     const age=t-this.struckAt;
     const wave=!this.reduced&&age<1.1&&passage<.68?age/1.1:-1;
     const pulse=wave<0?0:Math.sin(Math.PI*Math.pow(wave,.66))**2;
-    this.flight.update(this.camera,this.reduced?0:t,wave,this.detail);
+    this.flight.update(this.camera,this.reduced?0:t,wave,this.detail,p,this.journeyStops?.projects,this.reduced);
     this.bloom?.setLabPresence(lab);
     const opening=this.compact?1-THREE.MathUtils.smoothstep(p,0,spatialArrivalEnd(this.journeyStops)):0;
     const portrait=1-choreography.arrival;
@@ -867,6 +885,7 @@ export class SpatialSceneRuntime {
     // Unroll the actual LAB sheet only as its leading edge enters the window.
     const unroll=this.reduced?1:THREE.MathUtils.smoothstep(advance,0,Math.min(sheet.height*.64,this.viewportHeight*.26));
     this.cloth.setEntrance(.18+.82*unroll);
+    if(!this.paused)this.cloth.descent.value=this.reduced?1:THREE.MathUtils.smoothstep(advance/sheet.height,.26,1.19);
     this.cloth.rotation.set(0,(1-unroll)*.56,(1-unroll)*-.17);
     this.cloth.quaternion.premultiply(this.camera.quaternion);
     this.cloth.update(this.reduced?0:t);
@@ -890,6 +909,7 @@ export class SpatialSceneRuntime {
     delete this.options.stage.dataset.brandReady;delete this.options.stage.dataset.shaderWarmup;delete this.options.stage.dataset.heroUiHidden;
     delete this.options.stage.dataset.runtimeQuality;delete this.options.stage.dataset.contextState;
     this.cloth.setOptics(null,1,1,0);this.cloth.setDepthOptics(null,this.camera.near,this.camera.far);this.refraction?.dispose();
+    this.outro?.style.removeProperty("--settle");
     this.options.stage.style.removeProperty("--spatial-hero-ui-opacity");this.gallery.dispose();this.atmosphere.dispose();this.cloth.dispose();this.bloom?.dispose();
 
     disposeModel(this.scene);this.scene.clear();this.scene.environment=null;this.environment?.dispose();this.rendererHost?.dispose();
