@@ -10,6 +10,7 @@ const gameLinks = [
 
 const platformLinks = [
   { href: "/games/", label: "Все игры" },
+  { href: "/sites/", label: "Сайты и шаблоны" },
   { href: "/store", label: "Магазин" },
   { href: "/about", label: "О проекте" },
   { href: "/account", label: "Профиль" },
@@ -40,7 +41,7 @@ export function SiteFooter() {
               <img src={Icons.crown} width="28" height="28" alt="" />
               <span>BLACKCROWN</span>
             </a>
-            <p>Несколько игр.<br />Свой мир для каждого.</p>
+            <p>Игры, сайты и<br />интерактивные работы.</p>
           </div>
           <FooterLinks title="Игры" links={gameLinks} />
           <FooterLinks title="Платформа" links={platformLinks} />

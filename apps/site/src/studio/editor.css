@@ -1,0 +1,218 @@
+.bcOwnerMain {
+  width: min(92%, 1100px);
+  margin: auto;
+  padding: 32px 0 10vh;
+  --line: 1px solid var(--rule);
+}
+.bcOwnerMain :is(a, button):not(.bcSolid) {
+  display: inline-flex;
+  color: var(--ice);
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+.bcOwnerMain :is(a, button):hover:not(.bcSolid) {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.bcOwnerMain button:disabled {
+  cursor: wait;
+  opacity: 0.63;
+}
+.bcOwnerMain h1 {
+  font-size: clamp(40px, 5.5vw, 86px);
+  margin: 0.44em 0 0.36em;
+  font-weight: 480;
+  letter-spacing: -0.04em;
+  word-spacing: 0.05em;
+  line-height: 1.05;
+  outline: none;
+}
+.bcOwnerMain p {
+  font-size: 17px;
+  color: var(--dim);
+  line-height: 1.46;
+}
+.bcOwnerMain [role="status"] {
+  color: #b9f4e4;
+  min-height: 1.25em;
+}
+.bcOwnerMain .bcOwnerError,
+.bcOwnerMain .bcOwnerRemove {
+  color: #ffbeb6;
+}
+.bcOwnerTop,
+.bcOwnerList li,
+.bcOwnerList li > div:last-child,
+.bcOwnerFormFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.bcOwnerLogin {
+  max-width: 450px;
+}
+.bcOwnerLogin button {
+  margin-top: 24px;
+  min-width: 180px;
+}
+.bcOwnerMain label {
+  display: grid;
+  gap: 10px;
+  font-size: 15px;
+  color: var(--dim);
+  min-width: 0;
+}
+.bcOwnerMain :is(input, select, textarea) {
+  background: #100f1b;
+  border: var(--line);
+  border-radius: 0;
+  padding: 13px;
+  color: var(--white);
+  color-scheme: dark;
+  min-width: 0;
+  width: 100%;
+  line-height: 1.36;
+  font: 400 17px/1.36 var(--bc-type, sans-serif);
+}
+.bcOwnerMain textarea {
+  resize: vertical;
+}
+.bcOwnerMain input[type="file"] {
+  font-size: 14px;
+  cursor: pointer;
+}
+.bcOwnerMain input::file-selector-button {
+  background: var(--ice);
+  border: none;
+  padding: 8px 12px;
+  margin-right: 15px;
+  cursor: pointer;
+  color: #0e0c17;
+}
+.bcOwnerList {
+  list-style: none;
+  padding: 8px 0;
+}
+.bcOwnerList li {
+  padding: 20px 0;
+  border-bottom: var(--line);
+}
+.bcOwnerList li > div:first-child {
+  width: 144px;
+  flex: none;
+  aspect-ratio: 1.6;
+}
+.bcOwnerList li > span {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+.bcOwnerList li :is(small, strong) {
+  overflow-wrap: anywhere;
+}
+.bcOwnerList li small {
+  font-size: 14px;
+  color: var(--dim);
+}
+.bcOwnerList li strong,
+.bcOwnerForm aside strong {
+  font-size: clamp(20px, 2vw, 32px);
+  font-weight: 480;
+  letter-spacing: -0.035em;
+}
+.bcOwnerForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 44px 6%;
+}
+.bcOwnerForm fieldset {
+  display: grid;
+  gap: 20px;
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.bcOwnerPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.bcOwnerForm aside {
+  align-self: start;
+  position: sticky;
+  top: 24px;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.bcOwnerPreview {
+  position: relative;
+  aspect-ratio: 1.6;
+  background: #161222;
+  display: grid;
+  place-items: center;
+  margin: 14px 0 32px;
+}
+.bcOwnerPreview > div {
+  position: absolute;
+  bottom: -4%;
+  right: 3%;
+  height: 92%;
+  aspect-ratio: 390/844;
+  box-shadow:
+    0 0 0 2px #c8c3d7,
+    0 6px 24px #06040b85;
+}
+.bcOwnerForm aside strong {
+  color: var(--white);
+}
+.bcOwnerFormFoot,
+.bcOwnerDanger {
+  grid-column: 1/-1;
+  padding-top: 20px;
+  border-top: var(--line);
+  flex-wrap: wrap;
+  justify-content: start;
+}
+.bcOwnerFormFoot .bcOwnerRemove {
+  margin-left: auto;
+}
+@media (max-width: 800px) {
+  .bcOwnerMain {
+    padding: 12px 0 10vh;
+    width: 90%;
+  }
+  .bcOwnerList li {
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  .bcOwnerList li > div:first-child {
+    width: 92px;
+  }
+  .bcOwnerList li > div:last-child {
+    width: 100%;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 15px;
+  }
+  .bcOwnerForm {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .bcOwnerForm aside {
+    position: static;
+  }
+  .bcOwnerFormFoot {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .bcOwnerFormFoot .bcOwnerRemove {
+    margin: 0;
+  }
+  .bcOwnerFormFoot button {
+    width: 100%;
+  }
+}

@@ -62,6 +62,7 @@ export function Button(props: {
     <button
       type={props.type ?? "button"}
       className={`bc-focus bc-motion ${props.className ?? ""}`}
+      data-bc-variant={v}
       aria-label={props.ariaLabel}
       disabled={props.disabled}
       onClick={props.disabled ? undefined : props.onClick}

@@ -18,9 +18,9 @@ export function createHeroStudio(renderer:WebGLRenderer,compact:boolean) {
     const ceiling=glow(u,v,.76,.86,.22,.09)*.8;
     const bounce=glow(u,v,.73,.55,.18,.26)*(compact?.62:.52);
     const counter=glow(u,v,.18,.51,.047,.22)*1.7;
-    pixels[i]=.018+key*.94+cyan*.34+violet*.73+ceiling*.82+bounce*.72+counter;
-    pixels[i+1]=.024+key*.97+cyan*.76+violet*.57+ceiling*.91+bounce*.86+counter*.72;
-    pixels[i+2]=.033+key+cyan+violet+ceiling+bounce+counter*.48;
+    pixels[i]=.018+key*.94+cyan*.57+violet*.88+ceiling*.82+bounce*.72+counter;
+    pixels[i+1]=.024+key*.97+cyan*.59+violet*.53+ceiling*.91+bounce*.78+counter*.58;
+    pixels[i+2]=.033+key+cyan+violet+ceiling+bounce+counter*.82;
     pixels[i+3]=1;
   }
   const texture=new DataTexture(pixels,width,height,RGBAFormat,FloatType);

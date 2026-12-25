@@ -14,6 +14,7 @@ function brandMark(){
 }
 
 const folds=`
+  uniform float uClothTransfer;
   uniform float uClothTime,uClothMotion,uClothDescent,uClothEntrance,uClothProfile,uClothSculpture;
   uniform vec4 uClothHits[4];
   uniform vec3 uClothHover;
@@ -83,6 +84,17 @@ const folds=`
     z+=length(uClothDrag.zw)*.55*grab;
     // A conservative capture cutoff can now enclose every profile and gesture.
     x=clamp(x,-.86,.86);y=clamp(y,-.86,.86);z=clamp(z,-1.15,1.15);
+    // A diagonal crease irons the live LAB mesh onto the selected screen.
+    // The boundary is flat in screen space before the HTML artwork takes over.
+    if(uClothTransfer>0.){
+      float edge=p.x*.83+(1.-p.y)*.17;
+      float lane=1.55*uClothTransfer-.25-edge;
+      float press=smoothstep(-.18,.18,lane);
+      float ridge=exp(-lane*lane*109.)*sin(3.14159*uClothTransfer);
+      x=mix(x,q.x,press)-.012*ridge;
+      y=mix(y,q.y,press);
+      z=mix(z,0.,press)+.098*ridge;
+    }
     return vec3(x,y,z);
   }
 `;
@@ -90,6 +102,8 @@ const folds=`
 const weave=`
   varying vec2 vClothUv;
   uniform sampler2D uClothMark;
+  uniform sampler2D uStudioImage;
+  uniform float uClothTransfer,uStudioReady;
   uniform sampler2D uClothBackground;
   uniform vec2 uClothRenderSize,uClothBackgroundSize,uClothCssSize;
   uniform mat4 uClothProjection;
@@ -176,6 +190,18 @@ export type SpatialClothProfile="molten"|"membrane";
 /** One draped metallic weave. Its authored folds stay visible in reduced motion;
  * hover indentation and tap ripples are bounded analytic fields, not a cloth solver. */
 export class SpatialCloth extends THREE.Mesh<THREE.PlaneGeometry,THREE.MeshPhysicalMaterial> {
+  readonly transfer={value:0};
+  private readonly studioImage={value:null as THREE.Texture|null};
+  private readonly studioReady={value:0};
+  setPrint(image?:HTMLImageElement) {
+    if(!image?.complete || !image.naturalWidth || image===this.studioImage.value?.image)return;
+    this.studioImage.value?.dispose();
+    const texture=new THREE.Texture(image);
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.needsUpdate=true;
+    this.studioImage.value=texture;
+    this.studioReady.value=1;
+  }
   readonly time={value:0};
   readonly motion={value:1};
   readonly entrance={value:1};
@@ -232,6 +258,9 @@ export class SpatialCloth extends THREE.Mesh<THREE.PlaneGeometry,THREE.MeshPhysi
       // Compact keeps same-frame colour and the measured backing-plane ray.
       // Omit packed-depth code entirely instead of compiling an inactive loop.
       const useDepth=!this.compact;
+      shader.uniforms.uClothTransfer=this.transfer;
+      shader.uniforms.uStudioReady=this.studioReady;
+      shader.uniforms.uStudioImage=this.studioImage;
       shader.uniforms.uClothDescent=this.descent;
       shader.uniforms.uClothTime=this.time;shader.uniforms.uClothMotion=this.motion;shader.uniforms.uClothEntrance=this.entrance;
       shader.uniforms.uClothHits=this.hits;shader.uniforms.uClothHover=this.hover;
@@ -263,6 +292,7 @@ export class SpatialCloth extends THREE.Mesh<THREE.PlaneGeometry,THREE.MeshPhysi
           // Printed metal paint bridges the weave: crown strokes never vanish
           // into apertures or become a transparent optical mask.
           cloth.x=max(cloth.x,mark);
+          cloth.x=max(cloth.x,smoothstep(0.,.48,uClothTransfer));
           if(cloth.x<.26)discard;
           diffuseColor.a*=smoothstep(.26,.62,cloth.x);
           float satin=.5+.5*sin(vClothUv.y*19.+sin(vClothUv.x*11.)*1.8);
@@ -362,6 +392,16 @@ export class SpatialCloth extends THREE.Mesh<THREE.PlaneGeometry,THREE.MeshPhysi
             outgoingLight*=1.-.64*exp(-dot(seal,seal));
             outgoingLight=mix(outgoingLight,vec3(2.25,2.34,2.42),smoothstep(.12,.86,mark));
           }
+          if(uClothTransfer>0.){
+            float edge=vClothUv.x*.83+(1.-vClothUv.y)*.17;
+            float lane=1.55*uClothTransfer-.25-edge;
+            float crease=exp(-lane*lane*104.);
+            vec3 printColor=texture2D(uStudioImage,vClothUv).rgb;
+            vec3 violet=vec3(.34,.18,.84);
+            outgoingLight=mix(outgoingLight*(vec3(1.)+violet*crease*1.6),printColor*1.12,
+              smoothstep(-.034,.18,lane)*uStudioReady);
+            outgoingLight+=vec3(.58,.41,.94)*crease*.67*sin(3.14159*uClothTransfer);
+          }
           #include <opaque_fragment>`);
     };
     this.material.customProgramCacheKey=()=>`blackcrown-brushed-wave-surface-v9-${this.compact?"plane":"depth"}`;
@@ -450,5 +490,5 @@ export class SpatialCloth extends THREE.Mesh<THREE.PlaneGeometry,THREE.MeshPhysi
     this.drag.value.z=this.dragX.update(this.dragTarget.x,delta*1000);this.drag.value.w=this.dragY.update(this.dragTarget.y,delta*1000);
     if(this.motion.value)this.hover.value.lerp(this.hoverTarget,-Math.expm1(-Math.min(delta,.1)/.048));
   }
-  dispose(){this.background.value=null;this.depthBackground.value=null;this.depthReady.value=0;this.refraction.value=0;this.mark.value.dispose();this.geometry.dispose();this.material.dispose();this.removeFromParent();}
+  dispose(){this.studioImage.value?.dispose();this.studioImage.value=null;this.background.value=null;this.depthBackground.value=null;this.depthReady.value=0;this.refraction.value=0;this.mark.value.dispose();this.geometry.dispose();this.material.dispose();this.removeFromParent();}
 }

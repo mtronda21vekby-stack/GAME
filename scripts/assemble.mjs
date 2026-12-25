@@ -88,6 +88,9 @@ if (fs.existsSync(sitePwa)) copyDir(sitePwa, path.join(OUT, "pwa"));
 // Redirects for SPA routing (site + nested apps + standalone games).
 // Exact slash and no-slash entries keep mobile Safari/Cloudflare directory handling deterministic.
 const redirects = [
+  "/studio/forma /studio/forma/ 301",
+  "/studio/phase /studio/phase/ 301",
+  "/studio/* /studio/:splat 200",
   "/games/ballcrown /games/ballcrown/ 301",
   "/games/ballcrown/play /games/ballcrown/play/ 301",
   "/games/ballcrown/* /games/ballcrown/:splat 200",

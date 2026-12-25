@@ -21,13 +21,16 @@ export class RendererHost {
     this.container = container;
     this.onContextState = onContextState;
     this.dprCap = preset.dprCap;
-    this.renderer = new THREE.WebGLRenderer({
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("webgl2", {
       alpha: false,
       antialias: preset.antialias,
       powerPreference,
       stencil: false,
       depth: true,
     });
+    if (!context) throw new Error("WebGL2 unavailable");
+    this.renderer = new THREE.WebGLRenderer({ canvas, context, alpha:false, antialias:preset.antialias, powerPreference });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.86;

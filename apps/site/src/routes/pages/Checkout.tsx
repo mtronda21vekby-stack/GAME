@@ -79,13 +79,13 @@ export function Checkout() {
 
       <div className="bcCommerceMain">
         <section className="bcCommerceHero">
-          <span className="bcCommerceEyebrow">BLACKCROWN COMMERCE / CHECKOUT</span>
+          <span className="bcCommerceEyebrow">BLACKCROWN / МАГАЗИН</span>
           <h1>Оформление</h1>
-          <p>Сервер формирует авторитетную котировку и создаёт заказ. На этом этапе используется прозрачный тестовый платёжный шлюз.</p>
+          <p>Сейчас оплата работает в тестовом режиме. Перед оформлением проверь состав и итоговую стоимость заказа.</p>
           <div className="bcCommercePills">
-            <span className="bcCommercePill bcCommercePill--accent">SERVER QUOTE</span>
-            <span className="bcCommercePill">MOCK PAYMENT</span>
-            <span className="bcCommercePill">FULFILLMENT</span>
+            <span className="bcCommercePill bcCommercePill--accent">Проверка цены</span>
+            <span className="bcCommercePill">Тестовая оплата</span>
+            <span className="bcCommercePill">Выдача предметов</span>
           </div>
         </section>
 
@@ -93,7 +93,7 @@ export function Checkout() {
           <section className="bcCommerceEmpty">
             <h2>Нечего оформлять</h2>
             <p>Корзина пуста или уже была очищена после успешного заказа.</p>
-            <Button variant="primary" onClick={() => nav("/store")}>Открыть Store</Button>
+            <Button variant="primary" onClick={() => nav("/store")}>Открыть магазин</Button>
           </section>
         ) : (
           <div className="bcCommerceSplit">

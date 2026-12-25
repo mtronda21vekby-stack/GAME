@@ -1,6 +1,6 @@
 import React from "react";
 import { Button } from "@blackcrown/ui";
-import { Icons, HeroArt } from "@blackcrown/assets";
+import { SiteHeader } from "../../components/SiteHeader";
 import { nav, navExternal } from "../../lib/nav";
 import { openTelegramBot } from "../../lib/telegram";
 import "../../styles/content-pages.css";
@@ -136,42 +136,7 @@ export function Support() {
   return (
     <main className="bcSiteRoot">
       <section className="bcHero" style={{ minHeight: "auto" }}>
-        <div className="bcHeroBg" aria-hidden="true">
-          <img className="bcHeroAurora" alt="" src={HeroArt.aurora} />
-          <div className="bcHeroVignette" />
-          <div className="bcHeroNoise" style={{ backgroundImage: `url(${HeroArt.noise})` }} />
-        </div>
-
-        <header className="bcTop">
-          <button type="button" className="bcBrand" onClick={() => nav("/")} aria-label="BlackCrown Home">
-            <img alt="" src={Icons.crown} width="20" height="20" />
-            <div style={{ fontWeight: 950 }}>BlackCrown</div>
-          </button>
-
-          <nav className="bcNav" aria-label="Навигация">
-            <a className="bcLink" href="/about">
-              О проекте
-            </a>
-            <a className="bcLink" href="/support">
-              Поддержка
-            </a>
-            <a className="bcLink" href="/privacy">
-              Privacy
-            </a>
-            <a className="bcLink" href="/terms">
-              Terms
-            </a>
-          </nav>
-
-          <div className="bcRight">
-            <Button variant="secondary" onClick={() => nav("/account")}>
-              Аккаунт
-            </Button>
-            <Button variant="primary" leftIconSrc={Icons.play} onClick={() => navExternal("/game/")}>
-              Играть
-            </Button>
-          </div>
-        </header>
+        <SiteHeader />
 
         <div style={{ maxWidth: 980, margin: "0 auto", padding: "18px 14px 14px" }}>
           <div className="glassStrong" style={{ borderRadius: 22, padding: 18 }}>
@@ -183,12 +148,10 @@ export function Support() {
 
             <h1 className="bcH1" style={{ marginTop: 12 }}>
               Поддержка
-              <br />
-              BlackCrown
             </h1>
 
             <p className="bcLead" style={{ marginTop: 10 }}>
-              Быстрее всего — через Telegram: вопросы по аккаунту, игре, лобби и покупкам.
+              Напиши в Telegram, если нужна помощь с аккаунтом, игрой, лобби или покупкой.
             </p>
 
             <div style={{ marginTop: 14, display: "flex", gap: 10, flexWrap: "wrap" }}>

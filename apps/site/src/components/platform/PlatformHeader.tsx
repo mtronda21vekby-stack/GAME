@@ -1,12 +1,13 @@
 import React from "react";
 
 export type PlatformHeaderProps = {
-  active?: "games" | "store" | "about" | "account";
+  active?: "games" | "sites" | "store" | "about" | "account";
   children?: React.ReactNode;
 };
 
 const links = [
   { key: "games", href: "/games/", label: "Игры" },
+  { key: "sites", href: "/sites/", label: "Сайты" },
   { key: "store", href: "/store", label: "Магазин" },
   { key: "about", href: "/about", label: "О проекте" },
   { key: "account", href: "/account", label: "Профиль" },
@@ -14,7 +15,7 @@ const links = [
 
 export function PlatformHeader({ active, children }: PlatformHeaderProps) {
   const path = window.location.pathname;
-  const selected = active ?? (path.startsWith("/account") ? "account" : path === "/store" || path === "/cart" || path.startsWith("/checkout") ? "store" : path === "/about" ? "about" : path === "/games" || path === "/games/" ? "games" : undefined);
+  const selected = active ?? (path.startsWith("/sites") ? "sites" : path.startsWith("/account") ? "account" : path === "/store" || path === "/cart" || path.startsWith("/checkout") ? "store" : path === "/about" ? "about" : path === "/games" || path === "/games/" ? "games" : undefined);
   return (
     <header className="platHeader">
       <a className="platBrand" href="/" aria-label="BLACKCROWN — главная">
@@ -22,7 +23,7 @@ export function PlatformHeader({ active, children }: PlatformHeaderProps) {
         <span>BLACKCROWN<small>INDEPENDENT WORLDS</small></span>
       </a>
       <nav className="platNav" aria-label="Основная навигация">
-        {links.map(link => <a key={link.key} href={link.href} aria-current={selected === link.key ? "page" : undefined}>{link.label}{link.key === "account" ? <span aria-hidden="true"> ↗</span> : null}</a>)}
+        {links.map(link => <a key={link.key} data-nav={link.key} href={link.href} aria-current={selected === link.key ? "page" : undefined}>{link.label}{link.key === "account" ? <span aria-hidden="true"> ↗</span> : null}</a>)}
       </nav>
       {children ? <div className="platHeaderActions">{children}</div> : null}
     </header>

@@ -15,6 +15,14 @@ const siteBuild = (() => {
 
 export default defineConfig({
   plugins: [react(), {
+    name: "blackcrown-studio-static-entries",
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        req.url = req.url?.replace(/^(\/studio\/(?:forma|phase)\/)(?=\?|$)/, "$1index.html");
+        next();
+      });
+    },
+  }, {
     name: "blackcrown-build-identity",
     transformIndexHtml: () => [{ tag: "meta", attrs: { name: "bc-site-build", content: siteBuild }, injectTo: "head" }],
   }],

@@ -22,11 +22,31 @@ function actualSurface(cloth:SpatialCloth) {
   const math={sin:Math.sin,cos:Math.cos,pow:Math.pow,exp:Math.exp,abs:Math.abs,max:Math.max,min:Math.min,sqrt:Math.sqrt,sign:Math.sign,
     clamp:scalar,mix:(a:number,b:number,t:number)=>a+(b-a)*t,smoothstep:(a:number,b:number,value:number)=>{const t=scalar((value-a)/(b-a),0,1);return t*t*(3-2*t);},
     length:(value:{x:number;y:number})=>Math.hypot(value.x,value.y),dot:(a:{x:number;y:number},b:{x:number;y:number})=>a.x*b.x+a.y*b.y,vector:(...values:number[])=>values};
-  const evaluate=new Function("p","uniforms","math",`const {uClothTime,uClothMotion,uClothDescent,uClothEntrance,uClothProfile,uClothSculpture,uClothHits,uClothHover,uClothDrag}=uniforms;const {sin,cos,pow,exp,abs,max,min,sqrt,sign,clamp,mix,smoothstep,length,dot,vector}=math;${body}`);
-  return (x:number,y:number):number[]=>evaluate({x,y},{uClothTime:cloth.time.value,uClothMotion:cloth.motion.value,uClothDescent:cloth.descent.value,uClothEntrance:cloth.entrance.value,uClothProfile:cloth.profileMix.value,uClothSculpture:cloth.sculpture.value,uClothHits:cloth.hits.value,uClothHover:cloth.hover.value,uClothDrag:cloth.drag.value},math);
+  const evaluate=new Function("p","uniforms","math",`const {uClothTransfer,uClothTime,uClothMotion,uClothDescent,uClothEntrance,uClothProfile,uClothSculpture,uClothHits,uClothHover,uClothDrag}=uniforms;const {sin,cos,pow,exp,abs,max,min,sqrt,sign,clamp,mix,smoothstep,length,dot,vector}=math;${body}`);
+  return (x:number,y:number):number[]=>evaluate({x,y},{uClothTransfer:cloth.transfer.value,uClothTime:cloth.time.value,uClothMotion:cloth.motion.value,uClothDescent:cloth.descent.value,uClothEntrance:cloth.entrance.value,uClothProfile:cloth.profileMix.value,uClothSculpture:cloth.sculpture.value,uClothHits:cloth.hits.value,uClothHover:cloth.hover.value,uClothDrag:cloth.drag.value},math);
 }
 
 describe("Spatial cloth interaction clock",()=>{
+  it.each([true,false])("prints on the same cloth, aligns to HTML and reverses exactly, compact=%s", compact=>{
+    const cloth=new SpatialCloth(compact);
+    const surface=actualSurface(cloth);
+    const original=surface(.22,.12);
+    for(const step of [.05,.3,.55,.8,1]){
+      cloth.transfer.value=step;
+      for(const x of [0,.2,.5,.8,1])for(const y of [0,.2,.5,.8,1]){
+        const point=surface(x,y);
+        expect(point.every(Number.isFinite)).toBe(true);
+        if(step===1) {
+          expect(point[0]).toBeCloseTo(x-.5,6);
+          expect(point[1]).toBeCloseTo(y-.5,6);
+          expect(point[2]).toBeCloseTo(0,6);
+        }
+      }
+    }
+    cloth.transfer.value=0;
+    expect(surface(.22,.12)).toEqual(original);
+    cloth.dispose();
+  });
   it("passes the descent crest through the real LAB mesh and clears it for touch",()=>{
     const cloth=new SpatialCloth(true);cloth.setSculpture(1);
     const surface=actualSurface(cloth),at=(p:number,y:number)=>{

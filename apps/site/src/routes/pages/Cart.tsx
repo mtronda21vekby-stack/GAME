@@ -34,7 +34,7 @@ export function Cart() {
 
       <div className="bcCommerceMain">
         <section className="bcCommerceHero">
-          <span className="bcCommerceEyebrow">BLACKCROWN COMMERCE / CART</span>
+          <span className="bcCommerceEyebrow">BLACKCROWN / МАГАЗИН</span>
           <h1>Корзина</h1>
           <p>Измени количество предметов, затем перейди к серверной проверке и оформлению заказа.</p>
           <div className="bcCommercePills">
@@ -46,9 +46,9 @@ export function Cart() {
         {!items.length ? (
           <section className="bcCommerceEmpty">
             <h2>Корзина пуста</h2>
-            <p>Добавь предметы из Store. Локальная покупка в один клик больше не используется.</p>
+            <p>Выбери предметы в магазине, чтобы они появились здесь.</p>
             <div className="bcCommerceActions">
-              <Button variant="primary" onClick={() => nav("/store")}>Открыть Store</Button>
+              <Button variant="primary" onClick={() => nav("/store")}>Открыть магазин</Button>
               <Button variant="secondary" onClick={() => nav("/")}>На главную</Button>
             </div>
           </section>
@@ -130,7 +130,7 @@ export function Cart() {
               </div>
 
               <Button variant="primary" onClick={() => nav("/checkout")}>Перейти к оформлению</Button>
-              <Button variant="secondary" onClick={() => nav("/store")}>Вернуться в Store</Button>
+              <Button variant="secondary" onClick={() => nav("/store")}>Вернуться в магазин</Button>
             </aside>
           </div>
         )}

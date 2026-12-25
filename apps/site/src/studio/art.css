@@ -1,0 +1,72 @@
+.bcWorkArt {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+  background: #0b0a10;
+  color: #fff;
+  container-type: inline-size;
+}
+.bcWorkArt img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  pointer-events: none;
+}
+.bcWorkArt[data-split] img {
+  position: absolute;
+  inset: 0;
+  object-position: 85% 50%;
+  width: 100%;
+  max-width: none;
+}
+.bcWorkArt[data-split] img:first-child {
+  transform: translateX(-21%) scale(1.03);
+}
+.bcWorkArt[data-split] img:nth-child(2) {
+  clip-path: polygon(38% 0, 100% 0, 100% 100%, 22% 100%);
+  transform: translateX(20%);
+  object-position: 50%;
+}
+.bcWorkArt[data-split] i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #897ee922, #c4baff, #dddaf6aa, #a2c6ff00);
+  clip-path: polygon(57.85% 0, 58.08% 0, 42.08% 100%, 41.85% 100%);
+}
+.bcWorkArt[data-split][data-phone] img:first-child {
+  object-position: 50%;
+  transform: translateX(-18%);
+}
+.bcWorkArt[data-split][data-phone] img:nth-child(2) {
+  object-position: 50%;
+}
+.bcWorkArt[data-morph] img {
+  transition:
+    transform 1.05s cubic-bezier(0.18, 0.78, 0.29, 1),
+    clip-path 1.05s cubic-bezier(0.18, 0.78, 0.29, 1);
+}
+.bcWorkArt[data-morph] i {
+  transition: opacity 0.32s;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-reduced-motion="1"]) .bcWorkArt[data-morph]:hover img:first-child {
+    transform: scale(1.04);
+  }
+  html:not([data-reduced-motion="1"]) .bcWorkArt[data-split][data-morph]:hover img:nth-child(2) {
+    transform: translateX(0);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+  html:not([data-reduced-motion="1"]) .bcWorkArt[data-morph]:hover i {
+    opacity: 0;
+  }
+}
+.bcArrow-left {
+  transform: rotate(180deg);
+}
+.bcArrow-out {
+  transform: rotate(-45deg);
+}

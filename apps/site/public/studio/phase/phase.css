@@ -1,0 +1,333 @@
+:root {
+  --paper: #d3ff43;
+  background: var(--paper);
+  color: #0b0c0a;
+  --pad: 4.2vw;
+  --rule: 1.5px solid #0b0c0a;
+  transition: background 0.5s;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(1vh, env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right))
+    max(1vh, env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
+  overflow: hidden;
+}
+header,
+.label,
+nav button,
+footer,
+.controls,
+.seek,
+.volume {
+  display: flex;
+  align-items: center;
+}
+header {
+  gap: 5vw;
+  border-bottom: var(--rule);
+  padding: 1.2vh 0;
+  font-size: clamp(14px, 1.08vw, 22px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.label {
+  gap: 12px;
+  letter-spacing: -0.035em;
+  font-weight: 820;
+  font-size: 1.12em;
+}
+.issue {
+  margin: auto;
+}
+header a {
+  gap: 0.55em;
+}
+header a span {
+  font-size: 1.35em;
+  transition: transform 0.25s;
+}
+header a:hover span {
+  transform: translate(3px, -3px);
+}
+.record {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+  isolation: isolate;
+  gap: 5vh;
+  padding: 4vh 0;
+}
+h1 {
+  font-weight: 815;
+  letter-spacing: -0.085em;
+  margin-left: -0.055em;
+  font-size: min(16.1vw, 29vh);
+  line-height: 0.84;
+}
+section p {
+  font-size: clamp(22px, min(3.18vw, 5.6vh), 86px);
+  letter-spacing: -0.06em;
+  font-weight: 540;
+  line-height: 1.1;
+  margin-top: 0.42em;
+}
+.disk {
+  position: absolute;
+  width: min(53vw, 81vh);
+  aspect-ratio: 1;
+  right: -2vw;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: -1;
+}
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+nav {
+  width: min(34vw, 700px);
+}
+nav button {
+  width: 100%;
+  border-top: 1px solid #10110d75;
+  gap: 1.2vw;
+  font-size: clamp(22px, min(2.5vw, 4.2vh), 64px);
+  padding: 0.27em 0;
+}
+nav small,
+nav time,
+.seek {
+  font-size: clamp(14px, 1.2vw, 22px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 490;
+}
+nav small {
+  width: 1.5em;
+  text-align: left;
+}
+nav strong {
+  font-weight: 550;
+  letter-spacing: -0.03em;
+  transition: transform 0.25s;
+}
+nav button:hover strong {
+  transform: translateX(0.22em);
+}
+nav time {
+  margin-left: auto;
+}
+nav i {
+  width: 0.4em;
+  height: 0.4em;
+  margin-left: 0.18em;
+  border-radius: 50%;
+}
+nav [aria-pressed="true"] i {
+  background: currentColor;
+}
+footer {
+  border-top: var(--rule);
+  padding: 2.6vh 0;
+  gap: 3vw;
+}
+.controls {
+  gap: 0.7vw;
+}
+.controls button {
+  min-width: 44px;
+  transition: transform 0.2s;
+}
+.controls button:hover {
+  transform: scale(1.1);
+}
+.controls button:active {
+  transform: scale(0.93);
+}
+#play {
+  background: #0b0c0a;
+  border-radius: 100%;
+  width: clamp(56px, 5vw, 100px);
+  aspect-ratio: 1;
+}
+#play svg {
+  transition: fill 0.5s;
+}
+.now {
+  font-size: clamp(17px, 1.7vw, 34px);
+  letter-spacing: -0.04em;
+  font-weight: 650;
+  min-width: 4.5em;
+}
+.seek {
+  flex: 1;
+  gap: 1.6vw;
+}
+.seek label {
+  flex: 1;
+  position: relative;
+  height: 48px;
+}
+input[type="range"] {
+  cursor: pointer;
+  width: 100%;
+  margin: 0;
+  height: 44px;
+  accent-color: #0b0c0a;
+}
+.seek input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.seek label:focus-within {
+  outline: 2px solid currentColor;
+}
+.volume {
+  gap: 1vw;
+}
+.volume input {
+  width: 8vw;
+}
+#error:not(:empty) {
+  margin-bottom: 15px;
+}
+@media (max-width: 800px) and (orientation: portrait), (max-width: 590px) {
+  :root {
+    --pad: 5vw;
+  }
+  header {
+    gap: 0;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  .label {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .label svg {
+    width: 34px;
+  }
+  .issue {
+    display: none;
+  }
+  .record {
+    gap: 1.8vh;
+    padding: 3vh 0 1.5vh;
+    justify-content: space-around;
+  }
+  h1 {
+    font-size: 29.3vw;
+  }
+  section p {
+    font-size: 5.9vw;
+    margin-top: 0.32em;
+  }
+  .disk {
+    position: static;
+    transform: none;
+    align-self: center;
+    width: clamp(180px, min(78vw, 36svh), 420px);
+  }
+  nav {
+    width: 100%;
+  }
+  nav button {
+    gap: 4vw;
+    font-size: clamp(20px, 5.8vw, 28px);
+    padding: 4px 0;
+  }
+  footer {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0;
+    padding: 0 0 0.4vh;
+  }
+  .controls {
+    grid-area: 2/1;
+    gap: 4px;
+  }
+  #play {
+    width: 48px;
+  }
+  #play svg {
+    width: 20px;
+  }
+  .seek {
+    grid-area: 1/1/2/3;
+    gap: 3vw;
+  }
+  .seek label {
+    height: 44px;
+  }
+  #wave {
+    height: 34px;
+    margin-top: 5px;
+  }
+  .now {
+    grid-area: 2/2;
+    min-width: 0;
+    text-align: right;
+    font-size: 20px;
+  }
+  .volume {
+    display: none;
+  }
+}
+@media (max-height: 710px) and (orientation: portrait) {
+  header {
+    padding: 0;
+  }
+  .record {
+    padding: 1.8vh 0 0.6vh;
+    gap: 1vh;
+  }
+  h1 {
+    font-size: min(28vw, 12vh);
+  }
+  section p {
+    font-size: 17px;
+  }
+  .disk {
+    width: clamp(145px, 29vh, 214px);
+  }
+  nav button {
+    font-size: 19px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) and (min-width: 591px) {
+  header {
+    padding: 0;
+  }
+  .record {
+    gap: 2vh;
+    padding: 2vh 0;
+  }
+  .disk {
+    width: 64vh;
+  }
+  h1 {
+    font-size: 20vh;
+  }
+  section p {
+    font-size: 19px;
+  }
+  nav button {
+    min-height: 38px;
+    font-size: 19px;
+  }
+  .controls {
+    gap: 0;
+  }
+  #play {
+    width: 44px;
+  }
+  footer {
+    padding: 1vh 0;
+  }
+}

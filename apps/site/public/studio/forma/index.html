@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#44322b" />
+    <meta name="robots" content="noindex" />
+    <title>Forma — Ателье архитектуры</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="preload" href="./room1.webp" as="image" />
+    <link rel="stylesheet" href="../shared.css" />
+    <link rel="stylesheet" href="./forma.css" />
+    <script defer src="./forma.js"></script>
+  </head>
+  <body>
+    <main aria-label="Три пространства" aria-roledescription="Карусель">
+      <figure>
+        <img
+          src="./room1.webp"
+          alt="Тёплый двор с аркой, лестницей и длинным бассейном"
+          fetchpriority="high"
+          class="current"
+        />
+        <img src="./room2.webp" alt="Ступени в круглом проёме терракотовой стены" />
+        <img src="./room3.webp" alt="Бронзовое кольцо в центре открытого атриума" />
+      </figure>
+      <header>
+        <div class="wordmark">
+          <svg
+            viewBox="0 0 40 36"
+            width="39"
+            height="36"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            aria-hidden="true"
+          >
+            <path d="M2 34V20a18 18 0 0 1 36 0v14M8 34V20a12 12 0 0 1 24 0v14M14 34V20a6 6 0 0 1 12 0v14" />
+          </svg>
+          FORMA
+        </div>
+        <button id="about" aria-haspopup="dialog">Об ателье</button>
+        <a href="/sites/?project=forma" class="back">Все работы <span aria-hidden="true">↗</span></a>
+      </header>
+      <section>
+        <div class="legend">
+          <span id="index">01</span><i></i>03<span class="collection">Архитектурные этюды</span>
+        </div>
+        <div class="reveal" aria-live="polite" aria-atomic="true"><h1>Двор света</h1></div>
+        <p id="caption">Травертин, вода и длинные утренние тени.</p>
+      </section>
+      <footer>
+        <div class="arrows">
+          <button id="prev" aria-label="Предыдущее пространство">
+            <svg
+              width="30"
+              height="24"
+              viewBox="0 0 30 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <path d="M28 12H2M13 1 2 12l11 11" />
+            </svg>
+          </button>
+          <button id="next" aria-label="Следующее пространство">
+            <svg
+              width="30"
+              height="24"
+              viewBox="0 0 30 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <path d="M2 12h26M17 1l11 11-11 11" />
+            </svg>
+          </button>
+        </div>
+        <nav aria-label="Объекты">
+          <button aria-label="Двор света" aria-pressed="true"><img src="./room1.webp" alt="" /></button>
+          <button aria-label="Портал" aria-pressed="false"><img src="./room2.webp" alt="" /></button>
+          <button aria-label="Атриум" aria-pressed="false"><img src="./room3.webp" alt="" /></button>
+        </nav>
+      </footer>
+    </main>
+    <dialog aria-labelledby="about-title">
+      <form method="dialog">
+        <button aria-label="Закрыть" autofocus>×</button>
+        <h2 id="about-title">FORMA</h2>
+        <p>
+          Три пространства для одного солнца. В каждом из них мы меняем только форму проёма, положение воды и
+          расстояние до горизонта.
+        </p>
+        <p>
+          Пройдите от утреннего двора через круглый портал в атриум. Посмотрите, как вода повторяет линии стен.
+        </p>
+        <small>Демонстрационный проект BLACKCROWN<br />Шаблон для архитектурного ателье</small>
+      </form>
+    </dialog>
+  </body>
+</html>

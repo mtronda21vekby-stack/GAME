@@ -1,6 +1,8 @@
 export const SITE_PATHS = [
   "/",
   "/games",
+  "/sites",
+  "/admin/sites",
   "/about",
   "/support",
   "/privacy",
@@ -44,9 +46,26 @@ export const SITE_ROUTE_METADATA: readonly RouteMetadataDefinition[] = [
   {
     path: "/",
     metadata: {
-      title: "BLACKCROWN — Твоя игра. Твоя корона.",
-      description: "Независимые игры BLACKCROWN. Ballcrown, EvoFish Next и Quiet Valley — выбери свой мир и начинай играть.",
+      title: "BLACKCROWN — Игры, сайты и шаблоны",
+      description: "Игровые миры, интерактивные сайты и шаблоны BLACKCROWN. От сцены с Арисой до лаборатории жидкого металла.",
       chrome: standardChrome,
+    },
+  },
+  {
+    path: "/sites",
+    metadata: {
+      title: "Сайты и шаблоны — BLACKCROWN",
+      description: "Коллекция авторских сайтов и интерактивных веб-шаблонов BLACKCROWN. Выберите проект и откройте его в браузере.",
+      chrome: standardChrome,
+    },
+  },
+  {
+    path: "/admin/sites",
+    metadata: {
+      title: "Редактор витрины — BLACKCROWN",
+      description: "Управление проектами BLACKCROWN.",
+      chrome: focusedChrome,
+      noIndex: true,
     },
   },
   {
@@ -61,7 +80,7 @@ export const SITE_ROUTE_METADATA: readonly RouteMetadataDefinition[] = [
     path: "/about",
     metadata: {
       title: "О платформе — BlackCrown",
-      description: "Принципы, игровые направления и развитие платформы BlackCrown.",
+      description: "Игры, сайты и интерактивные эксперименты BLACKCROWN.",
       chrome: standardChrome,
     },
   },
@@ -92,7 +111,7 @@ export const SITE_ROUTE_METADATA: readonly RouteMetadataDefinition[] = [
   {
     path: "/store",
     metadata: {
-      title: "Store — BlackCrown",
+      title: "Магазин — BLACKCROWN",
       description: "Каталог цифровых предметов и игровых миров BlackCrown.",
       chrome: standardChrome,
     },
@@ -166,6 +185,7 @@ export function isSitePath(path: string): path is SitePath {
 export function isExternalAppPath(path: string) {
   path = normalizePath(path);
   return (
+    path.startsWith("/studio/") ||
     path === "/game" ||
     path.startsWith("/game/") ||
     path === "/lobby" ||

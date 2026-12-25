@@ -1,5 +1,5 @@
 import React from "react";
-import { isAtriumCovered, observeAtriumCover } from "../arisaIntro";
+import { isAtriumCovered, observeAtriumCover, startArisaIntro } from "../arisaIntro";
 import { PlatformHeader } from "../components/platform/PlatformHeader";
 import { SpatialPoster } from "../components/spatial/SpatialPoster";
 import { SPATIAL_BRAND_MODEL } from "../components/spatial/brandModel";
@@ -11,6 +11,8 @@ import { platformGames } from "../lib/platformGames";
 import { readSpatialReturn, rememberSpatialReturn, spatialReturnForGame, type SpatialReturn } from "../components/spatial/spatialNavigation";
 import "../styles/spatial.css";
 import "../styles/installation.css";
+import { StudioPortal } from "../studio/StudioPortal";
+import { Arrow } from "../studio/ProjectArt";
 import { clearSpatialCase, hasSpatialCaseEntry, spatialCaseIndex, spatialCaseOrigin, writeSpatialCase } from "../components/spatial/spatialHistory";
 import { SpatialNavigator } from "../components/spatial/SpatialNavigator";
 
@@ -26,6 +28,18 @@ export default function SpatialHome() {
   const behindIntro = React.useSyncExternalStore(observeAtriumCover, isAtriumCovered);
   const [paused, setPaused] = React.useState(false);
   const [detailIndex,setDetailIndex]=React.useState<number|null>(()=>spatialCaseIndex(window.location.hash)??null);
+  React.useEffect(()=>{
+    function arrival(event:Event) {
+      if((event as CustomEvent).detail?.transfer && scrollY<8)sceneRef.current?.strike();
+    }
+    window.addEventListener("blackcrown:breach-end",arrival);
+    return ()=>window.removeEventListener("blackcrown:breach-end",arrival);
+  },[]);
+  const replay=()=>{
+    window.scrollTo({top:0,behavior:"instant"});
+    sceneRef.current?.syncScroll();
+    startArisaIntro(true);
+  };
   const [labStatus,setLabStatus] = React.useState("");
   const [detailOpen, setDetailOpen] = React.useState(false);
   const [detailFocus, setDetailFocus] = React.useState(false);
@@ -60,11 +74,26 @@ export default function SpatialHome() {
     if (window.location.pathname === entryPath.current&&!view.current.detailOpen) rememberSpatialReturn(window.history, entryPath.current, launchView.current ?? { ...view.current, scrollY: pageScroll.current });
   }, []);
 
+  // Dropping to the static exhibition removes the camera runway. Re-align
+  // a direct chapter link once, only if the visitor is still at that anchor.
+  const linkedChapter=React.useRef<{hash:string;top:number}|null>(null);
+  React.useLayoutEffect(()=>{
+    if(sceneStatus==="loading"||!linkedChapter.current)return;
+    const {hash,top}=linkedChapter.current;
+    linkedChapter.current=null;
+    if(sceneStatus==="fallback" && location.hash===hash && Math.abs(scrollY-top)<2){
+      document.getElementById(hash.slice(1))?.scrollIntoView({behavior:"instant"});
+    }
+  },[sceneStatus]);
   React.useLayoutEffect(() => {
     let timer = 0;
     const restoration=window.history.scrollRestoration;window.history.scrollRestoration="manual";
     // Restore before the lazy scene samples its initial scroll pose.
     if (initialView) window.scrollTo({ top: initialView.scrollY, behavior: "instant" });
+    if(!initialView && ["#spatial-start","#spatial-worlds","#spatial-lab","#spatial-sites"].includes(window.location.hash)){
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView({behavior:"instant"});
+      linkedChapter.current={hash:window.location.hash,top:scrollY};
+    }
     const linkedCase=spatialCaseIndex(window.location.hash);
     if(linkedCase!==undefined){
       detailCommand.current={open:true,index:linkedCase};
@@ -160,6 +189,7 @@ export default function SpatialHome() {
     <div className="spatialPage platPage" data-scene-state={sceneStatus} data-detail-open={detailOpen} data-site-build={import.meta.env.VITE_APP_COMMIT} onClickCapture={releaseBeforeGame}>
       <a className="platSkip" href="#spatial-main">К содержимому</a>
       <PlatformHeader />
+      <a className="bcMobileSites" href="/sites/">Сайты</a>
       <main id="spatial-main">
         <section className="spatialJourney" ref={stageRef} aria-label="Игровые миры BLACKCROWN">
           <div className="spatialCanvasSticky">
@@ -187,6 +217,10 @@ export default function SpatialHome() {
                   <svg viewBox="0 0 32 54" width="32" height="54" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M16 1V50M2 36L16 51L30 36"/></svg>
                   Коллекция игр
                 </a>
+                <button className="bcReplayIntro" type="button" onClick={replay} aria-label="Повторить сцену с Арисой">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.2 7.1M3 4v7h7"/><path d="M10 8.5v7l5-3.5z" fill="currentColor" stroke="none"/></svg>
+                  Ариса
+                </button>
                 {sceneStatus!=="fallback"&&load.phase!=="complete"
                   ? <div className="spatialLoad" role="status"><span className="installationText">Загрузка скульптуры</span>{load.total?Math.min(99,Math.round(load.complete/load.total*100))+"%":"···"}</div>
                   : <a className="installationPlay" href={platformGames[0].href}>Ballcrown ↗</a>}
@@ -205,7 +239,8 @@ export default function SpatialHome() {
               <div><h2 id="spatial-transition-title" className="spatialEyebrow">03 &nbsp; / &nbsp; Плавление</h2>
               </div>
             </section>
-            <section className="spatialMaterial" id="spatial-lab" aria-labelledby="spatial-material-title">
+            <StudioPortal paused={paused}>
+            <section className="spatialMaterial" aria-labelledby="spatial-material-title">
               <div className="spatialMaterialCopy">
                 <p className="spatialEyebrow">04 / BLACKCROWN LAB</p>
                 <h2 id="spatial-material-title">Жидкий металл</h2>
@@ -216,6 +251,7 @@ export default function SpatialHome() {
                     <span className="labKeys">Enter или пробел — волна</span>
                   </>}
                 </p>
+                <a className="bcLabNext" href="#spatial-sites">Сайты и шаблоны <Arrow side="right"/></a>
                 <span className="installationText spatialClothStatus" role="status">{labStatus}</span>
               </div>
               <button className="spatialClothControl" type="button"
@@ -232,11 +268,13 @@ export default function SpatialHome() {
                 </span>
               </button>
             </section>
+            </StudioPortal>
           </div>
         </section>
         <section className="spatialAbout" id="spatial-outro" aria-label="Продолжение">
-          <a className="platButton spatialReturnLink" href="#spatial-worlds">К коллекции <span aria-hidden="true">↑</span></a>
+          <a className="platButton spatialReturnLink" href="#spatial-start">К короне <span aria-hidden="true">↑</span></a>
           <nav className="spatialActions" aria-label="Другие разделы">
+            <a className="platTextLink" href="/sites/">Сайты <span aria-hidden="true">↗</span></a>
             <a className="platTextLink" href="/about">О проекте <span aria-hidden="true">↗</span></a>
             <a className="platTextLink" href="/support">Помощь <span aria-hidden="true">↗</span></a>
             <a className="platTextLink" href="/nexus-lab">Сцена короны <span aria-hidden="true">↗</span></a>

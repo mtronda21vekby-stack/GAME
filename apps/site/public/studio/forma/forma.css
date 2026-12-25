@@ -1,0 +1,347 @@
+:root {
+  --pad: clamp(22px, 4.35vw, 96px);
+  background: #392d26;
+  color: #fffaf2;
+}
+main {
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: max(3vh, env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right))
+    max(5.3vh, env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+figure,
+figure:after,
+figure img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+figure {
+  z-index: -1;
+}
+figure img {
+  object-fit: cover;
+  visibility: hidden;
+}
+figure img.previous {
+  visibility: visible;
+  z-index: 1;
+}
+figure img.current {
+  visibility: visible;
+  z-index: 2;
+  animation: resolve 5s cubic-bezier(0.22, 0.66, 0.25, 1) both;
+}
+figure img.current.forward {
+  animation:
+    resolve 4s ease-out both,
+    enter 1s cubic-bezier(0.63, 0, 0.2, 1);
+}
+figure img.current.backward {
+  animation:
+    resolve 4s ease-out both,
+    leave 1s cubic-bezier(0.63, 0, 0.2, 1);
+}
+@keyframes enter {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes leave {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes resolve {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+figure:after {
+  content: "";
+  z-index: 3;
+  background: linear-gradient(180deg, #17130f69, transparent 26%, transparent 44%, #160d0850 61%, #1d1109b5);
+}
+header,
+footer,
+nav,
+.wordmark,
+.legend,
+.arrows {
+  display: flex;
+  align-items: center;
+}
+header {
+  font-size: clamp(15px, 1.2vw, 24px);
+  font-weight: 500;
+  gap: 4vw;
+  text-shadow: 0 1px 20px #0007;
+}
+.wordmark {
+  margin-right: auto;
+  gap: 0.44em;
+  letter-spacing: -0.055em;
+  font-size: clamp(22px, 2.4vw, 54px);
+  font-weight: 620;
+}
+.wordmark svg {
+  width: 1.12em;
+}
+header button,
+.back {
+  position: relative;
+}
+.back span {
+  margin-left: 9px;
+  font-size: 1.2em;
+}
+header button:after,
+.back:after {
+  position: absolute;
+  content: "";
+  height: 1px;
+  bottom: 5px;
+  left: 0;
+  background: currentColor;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.36s;
+}
+header button:hover:after,
+.back:hover:after {
+  transform: scaleX(1);
+}
+section {
+  margin-top: auto;
+  padding-top: 28vh;
+}
+.legend {
+  gap: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: clamp(12px, 0.9vw, 18px);
+  font-weight: 540;
+}
+.legend i {
+  width: 4em;
+  height: 1px;
+  background: currentColor;
+}
+.collection {
+  margin-left: 1.6em;
+  letter-spacing: 0.17em;
+  font-size: 0.93em;
+}
+.reveal {
+  overflow: hidden;
+  margin: 1vh 0;
+}
+h1 {
+  font:
+    400 clamp(70px, min(11.9vw, 19vh), 320px)/1.1 "Times New Roman",
+    serif;
+  letter-spacing: -0.064em;
+  margin-left: -0.01em;
+  padding-right: 0.06em;
+}
+section p {
+  font-size: clamp(16px, 1.5vw, 29px);
+  letter-spacing: -0.015em;
+}
+footer {
+  margin-top: 5.5vh;
+  justify-content: space-between;
+  gap: 8px;
+}
+nav {
+  gap: clamp(6px, 1vw, 18px);
+}
+nav button {
+  position: relative;
+  padding: 4px;
+  min-height: 0;
+  border: 1px solid transparent;
+  opacity: 0.67;
+  transition:
+    opacity 0.3s,
+    border-color 0.3s;
+}
+nav button:hover,
+nav button[aria-pressed="true"] {
+  opacity: 1;
+}
+nav button[aria-pressed="true"] {
+  border-color: currentColor;
+}
+nav button img {
+  width: clamp(64px, 7.6vw, 180px);
+  aspect-ratio: 1.75;
+  object-fit: cover;
+}
+.arrows {
+  gap: 12px;
+}
+.arrows button {
+  border: 1px solid #fff9;
+  border-radius: 100%;
+  width: clamp(48px, 4.2vw, 88px);
+  aspect-ratio: 1;
+  transition: 0.28s;
+}
+.arrows button:hover {
+  background: #fffaf2;
+  color: #241b15;
+}
+dialog {
+  color: #28241d;
+  background: #f2ece0;
+  border: 0;
+  padding: 0;
+  width: min(560px, 91vw);
+  margin: auto;
+  animation: open 0.48s both;
+}
+dialog::backdrop {
+  background: #1c140f80;
+  backdrop-filter: blur(5px);
+}
+dialog form {
+  padding: clamp(24px, 4vw, 54px);
+}
+dialog button {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 44px;
+  font-size: 31px;
+  font-weight: 300;
+}
+h2 {
+  font-size: 46px;
+  margin: 0 0 0.65em;
+  letter-spacing: -0.05em;
+}
+dialog p {
+  font-size: clamp(18px, 2vw, 24px);
+  margin-bottom: 1em;
+}
+dialog small {
+  font-size: 14px;
+  color: #6c5f50;
+}
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+@media (max-width: 720px) {
+  header {
+    gap: 5vw;
+    font-size: 14px;
+  }
+  .wordmark {
+    font-size: 5.35vw;
+    gap: 0.35em;
+  }
+  .back span {
+    margin-left: 4px;
+  }
+  figure img:first-child {
+    object-position: 46% center;
+  }
+  section {
+    padding-top: 32svh;
+  }
+  .legend {
+    gap: 8px;
+    font-size: 11px;
+  }
+  .legend i {
+    width: 2.4em;
+  }
+  .collection {
+    margin-left: 1em;
+    letter-spacing: 0.11em;
+  }
+  h1 {
+    font-size: 17.3vw;
+    line-height: 1.17;
+  }
+  section p {
+    font-size: 16px;
+    max-width: 17em;
+  }
+  .arrows {
+    gap: 7px;
+  }
+  .arrows button {
+    width: clamp(44px, 12vw, 56px);
+  }
+  .arrows svg {
+    width: 22px;
+  }
+  nav {
+    gap: 3px;
+  }
+  nav button {
+    padding: 2px;
+  }
+  nav button img {
+    width: clamp(47px, 16vw, 83px);
+    height: clamp(39px, 13vw, 60px);
+  }
+  footer {
+    margin-top: 6svh;
+  }
+}
+@media (max-width: 360px) {
+  :root {
+    --pad: 14px;
+  }
+  header {
+    gap: 12px;
+  }
+  nav button img {
+    width: 15vw;
+  }
+  .collection {
+    margin-left: 4px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  section {
+    padding-top: 8vh;
+  }
+  .legend {
+    font-size: 10px;
+  }
+  h1 {
+    font-size: 15vh;
+  }
+  footer {
+    margin-top: 3vh;
+  }
+  .arrows button {
+    width: 44px;
+  }
+}

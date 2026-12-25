@@ -24,6 +24,7 @@ import { flightPath, flightRoll } from "./FlightPath";
 import { SpatialFlight } from "./SpatialFlight";
 import { SpatialCloth } from "./SpatialCloth";
 import { SpatialRefraction, SPATIAL_NATIVE_WARMUP_SIZE } from "./SpatialRefraction";
+import { exposureAt } from "../../studio/transfer";
 import { labGesture, labSurface } from "./labSurface";
 import { ScrollJourney, SurfaceMotion, SPATIAL_TIMING } from "./spatialMotion";
 import { WORLD_ACCENTS, spatialProgress } from "./spatialState";
@@ -47,11 +48,11 @@ export class SpatialSceneRuntime {
   private worldIndices:readonly number[]=platformGames.map((_,index)=>index);
   private readonly atmosphereOrigin = new THREE.Vector3();
   private readonly accentLight = new THREE.PointLight(WORLD_ACCENTS[0],5,22,2);
-  private readonly faceLight = new THREE.DirectionalLight(0xe0e8e8,1);
-  private readonly edgeLight = new THREE.DirectionalLight(0x92c5d5,1);
+  private readonly faceLight = new THREE.DirectionalLight(0xe6e4f2,1);
+  private readonly edgeLight = new THREE.DirectionalLight(0xb39ae8,1);
   private readonly keyLight = new THREE.DirectionalLight(0xe3e8e9,3.05);
-  private readonly anatomyLight = new THREE.SpotLight(0xc7d5da,55,11,.34,.8,2);
-  private readonly spineLight = new THREE.SpotLight(0x94dcff,0,14,.32,.85,2);
+  private readonly anatomyLight = new THREE.SpotLight(0xe4daf9,55,11,.34,.8,2);
+  private readonly spineLight = new THREE.SpotLight(0xcab5ff,0,14,.32,.85,2);
   private readonly lightAim = new THREE.Vector3();
   private readonly gallery:SpatialGalleryStage;
   private axisHeight=1;
@@ -91,6 +92,9 @@ export class SpatialSceneRuntime {
   private progress=0; private desiredProgress=0;
   private detail=0; private detailOpen=false; private detailFocus=false;
   private pointer={x:0,y:0}; private desiredPointer={x:0,y:0};
+  private studioBridge?:HTMLElement;
+  private studioTarget?:HTMLElement;
+  private studioRange=0;
   private stageTop=0; private stageHeight=1; private heroHeight=1; private clothSlot?:HTMLElement;
   private journeyStops?:SpatialJourneyStops;
   private viewportWidth=1; private viewportHeight=1;
@@ -489,7 +493,15 @@ export class SpatialSceneRuntime {
     const box=this.options.stage.getBoundingClientRect();
     this.stageTop=box.top+window.scrollY;
     // Duration of the camera rail is independent of the static links below LAB.
-    this.stageHeight=box.height+this.viewportHeight;
+    this.studioBridge=this.options.stage.querySelector<HTMLElement>(".bcStudioBridge")??undefined;
+    this.studioTarget=this.studioBridge?.querySelector<HTMLElement>(".bcPortalPapers")??undefined;
+    const bridge=this.studioBridge?.getBoundingClientRect();
+    const lab=this.studioBridge?.querySelector(".spatialMaterial")?.getBoundingClientRect();
+    // Measure the unpinned LAB section. Resizing in the middle of a print
+    // must not move the camera marks or the fixed frame at the aperture.
+    const pinOffset=bridge&&lab?lab.top-bridge.top:0;
+    this.studioRange=bridge&&lab?bridge.height-lab.height:0;
+    this.stageHeight=box.height+this.viewportHeight-this.studioRange;
     this.outro=this.options.stage.parentElement?.querySelector<HTMLElement>("#spatial-outro")??undefined;
     this.finishHeight=Math.max(1,this.outro?.offsetHeight??1);
     const slot=this.options.stage.querySelector(".spatialBrandSlot")?.getBoundingClientRect();
@@ -503,7 +515,7 @@ export class SpatialSceneRuntime {
     const material=this.options.stage.querySelector(".spatialMaterial")?.getBoundingClientRect();
     const transition=this.options.stage.querySelector(".spatialTransition")?.getBoundingClientRect();
     const cloth=this.clothSlot?.getBoundingClientRect();
-    this.clothAfter=cloth?cloth.top+window.scrollY-this.viewportHeight-1:0;
+    this.clothAfter=cloth?cloth.top-pinOffset+window.scrollY-this.viewportHeight-1:0;
     const span=Math.max(1,this.stageHeight-this.viewportHeight);
     const at=(y:number)=>Math.max(0,Math.min(.98,(y+window.scrollY-this.stageTop)/span));
     if(hero&&heading&&panels.length&&material)this.journeyStops={
@@ -512,7 +524,7 @@ export class SpatialSceneRuntime {
       intro:at(heading.top-this.viewportHeight*.35),
       projects:panels.map(panel=>at(panel.top+panel.height*.5-this.viewportHeight*.5)),
       exit:at((transition??material).top-this.viewportHeight*.18),
-      lab:at(cloth?cloth.top+cloth.height*.5-this.viewportHeight*.5:material.top-this.viewportHeight*.18),
+      lab:at(cloth?cloth.top-pinOffset+cloth.height*.5-this.viewportHeight*.5:material.top-this.viewportHeight*.18),
     };
     this.fitBrand();this.onScroll();
   };
@@ -549,7 +561,7 @@ export class SpatialSceneRuntime {
       this.options.stage.dataset.heroUiHidden=heroOpacity===0?"1":"0";
     }
     // The footer follows native document travel, outside the camera rail.
-    const visible=heroTravel+2*this.viewportHeight-this.stageHeight;
+    const visible=heroTravel+2*this.viewportHeight-this.stageHeight-this.studioRange;
     const finish=this.reduced?1:THREE.MathUtils.smoothstep(visible,0,this.finishHeight);
     if(!this.paused&&finish!==this.finishProgress){
       this.finishProgress=finish;
@@ -836,7 +848,7 @@ export class SpatialSceneRuntime {
     wash.target.position.set(spineX+scale*(.36*phase+head*.51),aim+scale*phase*.51,scale*(head*1.4+.2));
     wash.distance=14*scale;
     wash.angle=.237+.103*head;
-    this.edgeLight.color.set(0x92c5d5).lerp(this.accent,.22*galleryPresence);
+    this.edgeLight.color.set(0xb39ae8).lerp(this.accent,.22*galleryPresence);
     const side=1-THREE.MathUtils.smoothstep(passage,.59,1);
     // The long, fully static portrait keeps its original even fill.
     wash.intensity=this.reduced?0:scale*scale*side*(895-373*head);
@@ -867,15 +879,30 @@ export class SpatialSceneRuntime {
     // Outside LAB there is no second pose or background copy of this mesh.
     const sheet=window.scrollY>=this.clothAfter&&this.brandReady&&!this.detailOpen
       ?this.clothSlot?.getBoundingClientRect():undefined;
-    const surface=sheet&&labSurface(sheet,this.options.host.getBoundingClientRect(),this.viewportHeight);
-    if(!sheet||!surface||sheet.bottom<=58){
+    const host=sheet&&this.options.host.getBoundingClientRect();
+    const surface=sheet&&host&&labSurface(sheet,host,this.viewportHeight);
+    const transfer=this.reduced||this.paused?0:Number(this.studioBridge?.dataset.transfer||0);
+    if(!sheet||!surface||sheet.bottom<=58||transfer>=.93){
       if(this.cloth.visible){this.cancelGrab();this.cloth.resetInteraction();}
       this.cloth.visible=false;return;
     }
     this.cloth.visible=true;
+    const imprint=exposureAt(transfer);
+    this.cloth.transfer.value=imprint.print;
+    if(this.studioTarget && host && !this.reduced) {
+      const image=this.studioTarget.querySelector<HTMLImageElement>('[data-layer="0"] img');
+      if(image)this.cloth.setPrint(image);
+      if(transfer>0) {
+        const target=this.studioTarget.getBoundingClientRect(),blend=imprint.shape;
+        surface.x+=(target.left-host.left+target.width*.5-surface.x)*blend;
+        surface.y+=(target.top-host.top+target.height*.5-surface.y)*blend;
+        surface.width+=(target.width-surface.width)*blend;
+        surface.height+=(target.height-surface.height)*blend;
+      }
+    }
     const advance=this.viewportHeight-sheet.top;
     const rollIn=this.reduced?1:THREE.MathUtils.smoothstep(advance,0,Math.min(sheet.height*.38,this.viewportHeight*.17));
-    this.cloth.material.opacity=rollIn*THREE.MathUtils.smoothstep(sheet.bottom,58,126);
+    this.cloth.material.opacity=imprint.metal*rollIn*THREE.MathUtils.smoothstep(sheet.bottom,58,126);
     // Keep LAB in front of the enclosing wall. The button and metal share
     // one camera-facing local plane even during the diagonal approach.
     const depth=4.6, unit=this.viewportHeight/(2*depth*Math.tan(this.camera.fov*Math.PI/360));

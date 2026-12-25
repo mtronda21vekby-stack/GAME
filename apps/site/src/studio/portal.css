@@ -1,0 +1,448 @@
+.bcStudioBridge {
+  position: relative;
+  --lab-alpha: 1;
+  --paper-image: 0;
+  --paper-title: 0;
+  --paper-fan: 0;
+  --paper-veil: 0;
+}
+.bcStudioBridge::after {
+  content: "";
+  display: block;
+  height: 115svh;
+}
+#spatial-sites {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: max(100svh, var(--studio-sheet-height, 0px));
+}
+.bcStudioPin {
+  position: sticky;
+  top: 0;
+  display: grid;
+  isolation: isolate;
+}
+.bcStudioPin > .spatialMaterial,
+.bcPortal {
+  grid-area: 1/1;
+  min-width: 0;
+}
+.bcStudioPin > .spatialMaterial {
+  background: none;
+}
+.bcStudioPin .spatialMaterialCopy {
+  opacity: var(--lab-alpha);
+  transform: translateY(calc(-50px * (1 - var(--lab-alpha))));
+}
+.spatialPage .bcLabNext {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 24px;
+  gap: 14px;
+  min-height: 44px;
+  text-decoration: none;
+  color: #e1dafa;
+  font-size: 15px;
+}
+.bcLabNext svg {
+  transform: rotate(90deg);
+  width: 19px;
+}
+.bcStudioPin .spatialClothControl[inert],
+.bcStudioPin [inert] :is(button, a) {
+  pointer-events: none;
+}
+.bcPortal {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  column-gap: 3vw;
+  padding: 96px var(--rail) 48px;
+  position: relative;
+  font-family: var(--bc-type, sans-serif);
+  isolation: isolate;
+  overflow: clip;
+  color: #f5f2fe;
+}
+.bcPortal:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: var(--paper-veil);
+  background:
+    linear-gradient(0deg, #09080e 0%, transparent 33%, #07061066 85%),
+    linear-gradient(112deg, #100d1dee, #1b113929 55%, #2f192619);
+}
+.bcPortalCopy,
+.bcPortalBar {
+  opacity: var(--paper-title);
+  transform: translateY(calc(60px * (1 - var(--paper-title))));
+}
+.bcPortalCopy .spatialEyebrow {
+  margin: 0 0 28px;
+  color: #c9bee9;
+  font-size: 12px;
+  letter-spacing: 0.13em;
+}
+.bcPortal h2 {
+  margin: 0;
+  letter-spacing: -0.046em;
+  word-spacing: 0.045em;
+  font-size: clamp(52px, 7.3vw, 168px);
+  font-weight: 450;
+  line-height: 0.975;
+}
+.bcPortal h2 span {
+  color: #c4b4ef;
+}
+.bcPortalOpen {
+  display: inline-flex;
+  align-items: center;
+  gap: 38px;
+  font-weight: 500;
+  font-size: clamp(17px, 1.4vw, 24px);
+  text-decoration: none;
+  color: #f3f0fb;
+  border-bottom: 1px solid currentColor;
+  padding: 12px 0;
+  min-height: 48px;
+  margin-top: clamp(25px, 5vh, 64px);
+}
+.bcPortalOpen:hover {
+  color: #ded4ff;
+}
+.bcPortalOpen svg {
+  transition: transform 0.26s;
+}
+.bcPortalOpen:hover svg {
+  transform: translate(2px, -2px) rotate(-45deg);
+}
+.bcPortalBrowser {
+  position: relative;
+  width: min(94%, 88svh, 1020px);
+  justify-self: center;
+  transform: translateY(2svh);
+}
+.bcPortalPapers {
+  position: relative;
+  aspect-ratio: 1.6;
+  perspective: 1400px;
+}
+.bcPortalPaper,
+.bcPortalTarget {
+  position: absolute;
+  inset: 0;
+  transform-origin: 53% 100%;
+  outline: 1px solid #bab1ef47;
+  box-shadow: 0 24px 55px #0008;
+}
+.bcPortalTarget {
+  z-index: 5;
+  outline: 0;
+  box-shadow: none;
+  touch-action: pan-y pinch-zoom;
+}
+.bcPortalPaper {
+  opacity: var(--paper-fan);
+  transition:
+    transform 0.62s cubic-bezier(0.19, 0.78, 0.19, 1),
+    filter 0.5s;
+}
+.bcPortalPaper img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.bcPortalPaper[data-layer="0"] {
+  z-index: 4;
+  opacity: var(--paper-image);
+}
+.bcPortalPaper[data-layer="1"] {
+  z-index: 2;
+  filter: brightness(0.6) saturate(0.7);
+  --rank: 1;
+}
+.bcPortalPaper[data-layer="2"] {
+  z-index: 1;
+  filter: brightness(0.67);
+  --rank: 2;
+}
+.bcPortalPaper:not([data-layer="0"]) {
+  transform: translate(calc(3% * var(--rank) * var(--paper-fan)), calc(-9% * var(--rank) * var(--paper-fan)))
+    rotate(calc(3.8deg * var(--rank) * var(--paper-fan))) scale(calc(1 - 0.036 * var(--rank) * var(--paper-fan)));
+}
+.bcStudioBridge:not([data-transfer="1"]) .bcPortalPaper {
+  transition: none;
+}
+.bcPortalBar {
+  opacity: var(--paper-image);
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin-top: clamp(16px, 3vh, 38px);
+}
+.bcPortalBar button,
+.bcPortalBar a {
+  display: flex;
+  align-items: center;
+  color: #fff;
+  border: none;
+  background: none;
+  min-height: 46px;
+  padding: 0;
+}
+.bcPortalBar a {
+  gap: clamp(12px, 1.5vw, 32px);
+  min-width: 0;
+  flex: 1;
+  text-decoration: none;
+  font-size: clamp(18px, 1.76vw, 34px);
+  letter-spacing: -0.03em;
+  font-weight: 500;
+}
+.bcPortalBar a span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bcPortalBar small {
+  color: #c0b9d7;
+  font: 12px var(--spatial-mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.bcPortalBar a svg {
+  flex: none;
+  width: 21px;
+}
+.bcPortalBar button {
+  justify-content: center;
+  width: 46px;
+  border-radius: 50%;
+  border: 1px solid #d7c9ff55;
+  transition:
+    color 0.25s,
+    background 0.25s;
+}
+.bcPortalBar button:hover {
+  background: #eeeafd;
+  color: #0b0910;
+}
+@media (min-width: 761px) and (max-height: 640px) {
+  .bcPortal {
+    padding-block: 72px 24px;
+  }
+  .bcPortal h2 {
+    font-size: min(6.8vw, 13svh);
+  }
+  .bcPortalBrowser {
+    width: min(90%, 78svh);
+  }
+  .bcPortalCopy .spatialEyebrow {
+    margin-bottom: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .bcPortal {
+    grid-template-columns: 1fr;
+    align-content: center;
+    padding: 82px 24px 36px;
+    gap: clamp(82px, 14svh, 160px);
+  }
+  .bcPortalBrowser {
+    width: min(100%, 62svh);
+    transform: none;
+  }
+  .bcPortalCopy .spatialEyebrow {
+    font-size: 10px;
+    margin-bottom: 12px;
+  }
+  .bcPortalCopy {
+    position: relative;
+  }
+  .bcPortal h2 {
+    font-size: clamp(38px, min(10.7vw, 7svh), 75px);
+  }
+  .bcPortalOpen {
+    font-size: 15px;
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 0;
+    margin: 16px 0 0;
+  }
+  .bcPortalOpen svg {
+    width: 20px;
+  }
+  .bcPortalPaper:not([data-layer="0"]) {
+    transform: translateY(calc(-11% * var(--rank) * var(--paper-fan)))
+      rotate(calc(3.25deg * var(--rank) * var(--paper-fan)))
+      scale(calc(1 - 0.04 * var(--rank) * var(--paper-fan)));
+  }
+  .bcPortalBar small {
+    font-size: 10px;
+  }
+  .bcPortalBar a {
+    gap: 10px;
+    font-size: 17px;
+  }
+  .bcPortalBar button {
+    width: 44px;
+    min-height: 44px;
+  }
+  .bcPortalBar {
+    margin-top: 14px;
+  }
+  .spatialPage .bcLabNext {
+    margin-top: 9px;
+  }
+}
+@media (max-height: 690px) and (max-width: 760px) {
+  .bcPortal {
+    gap: 66px;
+    padding-block: 72px 28px;
+  }
+  .bcPortalOpen {
+    position: absolute;
+    right: 0;
+    bottom: clamp(44px, min(11.5vw, 7.5svh), 52px);
+    font-size: 14px;
+    gap: 4px;
+  }
+}
+@media (max-width: 499px) and (max-height: 550px) {
+  .bcPortal {
+    align-content: start;
+    gap: 60px;
+  }
+  .bcPortalBrowser {
+    width: min(100%, 54svh);
+  }
+}
+@media (min-width: 500px) and (max-width: 760px) and (max-height: 570px) {
+  .bcPortal {
+    grid-template-columns: minmax(0, 0.83fr) minmax(0, 1.17fr);
+    padding: 68px 5vw 14px;
+    gap: 4vw;
+  }
+  .bcPortal h2 {
+    font-size: min(7vw, 12svh);
+  }
+  .bcPortalCopy .spatialEyebrow {
+    font-size: 9px;
+    margin-bottom: 10px;
+  }
+  .bcPortalOpen {
+    position: static;
+    margin-top: 9px;
+    gap: 10px;
+  }
+  .bcPortalBrowser {
+    width: min(100%, 79svh);
+    transform: translateY(2svh);
+  }
+  .bcPortalBar {
+    margin-top: 7px;
+  }
+  .bcPortalBar small {
+    display: none;
+  }
+}
+/* Static variants keep both chapters in natural document flow. */
+.bcStudioBridge:is([data-freeze], [data-linear])::after,
+[data-scene-state="fallback"] .bcStudioBridge::after {
+  display: none;
+}
+.bcStudioBridge:is([data-freeze], [data-linear]) .bcStudioPin,
+[data-scene-state="fallback"] .bcStudioPin {
+  display: block;
+  position: relative;
+}
+.bcStudioBridge:is([data-freeze], [data-linear]) .bcPortal,
+[data-scene-state="fallback"] .bcPortal {
+  min-height: 100svh;
+  --paper-title: 1;
+  --paper-image: 1;
+  --paper-fan: 1;
+  --paper-veil: 1;
+  background: #100d1c;
+}
+.spatialPage .bcMobileSites {
+  display: none;
+}
+.spatialPage .bcReplayIntro {
+  background: none;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  color: #e1d9f1;
+  border: 0;
+  min-height: 48px;
+  min-width: 48px;
+  font: 500 14px var(--bc-type, sans-serif);
+}
+.spatialPage .bcReplayIntro svg {
+  transition: transform 0.5s;
+}
+.spatialPage .bcReplayIntro:hover svg {
+  transform: rotate(-45deg);
+}
+.spatialPage .bcReplayIntro {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+@media (max-width: 1000px) {
+  .spatialPage .bcMobileSites {
+    position: fixed;
+    display: flex;
+    top: var(--top);
+    left: calc(var(--rail) + 56px);
+    min-height: 48px;
+    align-items: center;
+    font-size: 14px;
+    z-index: 31;
+    text-decoration: none;
+    color: #f3eeff;
+  }
+}
+@media (max-width: 440px) {
+  .spatialPage .bcReplayIntro {
+    font-size: 13px;
+    gap: 5px;
+    left: 54%;
+  }
+  .spatialPage .spatialHeroDock .enterWorlds {
+    font-size: 13px;
+    gap: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .spatialPage .bcReplayIntro {
+    position: static;
+    transform: none;
+  }
+  .spatialPage .spatialHeroDock {
+    gap: 7px;
+  }
+  .spatialPage .spatialHeroDock .installationPlay {
+    font-size: 9px;
+    letter-spacing: 0.035em;
+  }
+  .spatialPage .bcMobileSites {
+    left: calc(var(--rail) + 45px);
+    font-size: 13px;
+  }
+  .spatialPage .spatialHeroDock .enterWorlds {
+    font-size: 12px;
+    gap: 5px;
+  }
+}
+.spatialPage[data-detail-open="true"] .bcMobileSites {
+  visibility: hidden;
+}

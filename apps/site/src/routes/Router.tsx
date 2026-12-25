@@ -1,4 +1,7 @@
 import React from "react";
+import { flushSync } from "react-dom";
+import { startArisaIntro, INTRO_DESTINATION, type IntroDestination } from "../arisaIntro";
+import { sceneChange } from "./sceneChange";
 import { DockV2 } from "../components/DockV2";
 import { SiteFooter } from "../components/SiteFooter";
 import SiteMusic from "../components/SiteMusic";
@@ -47,10 +50,29 @@ export function Router() {
   const path = normalizePath(locationKey);
 
   React.useEffect(() => {
-    const onPop = () => setLocationKey(getLocationKey(window.location));
+    function openFromIntro(event: Event) {
+      const {path,release}=(event as CustomEvent<IntroDestination>).detail;
+      if((path!=="/sites/" && path!=="/games/")||!document.querySelector("bc-breach"))return;
+      event.preventDefault();
+      sceneChange(()=>{
+        release();
+        window.history.pushState(null,"",path);
+        window.scrollTo({top:0,behavior:"instant"});
+        flushSync(()=>setLocationKey(normalizePath(path)));
+      });
+    }
+    const onPop = () => {
+      const key=getLocationKey(window.location);
+      if(normalizePath(key)===path && (key===locationKey || path==="/sites"))return;
+      sceneChange(()=>flushSync(()=>setLocationKey(key)),true);
+    };
     window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
+    window.addEventListener(INTRO_DESTINATION,openFromIntro);
+    return () => {
+      window.removeEventListener("popstate",onPop);
+      window.removeEventListener(INTRO_DESTINATION,openFromIntro);
+    };
+  }, [locationKey,path]);
 
   React.useEffect(() => {
     const onClick = (event: MouseEvent) => {
@@ -66,12 +88,32 @@ export function Router() {
 
       const url = new URL(href, window.location.href);
       if (!sameOrigin(url) || isExternalAppPath(normalizePath(url.pathname))) return;
-      if (getLocationKey(url) === locationKey && url.hash) return;
+      const key=getLocationKey(url);
+      if (key === getLocationKey(location) && url.hash) return;
 
       event.preventDefault();
+      if(key===getLocationKey(location) && !url.hash) {
+        window.scrollTo({ top:0, left:0, behavior:"instant" });
+        return;
+      }
+      const matchPrint=Boolean(anchor.closest(".bcPortalBrowser"));
       window.history.pushState(null, "", url.pathname + url.search + url.hash);
-      setLocationKey(getLocationKey(url));
-      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      sceneChange(()=>{
+        window.scrollTo({ top:0,left:0,behavior:"instant" });
+        flushSync(()=>setLocationKey(key));
+        if (anchor.dataset.replay === "intro" && key === "/") startArisaIntro(true);
+        if (url.hash) {
+          const target=url.hash.slice(1);
+          let count=0;
+          const jump=()=>{
+            if(getLocationKey(window.location)!==key)return;
+            const node=document.getElementById(target);
+            if(node)node.scrollIntoView({behavior:"instant"});
+            else if(++count<45)requestAnimationFrame(jump);
+          };
+          jump();
+        }
+      },false,matchPrint);
     };
 
     document.addEventListener("click", onClick);

@@ -1,4 +1,5 @@
 import React from "react";
+import { adminLogin, adminLogout } from "../../lib/adminSession";
 import { Pressable, SpringGlow } from "@blackcrown/ui";
 
 type BlockRow = {
@@ -12,8 +13,6 @@ type BlockRow = {
 type ContentPayload = {
   blocks: BlockRow[];
 };
-
-type LoginResult = { ok: true } | { ok: false; message: string };
 
 type StatsPayload = {
   ok: true;
@@ -56,39 +55,6 @@ function safeId() {
     // ignore
   }
   return `b_${Math.random().toString(16).slice(2)}_${Date.now().toString(16)}`;
-}
-
-async function adminLogin(password: string): Promise<LoginResult> {
-  try {
-    const res = await fetch("/api/admin/login", {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ password }),
-      credentials: "include",
-      cache: "no-store",
-    });
-
-    if (res.ok) return { ok: true };
-    if (res.status === 401 || res.status === 403) return { ok: false, message: "Доступ запрещён: неверный пароль." };
-    if (res.status === 503) return { ok: false, message: "Админка не настроена (нет пароля/секрета в env)." };
-    return { ok: false, message: "Не удалось войти. Повтори ещё раз." };
-  } catch {
-    return { ok: false, message: "Сеть недоступна. Проверь соединение." };
-  }
-}
-
-async function adminLogout(): Promise<boolean> {
-  try {
-    const res = await fetch("/api/admin/logout", {
-      method: "POST",
-      headers: { accept: "application/json" },
-      credentials: "include",
-      cache: "no-store",
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
 }
 
 async function loadAdminContent(): Promise<ContentPayload> {
@@ -372,6 +338,7 @@ export function Admin() {
       <div className="bcSection">
         <div className="bcSectionHead">
           <div className="bcSectionTitle">Admin</div>
+          <a className="bcStudioAdminLink" href="/admin/sites">Сайты и шаблоны ↗</a>
           <div className="bcSectionSub">Secure access.</div>
         </div>
 
@@ -455,6 +422,7 @@ export function Admin() {
     <div className="bcSection">
       <div className="bcSectionHead">
         <div className="bcSectionTitle">Admin</div>
+          <a className="bcStudioAdminLink" href="/admin/sites">Сайты и шаблоны ↗</a>
         <div className="bcSectionSub">Dashboard, analytics, content & tools.</div>
       </div>
 

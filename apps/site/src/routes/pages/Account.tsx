@@ -627,7 +627,7 @@ export function Account() {
                 <span style={{ opacity: 0.82 }}>Серверная коллекция:</span> {ownedIds.length}
               </Pill>
               <Pill tone={entitlementsState === "ready" ? "accent" : undefined}>
-                {entitlementsState === "ready" ? "OWNERSHIP SYNCED" : entitlementsState === "loading" ? "OWNERSHIP SYNC" : "OWNERSHIP OFFLINE"}
+                {entitlementsState === "ready" ? "Синхронизировано" : entitlementsState === "loading" ? "Синхронизация" : "Коллекция офлайн"}
               </Pill>
 
               <Pill tone="accent">
@@ -652,13 +652,11 @@ export function Account() {
             </div>
 
             <h1 className="bcH1" style={{ marginTop: 12 }}>
-              Аккаунт
-              <br />
-              BlackCrown
+              Профиль
             </h1>
 
             <p className="bcLead" style={{ marginTop: 10 }}>
-              Профиль, статус, настройки, прогресс и коллекция из магазина. Всё хранится локально.
+              Прогресс в играх, коллекция и настройки этого устройства.
             </p>
 
             <div style={{ marginTop: 12, display: "grid", gap: 10 }}>

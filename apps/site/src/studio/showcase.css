@@ -1,0 +1,553 @@
+.bcStudio,
+.bcOwner {
+  --rule: #aca6c840;
+  --dim: #b5b1c2;
+  --ice: #cabeff;
+  --white: #f5f3fb;
+  background: radial-gradient(ellipse 54% 68% at 29% 12%, #1f193581, transparent), #09080e;
+  color: var(--white);
+  min-height: 100svh;
+  font-family: var(--bc-type, Inter, sans-serif);
+}
+.bcStudio .platHeader,
+.bcOwner .platHeader {
+  background: none;
+}
+.bcStudio a,
+.bcOwner a {
+  text-decoration: none;
+}
+.bcStudio button,
+.bcOwner button {
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
+  min-height: 44px;
+  font: inherit;
+}
+.bcStudioBody {
+  margin: auto;
+  width: min(92%, 1640px);
+  padding: clamp(40px, 5.8vh, 100px) 0 100px;
+}
+.bcStudioHead {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-bottom: clamp(32px, 5vh, 72px);
+}
+.bcStudioHead h1 {
+  font-size: clamp(48px, 6.25vw, 124px);
+  font-weight: 480;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  word-spacing: 0.04em;
+  margin: 0 auto 0 0;
+}
+.bcStudioHead h1 span {
+  color: #c4b6f3;
+}
+.bcStudioFilters {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.2vw, 44px);
+}
+.bcStudio .bcStudioFilters button {
+  position: relative;
+  font-size: clamp(15px, 1.12vw, 21px);
+  color: var(--dim);
+  min-width: 44px;
+}
+.bcStudioFilters button:after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  width: 100%;
+  height: 1.5px;
+  background: var(--ice);
+  transition: transform 0.25s;
+  transform-origin: 0;
+  transform: scaleX(0);
+}
+.bcStudioFilters button[aria-pressed="true"]:after {
+  transform: scaleX(1);
+}
+.bcStudio .bcStudioFilters button:hover,
+.bcStudio .bcStudioFilters button[aria-pressed="true"] {
+  color: #fff;
+}
+.bcStudio input[type="search"],
+.bcStudioLaunch input {
+  background: none;
+  color: #fff;
+  min-height: 44px;
+  padding: 0 2px;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  width: min(220px, 100%);
+  font: inherit;
+}
+.bcStudioStage {
+  display: grid;
+  grid-template-columns: 63% minmax(0, 1fr);
+  grid-template-rows: auto minmax(min-content, 1fr) auto;
+  column-gap: clamp(24px, 4.5vw, 92px);
+  position: relative;
+  scroll-margin-top: 36px;
+}
+.bcStudioStage:focus {
+  outline: none;
+}
+.bcStudioScreen {
+  grid-row: 1/4;
+  grid-column: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 65%, #423365 0%, #1b162d 52%, #100e18 80%);
+  box-shadow: 0 18px 50px #02020555;
+  aspect-ratio: 1.6;
+  width: 100%;
+  align-self: center;
+  touch-action: pan-y pinch-zoom;
+}
+.bcStudioScreen:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 1px solid #d5ceff26;
+  z-index: 2;
+}
+.bcStudioScreen a {
+  position: absolute;
+  inset: 0;
+  display: block;
+  perspective: 1600px;
+  user-select: none;
+  touch-action: pan-y pinch-zoom;
+  -webkit-touch-callout: none;
+}
+.bcStudioExposure {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  overflow: hidden;
+}
+.bcStudioScreen[data-phone="true"] .bcStudioExposure {
+  inset: 4% 0;
+  margin: auto;
+  height: 92%;
+  width: auto;
+  aspect-ratio: 390/844;
+  max-width: 90%;
+  border-radius: 10% / 4.6%;
+  box-shadow:
+    0 0 0 1px #9086aa,
+    0 0 0 4px #09090f,
+    0 0 0 5px #9d98af,
+    0 18px 46px #020205b3;
+}
+.bcStudioScreen[data-phone="true"] .bcStudioExposure .bcWorkArt {
+  border-radius: inherit;
+}
+.bcStageVisit {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  display: grid;
+  place-items: center;
+  width: 53px;
+  aspect-ratio: 1;
+  background: #f7f3ff;
+  color: #0c0a14;
+  border-radius: 50%;
+  transform: translateY(8px);
+  opacity: 0;
+  transition:
+    transform 0.28s,
+    opacity 0.28s;
+}
+.bcStudioScreen a:focus-visible .bcStageVisit,
+.bcStudioScreen a:hover .bcStageVisit {
+  transform: translateY(0);
+  opacity: 1;
+}
+.bcStudioTrack,
+.bcStudioTrack > div,
+.bcStudioTrack button {
+  display: flex;
+  align-items: center;
+}
+.bcStudioTrack {
+  border-top: 1px solid var(--rule);
+  padding-top: 17px;
+  gap: 14px;
+  justify-content: space-between;
+}
+.bcStudioTrack [role="status"] {
+  gap: 10px;
+  color: #aaa6b9;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.bcStudioTrack [role="status"] strong {
+  font-weight: 490;
+  color: var(--white);
+  font-size: 24px;
+  letter-spacing: -0.04em;
+}
+.bcStudioTrack button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  transition:
+    color 0.22s,
+    background-color 0.22s,
+    border-color 0.22s;
+  color: var(--white);
+}
+.bcStudioTrack .bcDeviceSwitch button {
+  color: #aaa5bc;
+}
+.bcStudioTrack .bcDeviceSwitch button[aria-pressed="true"] {
+  color: var(--ice);
+  background: #b5a6fd17;
+}
+.bcStudioStep {
+  gap: 7px;
+}
+.bcStudioStep button,
+.bcStudio .bcStudioLaunch button {
+  border-radius: 50%;
+  border: 1px solid var(--rule);
+}
+.bcStudioTrack button:hover,
+.bcStudio .bcStudioLaunch button:hover {
+  color: #0a0811;
+  background: #eeeafd;
+  border-color: transparent;
+}
+.bcStudioNote {
+  display: grid;
+  align-content: center;
+  padding: 3vh 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bcStudioKind {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ice);
+}
+.bcStudioKind i {
+  display: block;
+  width: 32px;
+  height: 1px;
+  background: #afa3d9a6;
+}
+.bcStudioNote h2 {
+  font-size: clamp(28px, 3.9vw, 70px);
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  margin: 0.34em 0 0.4em;
+  font-weight: 550;
+}
+.bcStudioNote p {
+  color: var(--dim);
+  font-size: clamp(16px, 1.34vw, 23px);
+  line-height: 1.45;
+  max-width: 35ch;
+  margin: 0;
+  letter-spacing: 0.002em;
+}
+.bcStudioLaunch {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  position: relative;
+}
+.bcSolid,
+.bcStudio button.bcSolid,
+.bcOwner button.bcSolid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 26px;
+  background: #eeeafd;
+  color: #0d0c14;
+  min-height: 56px;
+  padding: 0 24px;
+  font: 570 clamp(16px, 1.14vw, 22px) var(--bc-type, sans-serif);
+  letter-spacing: -0.015em;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+.bcSolid svg {
+  transition: transform 0.28s;
+}
+.bcSolid:hover,
+.bcStudio button.bcSolid:hover,
+.bcOwner button.bcSolid:hover {
+  background: #cabafa;
+}
+.bcSolid:hover svg {
+  transform: translate(2px, -2px) rotate(-45deg);
+}
+.bcStudio .bcStudioLaunch button {
+  height: 54px;
+  width: 54px;
+  display: grid;
+  place-items: center;
+  transition:
+    background-color 0.22s,
+    color 0.22s;
+}
+.bcStudioLaunch [role="status"] {
+  position: absolute;
+  top: calc(100% + 7px);
+  font-size: 13px;
+  color: var(--ice);
+}
+.bcStudioReel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 3.5vw;
+  row-gap: 24px;
+  margin-top: clamp(40px, 6vh, 88px);
+}
+.bcStudioReel button {
+  display: flex;
+  gap: clamp(12px, 1.3vw, 28px);
+  align-items: center;
+  padding: 20px 0 14px;
+  border-top: 1px solid var(--rule);
+  position: relative;
+  text-align: left;
+}
+.bcStudioReel button:before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  height: 2px;
+  background: var(--ice);
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.47s cubic-bezier(0.2, 0.82, 0.21, 1);
+}
+.bcStudioReel button[aria-pressed="true"]:before {
+  transform: scaleX(1);
+}
+.bcStudioThumb {
+  width: clamp(76px, 8.4vw, 152px);
+  aspect-ratio: 1.6;
+  flex: none;
+  opacity: 0.72;
+  transition: opacity 0.3s;
+}
+.bcStudioReel button[aria-pressed="true"] .bcStudioThumb,
+.bcStudioReel button:hover .bcStudioThumb {
+  opacity: 1;
+}
+.bcStudioReel button > span:nth-child(2) {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.bcStudioReel button strong {
+  font-size: clamp(16px, 1.45vw, 26px);
+  font-weight: 540;
+  letter-spacing: -0.021em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bcStudioReel small,
+.bcStudioReel button > span:last-child {
+  font-size: 14px;
+  color: var(--dim);
+}
+.bcStudioReel button > span:last-child {
+  margin-left: auto;
+  align-self: start;
+  font-variant-numeric: tabular-nums;
+}
+.bcStudioEmpty {
+  padding: 8vh 0;
+  min-height: 38vh;
+  border-top: 1px solid var(--rule);
+}
+.bcStudioEmpty h2 {
+  font-weight: 480;
+  letter-spacing: -0.04em;
+  font-size: clamp(34px, 4vw, 73px);
+}
+.bcStudioInfo {
+  color: var(--dim);
+  font-size: 14px;
+}
+@keyframes bcSlidePaper {
+  from {
+    opacity: 0.22;
+    transform: translateX(calc(var(--dir, 1) * 5%)) rotateY(calc(var(--dir, 1) * -14deg)) scale(0.97);
+    clip-path: inset(0 0 0 9%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0);
+  }
+}
+@keyframes bcDevelop {
+  from {
+    transform: translateY(15px);
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    transform: none;
+    opacity: 1;
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduced-motion="1"]) .bcStudioStage[data-dir="-1"] {
+    --dir: -1;
+  }
+  html:not([data-reduced-motion="1"]) .bcStudioExposure {
+    animation: bcSlidePaper 0.58s cubic-bezier(0.2, 0.73, 0.21, 1) backwards;
+  }
+  html:not([data-reduced-motion="1"]) .bcStudioNote > div {
+    animation: bcDevelop 0.5s 0.06s cubic-bezier(0.2, 0.73, 0.21, 1) backwards;
+  }
+}
+@media (max-width: 1080px) {
+  .bcStudioStage {
+    grid-template-columns: 58% minmax(0, 1fr);
+    column-gap: 3vw;
+  }
+  .bcStudioNote h2 {
+    font-size: 4.55vw;
+  }
+  .bcStudioTrack {
+    padding-top: 10px;
+    gap: 6px;
+  }
+  .bcStudioTrack [role="status"] {
+    gap: 6px;
+  }
+  .bcStudioNote {
+    padding: 22px 0;
+  }
+  .bcStudioScreen {
+    align-self: center;
+  }
+  .bcStudioReel {
+    column-gap: 2.5vw;
+  }
+}
+@media (max-width: 820px) {
+  .bcStudioBody {
+    width: 90%;
+    padding: 30px 0 65px;
+  }
+  .bcStudioHead {
+    margin-bottom: 15px;
+    gap: 12px;
+  }
+  .bcStudioHead h1 {
+    font-size: clamp(34px, 9.95vw, 66px);
+  }
+  .bcStudioHead input[type="search"] {
+    flex: 1;
+    min-width: 125px;
+  }
+  .bcStudioFilters {
+    gap: 22px;
+  }
+  .bcStudioFilters button:first-child {
+    min-width: 32px;
+  }
+  .bcStudioStage {
+    display: flex;
+    flex-direction: column;
+    scroll-margin-top: 18px;
+  }
+  .bcStudioScreen {
+    width: 100%;
+  }
+  .bcStudioScreen[data-phone="true"] {
+    aspect-ratio: 1.1;
+  }
+  .bcStudioTrack {
+    padding: 10px 0;
+    border-top: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .bcStudioNote {
+    padding: 22px 0;
+  }
+  .bcStudioNote h2 {
+    font-size: clamp(31px, 8.7vw, 54px);
+  }
+  .bcStudioNote p {
+    font-size: 17px;
+    max-width: 43ch;
+  }
+  .bcStudioLaunch .bcSolid {
+    flex: 1;
+    max-width: 320px;
+  }
+  .bcStudioReel {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .bcStudioReel button {
+    padding: 15px 0;
+    gap: 18px;
+  }
+  .bcStudioReel button strong {
+    font-size: 20px;
+  }
+  .bcStudioThumb {
+    width: 100px;
+  }
+}
+@media (max-width: 460px) {
+  .bcStudioHead {
+    gap: 6px;
+  }
+  .bcStudioHead input[type="search"] {
+    min-width: 100%;
+    margin-top: 3px;
+  }
+  .bcStudioReel button strong {
+    font-size: 18px;
+  }
+  .bcStudioNote h2 {
+    margin: 0.22em 0 0.3em;
+  }
+  .bcStudioNote p {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .bcStudioLaunch .bcSolid {
+    padding: 0 17px;
+    gap: 12px;
+  }
+}

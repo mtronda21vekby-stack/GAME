@@ -1,0 +1,962 @@
+@font-face {
+  font-family: BCStudio;
+  src: url("/studio/type/inter-tight-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: BCStudio;
+  src: url("/studio/type/inter-tight-cyrillic-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+:root {
+  --bc-type: BCStudio, Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --plat-ink: #f5f3fa;
+  --plat-bg: #09080e;
+  --plat-line: #aca6c82e;
+  --plat-muted: #b8b5c5;
+  --plat-accent: #c4b6f5;
+  --bc-cyan: #c4b6f5;
+  --bc-bg: #09080e;
+}
+.bcAppShell {
+  background: var(--plat-bg);
+}
+.bcAppShell .bcRouteView {
+  padding-bottom: 0;
+}
+html .bcRouteView :is(.platHeader, .platPage, .bcCommercePage, .platAbout, .bcSiteRoot),
+html .platFooter {
+  font-family: var(--bc-type);
+  color: var(--plat-ink);
+}
+html .bcRouteView .spatialPage {
+  --spatial-type: var(--bc-type);
+  --paper: var(--plat-ink);
+  background: var(--plat-bg);
+}
+.bcRouteView .spatialPage > .platHeader {
+  background: linear-gradient(180deg, #06060bf5, #06060b7d 56%, transparent);
+}
+.spatialPage .platNav a,
+.spatialPage .enterWorlds,
+.spatialPage button.bcReplayIntro {
+  font-size: clamp(14px, 1.06vw, 22px);
+}
+.bcRouteView .spatialPage .artifactTitle {
+  background: linear-gradient(transparent, #090812a6 50%, #090810f2);
+}
+.bcRouteView .spatialPage .artifactTouch span,
+.bcRouteView .spatialPage .spatialMaterial .spatialEyebrow {
+  color: #d8d2e8;
+}
+.bcRouteView .spatialPage .artifactTouch svg {
+  color: #cfbcff;
+}
+.bcRouteView .spatialPage .spatialAbout,
+.bcAppShell .platFooter {
+  background: #09080e;
+}
+.bcRouteView .spatialPage .spatialAbout::before {
+  background: linear-gradient(90deg, #9d7ac9, #ede8fe 50%, #664e7b);
+}
+.bcRouteView .spatialPage .spatialReturnLink {
+  background: #efebfa;
+}
+.bcRouteView .spatialPage .spatialReturnLink span {
+  background: #1e182c;
+}
+.bcRouteView .spatialPage .spatialAbout .platTextLink > span {
+  color: var(--plat-accent);
+}
+.bcRouteView .spatialPage .spatialIndexFrame nav {
+  flex-wrap: wrap;
+}
+.bcRouteView .spatialPage .spatialIndexFrame > nav:nth-of-type(2) {
+  gap: 4px 22px;
+}
+.bcRouteView .spatialPage .spatialIndexFrame > nav a {
+  white-space: nowrap;
+}
+.bcRouteView .spatialPage .spatialIndex {
+  --spatial-line: #f5eeff21;
+  background-color: #0c0b12;
+  color: #f3efff;
+}
+html .platNav > a::before {
+  content: "";
+  position: absolute;
+  height: 1px;
+  inset: auto 0 0;
+  transform: scaleX(0);
+  background: var(--plat-accent);
+  transform-origin: left;
+  transition: transform 0.36s cubic-bezier(0.16, 0.78, 0.19, 1);
+}
+html .platNav > a:hover::before {
+  transform: scaleX(1);
+}
+.bcRouteView .platBrand svg {
+  transition:
+    transform 0.56s cubic-bezier(0.16, 0.78, 0.19, 1),
+    color 0.25s;
+}
+.bcRouteView .platBrand:hover svg {
+  transform: translateY(-2px) rotate(-6deg);
+  color: var(--plat-accent);
+}
+.bcAppShell .platFooter {
+  padding-block: 52px max(24px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--plat-line);
+}
+.bcAppShell .platFooterBrand > p,
+.bcAppShell .platFooterHelp > p,
+.bcAppShell .platFooterBottom,
+.bcAppShell .platFooterGroup nav > a,
+.bcAppShell .platFooterBottom > nav > a {
+  color: #b5b2c2;
+}
+.bcAppShell .platFooterHelp > a span,
+.bcAppShell .platFooterGroup nav > a:hover,
+.bcAppShell .platFooterBottom a:hover {
+  color: var(--plat-accent);
+}
+.bcAppShell .platFooterLogo img {
+  filter: brightness(2.8) grayscale(0.95);
+}
+.bcAppShell .platFooterGroup nav > a {
+  transition:
+    color 0.25s,
+    transform 0.25s;
+  width: fit-content;
+}
+.bcAppShell .platFooterGroup nav > a:hover {
+  transform: translateX(4px);
+}
+.bcAppShell .platFooterMain {
+  gap: 32px;
+}
+.bcAppShell .platFooterBottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.bcRouteView:not([data-route="/"]):not([data-route="/spatial-preview"]) .platHeader {
+  min-height: 92px;
+  background: none;
+  width: min(92%, 1640px);
+  padding: max(13px, env(safe-area-inset-top)) 0 13px;
+  gap: 22px;
+}
+.bcRouteView .platBrand small {
+  color: #a9a4ba;
+}
+.bcRouteView .platBrand span {
+  color: #efedf6;
+}
+.bcRouteView:not([data-route="/"]) .platNav > a {
+  font-size: clamp(15px, 1.12vw, 20px);
+}
+.bcRouteView .platNav > a {
+  color: #d6d1e2;
+}
+.bcRouteView .platNav > a:is(:hover, [aria-current="page"]) {
+  color: #fff;
+}
+.bcRouteView .bcStudioAdminLink {
+  display: inline-flex;
+  align-items: center;
+  color: var(--plat-accent);
+  min-height: 44px;
+}
+.bcRouteView .platFilters button[aria-pressed="true"] {
+  color: #e6dfff;
+  background: #b196ff17;
+  border-color: #bdaeec;
+}
+.bcRouteView .platSearch input {
+  background: #13111c;
+  color: #f4f2fa;
+  border-color: #363242;
+}
+.bcRouteView .platFilters button:not([aria-pressed="true"]),
+.bcRouteView .platSearch {
+  color: var(--plat-muted);
+}
+.bcRouteView .platEyebrow {
+  color: #c6badf;
+}
+.bcRouteView .spatialCatalogPage,
+.bcRouteView .platAbout {
+  background: radial-gradient(ellipse at 34% 0, #171326, transparent 48rem), var(--plat-bg);
+}
+.bcRouteView .platCatalogPage {
+  padding-top: 0;
+}
+.bcWorldsHead {
+  min-height: clamp(310px, 38svh, 530px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  isolation: isolate;
+  overflow: hidden;
+  background: #0d0b14;
+}
+.bcWorldsHead:before,
+.bcWorldsHead:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.bcWorldsHead:before {
+  background: url("/studio/chapters/horizon.webp") no-repeat 112% 30% / 78% auto;
+}
+.bcWorldsHead:after {
+  background:
+    linear-gradient(90deg, #0d0b14 2%, #0d0b14e8 27%, #0d0b1497 49%, transparent 73%),
+    linear-gradient(180deg, #09080e22 50%, #09080edf);
+}
+.bcWorldsHead > * {
+  margin: 0;
+  padding-left: 3%;
+}
+.bcWorldsHead .platCatalogTitle h1,
+.bcRouteView .platAboutTitle {
+  font-size: clamp(47px, 6.35vw, 96px);
+  font-weight: 480;
+  letter-spacing: -0.043em;
+  line-height: 1.02;
+}
+.bcWorldsHead h1 span,
+.bcRouteView .platAboutTitle span {
+  color: var(--plat-accent);
+}
+.bcRouteView .platGameStatus {
+  background: #100e19e6;
+  color: #e4defb;
+}
+.bcRouteView .platGame .platImageArrow {
+  background: #100d1ba8;
+  color: #e9e5fc;
+  border-color: #dbcbff6b;
+}
+.bcRouteView .platGame .platGameMeta {
+  color: #c3b4e2;
+}
+.bcRouteView .platAboutHero {
+  grid-template-columns: 1fr 1.1fr;
+  gap: 4.2vw;
+}
+.bcRouteView .platAboutLead {
+  font-size: clamp(17px, 1.43vw, 22px);
+  line-height: 1.55;
+  color: #c5c1cf;
+}
+.bcRouteView .platAboutBlock p:not(.platEyebrow) {
+  color: #c1bdca;
+  line-height: 1.6;
+  font-size: 18px;
+}
+.bcRouteView .platAboutBlock h2 {
+  font-weight: 480;
+}
+.bcRouteView .platAboutBlock .platTextLink {
+  color: var(--plat-accent);
+}
+.bcAboutActions {
+  display: flex;
+  gap: 16px 28px;
+  flex-wrap: wrap;
+}
+.bcAboutMirror {
+  margin: 0;
+  min-width: 0;
+}
+.bcAboutMirror > div {
+  position: relative;
+  aspect-ratio: 1.34;
+  isolation: isolate;
+  overflow: hidden;
+}
+.bcAboutMirror > div:focus-within {
+  outline: 2px solid var(--plat-accent);
+  outline-offset: 3px;
+}
+.bcAboutMirror > div > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  z-index: 3;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.bcAboutMirror > div > span:last-child {
+  position: absolute;
+  left: clamp(27px, var(--split), 100% - 27px);
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 45px;
+  aspect-ratio: 1;
+  background: #f5f1ff;
+  color: #13101f;
+  border-radius: 50%;
+  font-size: 20px;
+  pointer-events: none;
+}
+.bcAboutMirror .bcWorkArt[data-split] img:first-child {
+  object-position: 50% 50%;
+  transform: translateX(calc((var(--split) - 100%) * 0.455));
+}
+.bcAboutMirror .bcWorkArt[data-split] img:nth-child(2) {
+  transform: translateX(calc(var(--split) * 0.455));
+  clip-path: polygon(calc(var(--split) * 0.545 + 8%) 0, 100% 0, 100% 100%, calc(var(--split) * 0.545 - 8%) 100%);
+}
+.bcAboutMirror .bcWorkArt[data-split] i {
+  transform: translateX(calc(var(--split) - 50%));
+}
+.bcAboutMirror figcaption {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.bcAboutMirror figcaption a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--plat-accent);
+  text-decoration: none;
+}
+.bcAboutMirror figcaption a:hover {
+  text-decoration: underline;
+}
+.bcRouteView .bcCommercePage {
+  background: radial-gradient(ellipse at 50% 0, #171324, transparent 48rem), var(--plat-bg);
+}
+.bcRouteView .bcCommercePage:before {
+  display: none;
+}
+.bcRouteView .bcCommercePage .bcCommerceHero {
+  border: 0;
+  isolation: isolate;
+  border-bottom: 1px solid var(--plat-line);
+  border-radius: 0;
+  background: #0c0a13;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  position: relative;
+  min-width: 0;
+}
+.bcRouteView .bcCommercePage .bcCommerceHero:before,
+.bcRouteView .bcCommercePage .bcCommerceHero:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.bcRouteView .bcCommercePage .bcCommerceHero:before {
+  background: url("/studio/chapters/vault.webp") no-repeat right 52% / 76% auto;
+}
+.bcRouteView .bcCommercePage .bcCommerceHero:after {
+  background:
+    linear-gradient(90deg, #0c0a13 25%, #0c0a13d9 48%, #0c0a1322 94%),
+    linear-gradient(180deg, transparent 38%, #0c0a1385);
+}
+.bcRouteView .bcCommercePage .bcCommerceHero h1 {
+  font: 490 clamp(48px, 6.9vw, 106px)/1.06 var(--bc-type);
+  letter-spacing: -0.042em;
+  text-transform: none;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.bcRouteView .bcCommercePage .bcCommerceHero p {
+  max-width: 44ch;
+  font-size: clamp(16px, 1.44vw, 20px);
+  color: #d7d0e7;
+}
+.bcRouteView .bcCommercePage :is(.bcCommerceEyebrow, .bcCommerceMeta, .bcCommercePrice) {
+  color: #cbbbf8;
+}
+.bcRouteView
+  .bcCommercePage
+  :is(.bcCommerceProduct, .bcCommerceCard, .bcCommerceLine, .bcCommerceToolbar, .bcCommerceEmpty) {
+  background: #12101b;
+  border-color: var(--plat-line);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.bcRouteView .bcCommercePage :is(.bcCommerceInput, .bcCommerceSelect, .bcCommercePill) {
+  border-color: #443d57;
+  background: #171421;
+  color: #ece7fd;
+  border-radius: 4px;
+}
+.bcRouteView .bcCommercePage .bcCommercePill--accent {
+  color: #d1c3ff;
+  border-color: #7965a8;
+}
+.bcRouteView .bcCommercePage :is(h2, h3) {
+  font-family: var(--bc-type);
+  font-weight: 570;
+  text-transform: none;
+}
+.bcRouteView .bcSiteRoot {
+  --bc-page: #09080e;
+  --bc-page-soft: #100e17;
+  --bc-surface: #100e18;
+  --bc-gold: #b9a6f6;
+  --bc-gold-bright: #d5cbfa;
+  --bc-gold-rgb: 181, 157, 246;
+  --bc-line-strong: #9681bc59;
+  --bc-radius-lg: 8px;
+  background: radial-gradient(ellipse at 50% 0, #171324, transparent 46rem), var(--plat-bg);
+}
+.bcRouteView .bcSiteRoot .bcHero:has(.platHeader) {
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+.bcRouteView .bcSiteRoot .bcHero .bcHeroBg {
+  display: none;
+}
+.bcRouteView .bcSiteRoot .bcHero .bcH1 {
+  font-family: var(--bc-type);
+  font-size: clamp(42px, 5.8vw, 82px) !important;
+  font-weight: 490 !important;
+  line-height: 1.03 !important;
+  letter-spacing: -0.04em !important;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bcRouteView .bcSiteRoot .bcHero .bcH1:first-line {
+  color: var(--plat-ink);
+}
+.bcRouteView .bcSiteRoot .bcHero .bcLead {
+  font-size: clamp(16px, 1.24vw, 20px) !important;
+  max-width: 48ch;
+  color: #c8c2d6;
+}
+html .bcRouteView .bcSiteRoot .glassStrong:not(.bcHeroCopy):not(.bcHeroPanel):not(.bcHotCard) {
+  background: #110f1ace !important;
+  border: 1px solid var(--plat-line) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html .bcRouteView .bcSiteRoot .bcHero .glassStrong:not(.bcHeroCopy):not(.bcHeroPanel):not(.bcHotCard) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background:
+    linear-gradient(90deg, #0d0b14 10%, #0d0b14bb 55%, #0d0b141a 98%),
+    url("/studio/chapters/metal.webp") right center/cover no-repeat !important;
+  padding: clamp(22px, 3vw, 46px) !important;
+}
+html
+  .bcRouteView[data-route="/account"]
+  .bcSiteRoot
+  .bcHero
+  .glassStrong:not(.bcHeroCopy):not(.bcHeroPanel):not(.bcHotCard) {
+  background:
+    linear-gradient(90deg, #0d0b14 22%, #0d0b14d9 45%, #0d0b1421 92%),
+    url("/assets/arisa-v5/portrait1440-FCRIWUJ2.webp") right -217px center / 92% auto no-repeat,
+    #0c0913 !important;
+}
+html .bcRouteView .bcSiteRoot [data-bc-variant],
+.bcRouteView .bcCommercePage [data-bc-variant] {
+  border-radius: 6px !important;
+  font: 540 15px/1.25 var(--bc-type) !important;
+  letter-spacing: 0;
+  box-shadow: none !important;
+  min-height: 44px;
+}
+html .bcRouteView .bcSiteRoot [data-bc-variant="primary"],
+.bcRouteView .bcCommercePage [data-bc-variant="primary"] {
+  color: #110c1c !important;
+  background: #e9e3fa !important;
+  border: 1px solid #efe9fa !important;
+}
+html .bcRouteView .bcSiteRoot [data-bc-variant="secondary"],
+.bcRouteView .bcCommercePage [data-bc-variant="secondary"] {
+  background: #211c30 !important;
+  color: #eee8fb !important;
+  border: 1px solid #b7a9ee36 !important;
+}
+html .bcRouteView .bcSiteRoot [data-bc-variant="ghost"],
+.bcRouteView .bcCommercePage [data-bc-variant="ghost"] {
+  color: #d9cbfe !important;
+}
+html .bcRouteView :is(.bcSiteRoot, .bcCommercePage) [data-bc-variant]:hover {
+  filter: brightness(1.11);
+}
+@media (min-width: 761px) and (max-width: 1030px) {
+  .bcRouteView .platHeader:has(.platHeaderActions) {
+    flex-wrap: wrap;
+  }
+  .bcRouteView .platHeader:has(.platHeaderActions) .platHeaderActions {
+    flex-basis: 100%;
+  }
+  .bcRouteView .platHeader .platNav {
+    gap: 20px;
+  }
+  .bcRouteView:not([data-route="/"]) .platHeader .platNav > a:last-child {
+    margin-left: 0;
+  }
+  .bcRouteView .platCommerceActions {
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 900px) {
+  .bcRouteView .platAboutHero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+  .bcAboutMirror > div {
+    aspect-ratio: 1.65;
+  }
+  .bcWorldsHead:before {
+    background-size: auto 125%;
+    background-position: 130% 36%;
+  }
+  .bcRouteView .bcCommercePage .bcCommerceHero:before {
+    background-size: cover;
+  }
+  .bcRouteView .bcCommercePage .bcCommerceHero:after {
+    background: linear-gradient(90deg, #0c0a13f7, #0c0a13a1);
+  }
+}
+@media (max-width: 760px) {
+  .bcRouteView:not([data-route="/"]):not([data-route="/spatial-preview"]) .platHeader {
+    width: 90%;
+    min-height: 0;
+    padding: max(9px, env(safe-area-inset-top)) 0 0;
+    gap: 2px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bcRouteView:not([data-route="/"]) .platNav > a {
+    font-size: clamp(12px, 3.42vw, 16px);
+    min-height: 45px;
+    justify-content: center;
+    min-width: 44px;
+  }
+  .bcRouteView:not([data-route="/"]) .platNav > a:first-child {
+    justify-content: start;
+  }
+  .bcRouteView .platHeaderActions {
+    padding: 7px 0 10px;
+    border-top: 1px solid var(--plat-line);
+  }
+  .bcRouteView .platHeaderActions .platCommerceActions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .bcRouteView .platHeaderActions [data-bc-variant] {
+    padding: 0 17px;
+  }
+  .bcWorldsHead {
+    min-height: clamp(235px, 31svh, 340px);
+    gap: 14px;
+    margin-inline: -22px;
+    padding-left: 22px;
+  }
+  .bcWorldsHead > * {
+    padding: 0;
+  }
+  .bcWorldsHead:before {
+    background-position: calc(100% + 133px) center;
+    background-size: auto 122%;
+  }
+  .bcWorldsHead:after {
+    background:
+      linear-gradient(90deg, #09080eee, #09080ea8 44%, #09080e27 94%),
+      linear-gradient(180deg, #09080e5e, transparent, #09080ef7);
+  }
+  .bcWorldsHead .platCatalogTitle h1 {
+    font-size: clamp(37px, 9.83vw, 62px);
+  }
+  .bcRouteView .platAboutTitle {
+    font-size: clamp(42px, 11.2vw, 72px);
+  }
+  .bcRouteView .platAboutHero {
+    padding-top: 14px;
+  }
+  .bcRouteView .platAboutLead {
+    font-size: 17px;
+  }
+  .bcRouteView .platAboutBlock p:not(.platEyebrow) {
+    font-size: 16px;
+  }
+  .bcAboutActions {
+    gap: 10px 19px;
+  }
+  .bcRouteView .platFilters button {
+    font-size: clamp(11px, 3.1vw, 15px);
+    padding-inline: clamp(4px, 1.65vw, 11px);
+  }
+  .bcRouteView .platFilters > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .bcRouteView .bcCommercePage .bcCommerceMain {
+    padding-block: 12px 52px;
+  }
+  .bcRouteView .bcCommercePage .bcCommerceHero {
+    padding: 24px 17px;
+  }
+  .bcRouteView .bcCommercePage .bcCommerceHero h1 {
+    font-size: clamp(37px, 10.3vw, 52px);
+  }
+  .bcRouteView .bcCommercePage .bcCommerceHero p {
+    font-size: 16px;
+  }
+  .bcRouteView .bcCommercePage .bcCommerceEyebrow {
+    overflow-wrap: anywhere;
+  }
+  html .bcRouteView .bcSiteRoot .bcHero .glassStrong:not(.bcHeroCopy):not(.bcHeroPanel):not(.bcHotCard) {
+    background:
+      linear-gradient(90deg, #0c0913f2, #0c0913cc),
+      url("/studio/chapters/metal.webp") right center/cover no-repeat !important;
+    padding: 21px 17px !important;
+  }
+  html
+    .bcRouteView[data-route="/account"]
+    .bcSiteRoot
+    .bcHero
+    .glassStrong:not(.bcHeroCopy):not(.bcHeroPanel):not(.bcHotCard) {
+    background:
+      linear-gradient(90deg, #0d0b14f5, #0d0b14a1 52%, #0d0b1480),
+      url("/assets/arisa-v5/portrait390-FY5IQQPB.webp") right center / auto 100% no-repeat,
+      #0c0913 !important;
+  }
+  .bcAppShell .platFooter {
+    padding-block: 28px 22px;
+  }
+  .bcAppShell .platFooterMain {
+    gap: 24px 15px;
+  }
+  .bcAppShell .platFooterGroup nav > a {
+    min-height: 44px;
+  }
+}
+@media (max-width: 380px) {
+  .bcRouteView:not([data-route="/"]) .platNav > a > span {
+    display: none;
+  }
+  .bcRouteView .platNav > a:last-child {
+    margin: 0;
+  }
+  .bcRouteView .platFilters button {
+    padding-inline: 4px;
+  }
+  .bcRouteView .spatialPage .spatialAbout .spatialActions {
+    justify-content: start;
+    gap: 0 18px;
+  }
+}
+@media (max-width: 1024px) and (orientation: portrait) {
+  .bcRouteView .platNav > a {
+    white-space: nowrap;
+  }
+}
+@keyframes bcOpenIris {
+  from {
+    clip-path: polygon(111% 0, 116% 0, 100% 100%, 100% 100%);
+    transform: translateX(2.8%);
+  }
+  to {
+    clip-path: polygon(0 0, 116% 0, 100% 100%, -16% 100%);
+    transform: none;
+  }
+}
+@keyframes bcCloseIris {
+  from {
+    clip-path: polygon(0 0, 0 0, -16% 100%, 0 100%);
+    transform: translateX(-2%);
+  }
+  to {
+    clip-path: polygon(0 0, 116% 0, 100% 100%, 0 100%);
+    transform: none;
+  }
+}
+@keyframes bcExitPane {
+  to {
+    transform: translateX(-3%) scale(0.98);
+    filter: brightness(0.58);
+  }
+}
+@keyframes bcReturnPane {
+  to {
+    transform: translateX(3%) scale(1.025);
+    filter: brightness(0.68);
+  }
+}
+@keyframes bcMountTitle {
+  from {
+    opacity: 0.16;
+    transform: translateY(22px);
+    clip-path: inset(0 0 64% 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0);
+  }
+}
+@keyframes bcChapterFocus {
+  from {
+    transform: scale(1.058);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduced-motion="1"])[data-bc-turn] .platBrand svg {
+    view-transition-name: bc-crown;
+  }
+  html[data-bc-turn]::view-transition-old(root),
+  html[data-bc-turn]::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation-duration: 0.56s;
+    animation-fill-mode: both;
+    animation-timing-function: cubic-bezier(0.61, 0.01, 0.19, 1);
+  }
+  html[data-bc-turn="forward"]::view-transition-new(root) {
+    animation-name: bcOpenIris;
+  }
+  html[data-bc-turn="forward"]::view-transition-old(root) {
+    animation-name: bcExitPane;
+  }
+  html[data-bc-turn="back"]::view-transition-new(root) {
+    animation-name: bcCloseIris;
+  }
+  html[data-bc-turn="back"]::view-transition-old(root) {
+    animation-name: bcReturnPane;
+  }
+  html[data-bc-print] .bcPortalPapers,
+  html[data-bc-print] .bcStudioScreen {
+    view-transition-name: bc-sheet;
+  }
+  html[data-bc-print] .bcStudioExposure {
+    animation: none !important;
+  }
+  html[data-bc-turn]::view-transition-group(bc-sheet),
+  html[data-bc-turn]::view-transition-group(bc-crown) {
+    animation-duration: 0.62s;
+    animation-timing-function: cubic-bezier(0.25, 0.74, 0.16, 1);
+  }
+  html[data-bc-turn]::view-transition-image-pair(bc-sheet) {
+    isolation: isolate;
+    overflow: hidden;
+  }
+  html:not([data-reduced-motion="1"]) :is(.bcWorldsHead, .bcCommerceHero):before {
+    animation: bcChapterFocus 2.1s cubic-bezier(0.23, 0.78, 0.29, 1) backwards;
+  }
+  html:not([data-reduced-motion="1"])
+    :is(.bcWorldsHead h1, .bcCommerceHero h1, .platAboutHero h1, .bcStudioHead h1, .bcSiteRoot .bcHero h1) {
+    animation: bcMountTitle 0.68s cubic-bezier(0.16, 0.82, 0.25, 1) backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bcAppShell :is(.platBrand, .platFooter, .bcStudio, .spatialPage, .bcOwner) * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+html[data-reduced-motion="1"] .bcAppShell :is(.platBrand, .platFooter, .bcStudio, .spatialPage, .bcOwner) * {
+  transition: none !important;
+  animation: none !important;
+}
+.bcRouteView .spatialCatalogPage .platCatalogPage {
+  padding-top: 26px;
+}
+.bcRouteView .spatialPage .spatialMaterial h2 {
+  letter-spacing: -0.04em;
+}
+.bcRouteView .bcSiteRoot .bcHero .glassStrong > .bcLead {
+  max-width: min(46ch, 64%);
+}
+.bcRouteView .bcSiteRoot .bcHero .glassStrong > div:not(.bcHeroCopy) {
+  max-width: 73%;
+}
+.bcRouteView .bcSiteRoot .bcHero .glassStrong > .bcLead {
+  line-height: 1.45;
+}
+.bcRouteView .bcSiteRoot .bcHero .glassStrong > div:has(+ h1) > span {
+  font-weight: 560 !important;
+  border-radius: 3px !important;
+  background: #140f20a6 !important;
+}
+.bcRouteView .bcSiteRoot .bcSection .glassStrong > div > div[style*="font-weight: 950"] {
+  font-weight: 570 !important;
+}
+@media (max-width: 760px) {
+  .bcRouteView .spatialCatalogPage .platCatalogPage {
+    padding-top: 0;
+  }
+  .bcRouteView .bcSiteRoot .bcHero .glassStrong > :is(.bcLead, div:not(.bcHeroCopy)) {
+    max-width: 100%;
+  }
+  .bcRouteView .bcSiteRoot .bcHero .glassStrong > div:has(+ h1) {
+    gap: 6px !important;
+  }
+  .bcRouteView .bcSiteRoot .bcHero .glassStrong > div:has(+ h1) > span {
+    padding: 6px 8px !important;
+  }
+  .bcRouteView .bcSiteRoot .bcHero .glassStrong .bcH1 {
+    font-size: clamp(32px, 9.45vw, 56px) !important;
+  }
+  .bcRouteView .bcSiteRoot .bcSection {
+    margin-top: 0 !important;
+  }
+}
+@media (min-width: 821px) and (max-width: 953px) {
+  .bcStudio .bcStudioTrack [role="status"] strong {
+    font-size: 20px;
+  }
+  .bcStudio .bcStudioTrack [role="status"] {
+    font-size: 13px;
+  }
+}
+@media (min-width: 1040px) and (max-height: 1040px) {
+  .bcStudio .bcStudioBody {
+    max-width: min(92%, 159svh);
+    padding-top: clamp(32px, 4svh, 56px);
+  }
+  .bcStudio .bcStudioHead {
+    margin-bottom: 3.6svh;
+  }
+  .bcStudio .bcStudioHead h1 {
+    font-size: clamp(48px, min(6vw, 8.8svh), 96px);
+  }
+  .bcStudio .bcStudioReel {
+    margin-top: 4.4svh;
+  }
+  .bcStudio .bcStudioStage {
+    grid-template-columns: minmax(0, 60%) minmax(0, 1fr);
+  }
+}
+.bcRouteView .spatialPage .spatialIndex[open] {
+  background: #06050aa8;
+  color: #f5f3fa;
+}
+.bcRouteView .spatialPage .spatialIndexFrame {
+  background: linear-gradient(156deg, #221c33 0%, #110f1a 49%);
+  border: 1px solid #c5b1f735;
+  border-radius: 7px;
+  padding: 18px 26px 14px;
+  margin-top: max(28px, env(safe-area-inset-top));
+  margin-bottom: max(24px, env(safe-area-inset-bottom));
+  width: min(560px, calc(100% - 36px));
+}
+.bcRouteView .spatialPage .spatialIndexFrame > header {
+  color: var(--plat-accent);
+  letter-spacing: 0.12em;
+}
+.bcRouteView .spatialPage .spatialIndexFrame > nav {
+  font-size: 15px;
+  justify-content: space-between;
+  padding-bottom: 3px;
+}
+.bcRouteView .spatialPage .spatialIndexFrame > nav button {
+  color: #cfc4ed;
+  padding: 0;
+}
+.bcRouteView .spatialPage .spatialIndexFrame > nav a {
+  text-decoration: none;
+  min-height: 45px;
+  font-size: 14px;
+  color: #ece8f5;
+}
+.bcRouteView .spatialPage .spatialIndexFrame > nav :is(button, a):hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.bcRouteView .spatialPage .spatialSearchLabel {
+  margin: 21px 0 11px;
+}
+.bcRouteView .spatialPage .spatialSearchLabel input {
+  margin-top: 12px;
+  min-height: 50px;
+  border-color: #b299eb44;
+  background: #09080eb8;
+  color: #fff;
+  border-radius: 2px;
+}
+.bcRouteView .spatialPage .spatialIndexCount,
+.bcRouteView .spatialPage .spatialIndexResults small,
+.bcRouteView .spatialPage .spatialIndexFrame footer {
+  color: #bcb4d4;
+}
+.bcRouteView .spatialPage .spatialIndexFrame footer a {
+  color: #ddcffb;
+}
+.bcRouteView .spatialPage .spatialIndexResults > button:hover strong {
+  color: var(--plat-accent);
+}
+.bcRouteView .spatialPage .spatialIndexCategories {
+  color: #bcb4d4;
+  gap: 2px;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.bcRouteView .spatialPage .spatialIndexCategories button {
+  padding: 0 9px;
+  border-radius: 3px;
+}
+.bcRouteView .spatialPage .spatialIndexCategories button[aria-pressed="true"] {
+  background: #b29cfc24;
+}
+@media (max-width: 600px) {
+  .bcRouteView .spatialPage .spatialIndexFrame {
+    margin-top: max(12px, env(safe-area-inset-top));
+    padding: 9px 16px;
+    width: calc(100% - 24px);
+  }
+  .bcRouteView .spatialPage .spatialIndexFrame > nav {
+    gap: 0 10px;
+    font-size: clamp(13px, 3.9vw, 16px);
+  }
+  .bcRouteView .spatialPage .spatialIndexFrame > nav:nth-of-type(2) {
+    gap: 0 12px;
+    justify-content: start;
+  }
+  .bcRouteView .spatialPage .spatialIndexFrame > nav a {
+    font-size: 14px;
+  }
+  .bcRouteView .spatialPage .spatialIndexFrame > footer {
+    display: flex;
+    margin-top: 8px;
+  }
+  .bcRouteView .spatialPage .spatialIndexCategories {
+    font-size: clamp(11px, 3.3vw, 15px);
+  }
+  .bcRouteView .spatialPage .spatialIndexCategories button {
+    padding: 0 6px;
+  }
+  .bcRouteView .spatialPage .spatialIndexResults button {
+    padding-block: 10px;
+  }
+  .bcRouteView .spatialPage .spatialIndexCount {
+    margin-top: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduced-motion="1"]) .spatialIndex[open] .spatialIndexFrame {
+    animation: bcMenuArrive 0.34s cubic-bezier(0.17, 0.71, 0.18, 1) backwards;
+  }
+}
+@keyframes bcMenuArrive {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.988);
+  }
+}

@@ -20,11 +20,15 @@ const Admin = React.lazy(() => import("./pages/Admin").then((module) => ({ defau
 const NexusLab = React.lazy(() =>
   import("../components/nexus/NexusLabPage").then((module) => ({ default: module.NexusLabPage })),
 );
+const Sites = React.lazy(() => import("../studio/Showcase"));
+const StudioEditor = React.lazy(() => import("../studio/Editor"));
 const SpatialHome = React.lazy(() => import("./SpatialHome"));
 
 const components: Record<SitePath, React.ComponentType> = {
   "/": SpatialHome,
   "/games": GamesCatalog,
+  "/sites": Sites,
+  "/admin/sites": StudioEditor,
   "/about": About,
   "/support": Support,
   "/privacy": Privacy,

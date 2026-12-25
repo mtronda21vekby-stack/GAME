@@ -9,6 +9,7 @@ import "./styles/chrome.css";
 import "./styles/overlays.css";
 import "./styles/dock-v2.css";
 import "./styles/platform.css";
+import "./styles/continuity.css";
 import { App } from "./App";
 import { registerSW } from "./pwa/registerSW";
 import { ErrorBoundary } from "./ErrorBoundary";

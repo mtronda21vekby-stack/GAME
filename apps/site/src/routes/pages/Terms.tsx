@@ -1,7 +1,7 @@
 import React from "react";
 import { Button } from "@blackcrown/ui";
-import { Icons, HeroArt } from "@blackcrown/assets";
-import { nav, navExternal } from "../../lib/nav";
+import { SiteHeader } from "../../components/SiteHeader";
+import { nav } from "../../lib/nav";
 import "../../styles/content-pages.css";
 
 function Pill(props: { children: React.ReactNode }) {
@@ -48,42 +48,7 @@ export function Terms() {
   return (
     <main className="bcSiteRoot">
       <section className="bcHero" style={{ minHeight: "auto" }}>
-        <div className="bcHeroBg" aria-hidden="true">
-          <img className="bcHeroAurora" alt="" src={HeroArt.aurora} />
-          <div className="bcHeroVignette" />
-          <div className="bcHeroNoise" style={{ backgroundImage: `url(${HeroArt.noise})` }} />
-        </div>
-
-        <header className="bcTop">
-          <button type="button" className="bcBrand" onClick={() => nav("/")} aria-label="BlackCrown Home">
-            <img alt="" src={Icons.crown} width="20" height="20" />
-            <div style={{ fontWeight: 950 }}>BlackCrown</div>
-          </button>
-
-          <nav className="bcNav" aria-label="Навигация">
-            <a className="bcLink" href="/about">
-              О проекте
-            </a>
-            <a className="bcLink" href="/support">
-              Поддержка
-            </a>
-            <a className="bcLink" href="/privacy">
-              Privacy
-            </a>
-            <a className="bcLink" href="/terms">
-              Terms
-            </a>
-          </nav>
-
-          <div className="bcRight">
-            <Button variant="secondary" onClick={() => nav("/account")}>
-              Аккаунт
-            </Button>
-            <Button variant="primary" leftIconSrc={Icons.play} onClick={() => navExternal("/game/")}>
-              Играть
-            </Button>
-          </div>
-        </header>
+        <SiteHeader />
 
         <div style={{ maxWidth: 980, margin: "0 auto", padding: "18px 14px 14px" }}>
           <div className="glassStrong" style={{ borderRadius: 22, padding: 18 }}>

@@ -28,11 +28,11 @@ export function CheckoutSuccess() {
 
   return (
     <main className="bcCommercePage" data-commerce-page="success">
-      <CommerceHeader backHref="/store" backLabel="Вернуться в Store" hideCart />
+      <CommerceHeader backHref="/store" backLabel="Вернуться в магазин" hideCart />
 
       <div className="bcCommerceMain">
         <section className="bcCommerceHero">
-          <span className="bcCommerceEyebrow">BLACKCROWN COMMERCE / ORDER STATUS</span>
+          <span className="bcCommerceEyebrow">BLACKCROWN / СТАТУС ЗАКАЗА</span>
           <h1>Заказ принят</h1>
           <p>Статус читается с сервера, а не из локального состояния браузера.</p>
         </section>
@@ -49,7 +49,7 @@ export function CheckoutSuccess() {
             <h2>Заказ не найден</h2>
             <p>Сервер не смог подтвердить этот ID заказа: {error}.</p>
             <div className="bcCommerceActions">
-              <Button variant="primary" onClick={() => nav("/store")}>Открыть Store</Button>
+              <Button variant="primary" onClick={() => nav("/store")}>Открыть магазин</Button>
               <Button variant="secondary" onClick={() => nav("/support")}>Поддержка</Button>
             </div>
           </section>

@@ -152,18 +152,17 @@ export function Store() {
 
       <div className="bcCommerceMain">
         <section className="bcCommerceHero">
-          <span className="bcCommerceEyebrow">BLACKCROWN COMMERCE / SERVER-VALIDATED FLOW</span>
-          <h1>Store</h1>
+          <span className="bcCommerceEyebrow">BLACKCROWN / КОЛЛЕКЦИЯ</span>
+          <h1>Магазин</h1>
           <p>
-            Предметы BlackCrown теперь проходят через корзину и отдельный checkout. Цена и состав заказа повторно
-            проверяются сервером перед созданием заказа.
+            Выбери предметы для своей коллекции. Перед оформлением мы проверим состав и цену заказа.
           </p>
           <div className="bcCommercePills">
             <span className="bcCommercePill bcCommercePill--accent">Корзина: {cartCount}</span>
             <span className="bcCommercePill">Коллекция: {ownedIds.length}</span>
             <span className="bcCommercePill">Избранное: {storeState.wishlist.length}</span>
             <span className="bcCommercePill" data-entitlements-state={entitlementsState}>
-              {entitlementsState === "ready" ? "SERVER OWNERSHIP" : entitlementsState === "loading" ? "SYNCING OWNERSHIP" : "OWNERSHIP OFFLINE"}
+              {entitlementsState === "ready" ? "Коллекция обновлена" : entitlementsState === "loading" ? "Синхронизация" : "Коллекция офлайн"}
             </span>
           </div>
           {notice ? <div className="bcCommerceNotice" role="status">{notice}</div> : null}

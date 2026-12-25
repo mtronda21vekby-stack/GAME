@@ -83,7 +83,10 @@ export function GamesCatalog() {
   const games = platformGames.filter(game => (category === "Все игры" || category === game.genre) && `${game.title} ${game.description}`.toLocaleLowerCase("ru").includes(query.trim().toLocaleLowerCase("ru")));
   return (
     <div className="platPage spatialCatalogPage"><a className="platSkip" href="#main">К содержимому</a><PlatformHeader active="games" /><main id="main" className="platCatalogPage platContainer">
-      <p className="platEyebrow">01 / КОЛЛЕКЦИЯ BLACKCROWN</p><div className="platCatalogTitle"><h1>Твой следующий мир.</h1><p>Каждая игра — отдельная история.<br />Выбирай настроение и начинай.</p></div>
+      <header className="bcWorldsHead">
+        <p className="platEyebrow">BLACKCROWN / ИГРЫ</p>
+        <div className="platCatalogTitle"><h1>Твой следующий<br/><span>мир.</span></h1></div>
+      </header>
       <div className="platFilters"><div role="group" aria-label="Жанр игры">{["Все игры", "Экшн", "Исследование", "Симуляторы"].map(item => <button type="button" key={item} onClick={() => setCategory(item)} aria-pressed={category === item}>{item}</button>)}</div><label className="platSearch"><span>Поиск</span><input type="search" placeholder="Название игры" value={query} onChange={event=>setQuery(event.target.value)} /></label></div>
       <p className="platResultCount" role="status">Найдено: {games.length}</p>
       <div className="platGameGrid">{games.map(game => <GameCard key={game.id} game={game} index={platformGames.indexOf(game)+1} />)}</div>
