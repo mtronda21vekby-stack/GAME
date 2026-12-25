@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, type RefObject } from "react";
 import { compactSculpture, downloadSculpture, type SculptureDownload } from "./sculptureDownload";
 import { isNoraStriking, observeAtriumCover } from "../../noraIntro";
+import { warmSeaRelief } from "./WaveField";
 import { SpatialSceneRuntime } from "./SpatialSceneRuntime";
 
 export type SpatialSceneHandle = { crownHit:(x:number,y:number)=>boolean; strike:()=>void; dispose: () => void; touchCloth:(x?:number,y?:number)=>boolean; setDetailOpen:(open:boolean)=>void;setPaused:(paused:boolean)=>void;syncScroll:()=>void };
@@ -13,15 +14,25 @@ const SpatialScene = forwardRef<SpatialSceneHandle, Props>(function SpatialScene
   settings.current = { crownMetal, worldIndex, visibleGames, paused, detailOpen, detailFocus };
   useImperativeHandle(ref, () => ({ crownHit(x,y){return runtimeRef.current?.crownHit(x,y)??false;},strike(){runtimeRef.current?.strike();},dispose() { runtimeRef.current?.dispose(); runtimeRef.current = null; },touchCloth(x,y){return runtimeRef.current?.touchCloth(x,y)??false;},setDetailOpen(open){runtimeRef.current?.setDetailOpen(open);},setPaused(value){runtimeRef.current?.setPaused(value);},syncScroll(){runtimeRef.current?.syncScroll();} }), []);
   useEffect(() => {
-    let alive = true;
+    let alive = true, pending = 0;
     let download: SculptureDownload | undefined;
     let unsubscribe: (() => void) | undefined;
     const initialize = () => {
       if (!alive || !hostRef.current || !stageRef.current || runtimeRef.current) return;
       if (isNoraStriking()) {
         // Start one transfer now, even if the player is paused during a punch.
-        download ??= downloadSculpture(window.matchMedia(compactSculpture).matches, onProgress);
-        unsubscribe ??= observeAtriumCover(initialize);
+        if (!download) {
+          download = downloadSculpture(window.matchMedia(compactSculpture).matches, onProgress);
+          warmSeaRelief(download.controller.signal);
+        }
+        unsubscribe ??= observeAtriumCover(() => {
+          // Nora dispatches the tracking cue inside her own draw. Give that
+          // frame to the compositor before opening a second WebGL context.
+          if (isNoraStriking()) return;
+          unsubscribe?.();
+          unsubscribe = undefined;
+          pending = requestAnimationFrame(initialize);
+        });
         return;
       }
       unsubscribe?.();
@@ -37,7 +48,7 @@ const SpatialScene = forwardRef<SpatialSceneHandle, Props>(function SpatialScene
     };
     const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) initialize(); };
     initialize(); window.addEventListener("pageshow", onPageShow);
-    return () => { alive = false; unsubscribe?.(); download?.controller.abort(); window.removeEventListener("pageshow", onPageShow); runtimeRef.current?.dispose(); runtimeRef.current = null; };
+    return () => { alive = false; cancelAnimationFrame(pending); unsubscribe?.(); download?.controller.abort(); window.removeEventListener("pageshow", onPageShow); runtimeRef.current?.dispose(); runtimeRef.current = null; };
   }, [stageRef, onStatus, onProgress]);
   useEffect(() => { runtimeRef.current?.setCrownMetal(crownMetal,settings.current.paused); }, [crownMetal]);
   useEffect(() => { runtimeRef.current?.setWorld(worldIndex, visibleGames); }, [worldIndex, visibleGames]);

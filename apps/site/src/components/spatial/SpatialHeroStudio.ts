@@ -4,20 +4,31 @@ import { PMREMGenerator } from "three/src/extras/PMREMGenerator.js";
 /** A dark photographic studio, captured once. No visible cards or extra props. */
 export function createHeroStudio(renderer:WebGLRenderer,compact:boolean) {
   const width=compact?256:512,height=width/2,pixels=new Float32Array(width*height*4);
-  const glow=(u:number,v:number,x:number,y:number,sx:number,sy:number)=>{
-    const dx=Math.min(Math.abs(u-x),1-Math.abs(u-x))/sx,dy=(v-y)/sy;
-    return Math.exp(-2*(dx*dx+dy*dy));
+  // Each softbox is separable. Keep both curves in double precision and
+  // round only once, when the final radiance is written into the HDR map.
+  const light=(u:number,v:number,sx:number,sy:number)=>{
+    const horizontal=new Float64Array(width),vertical=new Float64Array(height);
+    for(let x=0;x<width;x++){
+      const gap=Math.abs((x+.5)/width-u),dx=Math.min(gap,1-gap)/sx;
+      horizontal[x]=Math.exp(-2*dx*dx);
+    }
+    for(let y=0;y<height;y++){
+      const dy=((y+.5)/height-v)/sy;
+      vertical[y]=Math.exp(-2*dy*dy);
+    }
+    return {horizontal,vertical};
   };
+  const a=light(.86,.64,compact?.072:.058,.2),b=light(.55,.57,.026,.29);
+  const c=light(.97,.56,.031,.22),d=light(.76,.86,.22,.09);
+  const e=light(.73,.55,.18,.26),f=light(.18,.51,.047,.22);
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-    const u=(x+.5)/width,v=(y+.5)/height,i=(y*width+x)*4;
-    // Broad softboxes describe the brow and jaw; the narrow strips stay as rims.
-    // A low opposite reflection separates black metal from the black background.
-    const key=glow(u,v,.86,.64,compact?.072:.058,.2)*(compact?7.8:6.9);
-    const cyan=glow(u,v,.55,.57,.026,.29)*5.8;
-    const violet=glow(u,v,.97,.56,.031,.22)*2.5;
-    const ceiling=glow(u,v,.76,.86,.22,.09)*.8;
-    const bounce=glow(u,v,.73,.55,.18,.26)*(compact?.62:.52);
-    const counter=glow(u,v,.18,.51,.047,.22)*1.7;
+    const i=(y*width+x)*4;
+    const key=a.horizontal[x]*a.vertical[y]*(compact?7.8:6.9);
+    const cyan=b.horizontal[x]*b.vertical[y]*5.8;
+    const violet=c.horizontal[x]*c.vertical[y]*2.5;
+    const ceiling=d.horizontal[x]*d.vertical[y]*.8;
+    const bounce=e.horizontal[x]*e.vertical[y]*(compact?.62:.52);
+    const counter=f.horizontal[x]*f.vertical[y]*1.7;
     pixels[i]=.018+key*.94+cyan*.57+violet*.88+ceiling*.82+bounce*.72+counter;
     pixels[i+1]=.024+key*.97+cyan*.59+violet*.53+ceiling*.91+bounce*.78+counter*.58;
     pixels[i+2]=.033+key+cyan+violet+ceiling+bounce+counter*.82;

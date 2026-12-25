@@ -97,6 +97,8 @@ export class CrownParticles {
   private readonly pixel = { value: 1 };
   private readonly day = { value: 0 };
   private dots?: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  private metal?: THREE.MeshStandardMaterial;
+  private warmed = false;
   private readonly crest = new THREE.Box3();
   private scale = 1;
   private extent = 0;
@@ -140,6 +142,21 @@ export class CrownParticles {
     this.dots.name = "Crown surface samples";
     this.dots.frustumCulled = false;
     crown.add(this.dots);
+    // Only the dedicated crown finish can be suppressed independently.
+    // Keep the first real draw for texture upload before a manual assembly.
+    const metal = crown.material;
+    if (metal instanceof THREE.MeshStandardMaterial && metal.visible) {
+      let shared = false;
+      model.traverse(node => {
+        if (node === crown || !(node instanceof THREE.Mesh)) return;
+        const other = node.material;
+        if (Array.isArray(other) ? other.includes(metal) : other === metal) shared = true;
+      });
+      if (!shared) {
+        this.metal = metal;
+        this.dots.onAfterRender = () => { this.warmed = true; };
+      }
+    }
   }
   // The parent is still the complete GLB even where fragments have been clipped.
   hit(point: THREE.Vector2, camera: THREE.Camera) {
@@ -191,10 +208,17 @@ export class CrownParticles {
     this.pixel.value = ratio * this.scale;
     this.day.value = day;
     if (this.dots) this.dots.visible = mix < 1;
+    // At mix=0 every head value is >= 0 and uCut=-.08, so the PBR pass
+    // discards every fragment. Keep the parent mesh for transforms and hits.
+    if (this.metal && this.warmed) this.metal.visible = mix !== 0;
     return mix;
   }
   dispose() {
     if (!this.dots) return;
+    if (this.metal) this.metal.visible = true;
+    this.metal = undefined;
+    this.warmed = false;
+    this.dots.onAfterRender = THREE.Object3D.prototype.onAfterRender;
     this.dots.removeFromParent();
     this.dots.geometry.dispose();
     this.dots.material.dispose();

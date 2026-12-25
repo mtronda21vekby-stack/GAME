@@ -68,13 +68,19 @@ export function mountCatalogSea(canvas: HTMLCanvasElement, initial: number, play
     if (!still && (travel < 1 || flight.ocean.responding || (!playing && !conserve))) schedule();
     else last = 0;
   }
+  let bufferWidth = 0, bufferHeight = 0;
   function resize() {
     const w = Math.max(1, canvas.clientWidth),
       h = Math.max(1, canvas.clientHeight);
     compact = w < 800;
+    const ratio = Math.min(devicePixelRatio, compact ? 1.55 : 1.2, Math.sqrt(1350000 / (w * h)));
+    // The initial ResizeObserver notification often repeats the synchronous
+    // mount size. Reassigning canvas.width even to itself resets its buffer.
+    if (w === bufferWidth && h === bufferHeight && ratio === renderer.getPixelRatio()) return;
+    bufferWidth = w;
+    bufferHeight = h;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    const ratio = Math.min(devicePixelRatio, compact ? 1.55 : 1.2, Math.sqrt(1350000 / (w * h)));
     renderer.setDrawingBufferSize(w, h, ratio);
     schedule();
   }
@@ -105,7 +111,10 @@ export function mountCatalogSea(canvas: HTMLCanvasElement, initial: number, play
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", motionChanged, { signal });
   stage.addEventListener("pointerdown", touch, { passive: true, signal });
   stage.addEventListener("pointermove", touch, { passive: true, signal });
-  canvas.addEventListener("webglcontextrestored", resize, { signal });
+  canvas.addEventListener("webglcontextrestored", () => {
+    bufferWidth = 0;
+    resize();
+  }, { signal });
   document.addEventListener("visibilitychange", visibilityChanged, { signal });
   return {
     update(next: number, playback: boolean) {

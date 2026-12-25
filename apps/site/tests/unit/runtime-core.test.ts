@@ -80,17 +80,17 @@ describe("shared active frame loop", () => {
 describe("renderer viewport identity", () => {
   it("updates a DPR-only backing change, while stable CSS size and DPR do no resize work", () => {
     vi.stubGlobal("window", { devicePixelRatio: 3 });
-    const renderer = { setPixelRatio: vi.fn(), setSize: vi.fn() };
+    const renderer = { setDrawingBufferSize: vi.fn() };
     const host = Object.create(RendererHost.prototype) as RendererHost;
     Object.assign(host, { renderer, width: 0, height: 0, pixelRatio: 0, dprCap: 1.5 });
     host.resize(393, 852);
-    expect(renderer.setPixelRatio).toHaveBeenLastCalledWith(1.5);
+    expect(renderer.setDrawingBufferSize).toHaveBeenLastCalledWith(393, 852, 1.5);
     Object.assign(window, { devicePixelRatio: 1 });
     host.resize(393, 852);
-    expect(renderer.setPixelRatio).toHaveBeenLastCalledWith(1);
-    expect(renderer.setSize).toHaveBeenCalledTimes(2);
+    expect(renderer.setDrawingBufferSize).toHaveBeenLastCalledWith(393, 852, 1);
+    expect(renderer.setDrawingBufferSize).toHaveBeenCalledTimes(2);
     host.resize(393, 852);
-    expect(renderer.setSize).toHaveBeenCalledTimes(2);
+    expect(renderer.setDrawingBufferSize).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -146,6 +146,7 @@ export class SpatialGalleryStage {
   }
   pointer(event:PointerEvent){
     if(event.pointerType!=="mouse")return;const panel=(event.target as Element).closest<HTMLElement>(".spatialGamePanel");
+    if(!panel&&!this.hoverId)return;
     if(panel?.dataset.gameId!==this.hoverId)this.clearPointer();
     this.hoverId=panel?.dataset.gameId??"";
     const b=panel?.getBoundingClientRect();this.hoverX=b?Math.max(-1,Math.min(1,(event.clientX-b.left)/b.width*2-1)):0;this.hoverY=b?Math.max(-1,Math.min(1,(event.clientY-b.top)/b.height*2-1)):0;

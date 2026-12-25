@@ -69,9 +69,10 @@ export class RendererHost {
     if (!force && safeWidth === this.width && safeHeight === this.height && pixelRatio === this.pixelRatio) return;
     this.width = safeWidth;
     this.height = safeHeight;
-    if (force || pixelRatio !== this.pixelRatio) this.renderer.setPixelRatio(pixelRatio);
+    // setPixelRatio reallocates the previous canvas. Apply both sizes in
+    // the same call, without clearing the multisample buffer twice.
     this.pixelRatio = pixelRatio;
-    this.renderer.setSize(safeWidth, safeHeight, false);
+    this.renderer.setDrawingBufferSize(safeWidth, safeHeight, pixelRatio);
   }
 
   dispose() {

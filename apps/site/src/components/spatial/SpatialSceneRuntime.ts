@@ -12,6 +12,7 @@ import { platformGames } from "../../lib/platformGames";
 import { disposeModel, finishMetal } from "../platform/crownModel";
 import { prefersStaticPlatform } from "../platform/usePlatformParallax";
 import { compactSculpture, downloadSculpture, type SculptureDownload } from "./sculptureDownload";
+import { nextUploadFrame, uploadSculpture } from "./prepareSculpture";
 import { SPATIAL_BRAND_MODEL } from "./brandModel";
 import { adaptSpatialBrand } from "./SpatialBrandAdapter";
 import { SpatialAtmosphere, SPATIAL_ATMOSPHERE_QUALITY } from "./SpatialAtmosphere";
@@ -76,7 +77,7 @@ export class SpatialSceneRuntime {
   private newBudget(){return new RuntimeBudget(this.compactQuery.matches
     ? {warmupMs:180,windowMs:500,pressureWindows:1,recoveryWindows:6,cooldownMs:3500,maxLevel:1}
     : {});}
-  private idleTimer=0;
+  private idlePending=false;
   private resting=false;
   private clothAfter=0;
   private markWarm=false;
@@ -131,14 +132,14 @@ export class SpatialSceneRuntime {
       // Fetch while the studio lighting is generated. The async parser resumes
       // after this synchronous constructor has installed the camera and observers.
       void this.loadBrand(initial);
-      this.buildLighting();this.configureBloom();this.createRefraction();this.installObservers();this.resize();
+      this.buildLighting(!!initial);this.configureBloom();this.createRefraction();this.installObservers();this.resize();
       this.budget.suspend(this.budgetInactive(),frameLoop.now());
       this.progress=this.journey.snap(this.desiredProgress);
     } catch(error) { this.dispose(); throw error; }
   }
 
-  private buildLighting() {
-    this.environment=createHeroStudio(this.rendererHost!.renderer,this.compact);this.scene.environment=this.environment.texture;
+  private buildLighting(deferStudio:boolean) {
+    if(!deferStudio)this.installStudio();
     this.scene.add(new THREE.HemisphereLight(0xc2d7e0,0x090d15,.17));
     this.keyLight.position.set(-5,8,5);
     this.faceLight.position.set(1,0,9);this.faceLight.intensity=this.compact?.92:.65;
@@ -146,6 +147,11 @@ export class SpatialSceneRuntime {
     this.accentLight.position.set(2,2,4);
     this.scene.add(this.keyLight,this.faceLight,this.edgeLight,this.accentLight);
     this.scene.add(this.anatomyLight,this.anatomyLight.target,this.spineLight,this.spineLight.target);
+  }
+
+  private installStudio(){
+    this.environment=createHeroStudio(this.rendererHost!.renderer,this.compact);
+    this.scene.environment=this.environment.texture;
   }
 
   private async loadBrand(initial?:SculptureDownload) {
@@ -162,8 +168,20 @@ export class SpatialSceneRuntime {
       const bytes=await download.bytes;
       if(this.disposed||this.brandAbort!==controller)return;
       this.options.onProgress(bytes.byteLength,bytes.byteLength,"prepare");
+      if(initial)await nextUploadFrame(controller.signal);
+      if(controller.signal.aborted)return;
+      if(!this.environment&&!this.contextLost&&!this.restoring)this.installStudio();
+      if(initial)await nextUploadFrame(controller.signal);
+      if(controller.signal.aborted)return;
       const gltf=await new GLTFLoader().parseAsync(bytes,url.slice(0,url.lastIndexOf("/")+1));
       if(this.disposed||this.brandAbort!==controller){disposeModel(gltf.scene);return;}
+      if(initial&&!this.contextLost&&!this.restoring){
+        try{
+          await uploadSculpture(this.rendererHost!.renderer,gltf.scene,controller.signal);
+          await nextUploadFrame(controller.signal);
+        }catch{/* Normal first use still owns any unprepared texture. */}
+        if(controller.signal.aborted){disposeModel(gltf.scene);return;}
+      }
       if(SPATIAL_BRAND_MODEL.finish==="blackcrown-metal")finishMetal(gltf.scene);
       finishHeroMaterials(gltf.scene,url===SPATIAL_BRAND_MODEL.mobileUrl,this.crown);
       const adapted=adaptSpatialBrand(gltf.scene,SPATIAL_BRAND_MODEL.fitSpan);
@@ -173,13 +191,25 @@ export class SpatialSceneRuntime {
       this.brandRevision++;
       previous.forEach(disposeModel);
       if(this.contextLost||this.restoring)return; // Recovery prepares the latest attached CPU model.
-      // Compile the LAB material even on the first mobile visit. Only defer capture passes.
+      // Warm first-use pipelines while the poster or Nora still covers the stage.
       let warmed=true;
-      try{warmed=await this.prepareShaders(this.compact&&!this.brandReady);}
+      try{
+        if(initial && this.bloom){
+          await nextUploadFrame(controller.signal);
+          if(controller.signal.aborted||this.contextLost||this.restoring)return;
+          await this.bloom?.prepareFilters(controller.signal);
+        }
+        if(controller.signal.aborted||this.contextLost||this.restoring)return;
+        warmed=await this.prepareShaders(this.compact&&!this.brandReady&&!initial,!!initial);
+      }
       catch{warmed=false;}
       if(this.disposed||this.brandAbort!==controller||this.contextLost||this.restoring)return;
       this.options.stage.dataset.shaderWarmup=warmed?"ready":"fallback";
 
+      if(initial){
+        await nextUploadFrame(controller.signal);
+        if(controller.signal.aborted||this.contextLost||this.restoring)return;
+      }
       this.brandReady=true;this.options.stage.dataset.brandReady="1";
       this.resize();this.requestFrame();this.options.onStatus("ready");
       this.budget.reset(frameLoop.now());
@@ -199,16 +229,21 @@ export class SpatialSceneRuntime {
     }
   }
 
-  private async prepareShaders(compileOnly=false){
+  private async prepareShaders(compileOnly=false,staged=false){
     this.shaderAbort?.abort();const controller=this.shaderAbort=new AbortController();
-    const sceneReady=await(this.bloom?this.bloom.warmup(controller.signal):prepareSceneShaders(this.rendererHost!.renderer,this.scene,this.camera,controller.signal));
+    const sceneReady=await(this.bloom?this.bloom.warmup(controller.signal):prepareSceneShaders(this.rendererHost!.renderer,this.scene,this.camera,controller.signal,{reflectionBudgetMs:3}));
     if(controller.signal.aborted||this.disposed||this.contextLost&&!this.restoring)return false;
     // compile() includes the LAB material. On phones avoid two extra optics
     // renders and a full canvas repaint behind the poster before the first draw.
     if(compileOnly||this.reduced||this.constrained||!this.refraction)return sceneReady;
     const renderer=this.rendererHost!.renderer,context=renderer.getContext(),host=this.options.host;
     let visibility:{value:string;priority:string}|undefined;
-    const nativeReady=await this.refraction.warmup(controller.signal,sampler=>{
+    // During the intro, warm only the output we actually present. On desktop
+    // the HDR composer never shows the native LAB tile. Its backup program is
+    // already compiled above. Recovery outside the intro still warms both.
+    if(staged)await nextUploadFrame(controller.signal);
+    if(controller.signal.aborted)return false;
+    const nativeReady=(staged&&!!this.bloom)||await this.refraction.warmup(controller.signal,sampler=>{
       visibility={value:host.style.getPropertyValue("visibility"),priority:host.style.getPropertyPriority("visibility")};
       host.style.setProperty("visibility","hidden","important");
       renderer.clear();this.drawOpticsPreparation(sampler,false,SPATIAL_NATIVE_WARMUP_SIZE);
@@ -217,10 +252,15 @@ export class SpatialSceneRuntime {
       finally{if(visibility?.value)host.style.setProperty("visibility",visibility.value,visibility.priority);else host.style.removeProperty("visibility");}
     });
     if(controller.signal.aborted||this.disposed||this.contextLost&&!this.restoring)return false;
+    if(staged&&this.compact)return sceneReady&&nativeReady;
+    if(staged)await nextUploadFrame(controller.signal);
+    if(controller.signal.aborted)return false;
     const hdrReady=!this.bloom||await this.refraction.warmup(controller.signal,sampler=>this.drawOpticsPreparation(sampler,false),"hdr");
     if(controller.signal.aborted||this.disposed||this.contextLost&&!this.restoring)return false;
     // Real final-output states and the linear background are prepared while the
     // loader still owns readiness; every offscreen target is transient.
+    if(staged)await nextUploadFrame(controller.signal);
+    if(controller.signal.aborted)return false;
     const opticsReady=this.reduced||this.constrained||!this.refraction?true:await this.refraction.warmup(controller.signal,sampler=>this.drawOpticsPreparation(sampler));
     return sceneReady&&nativeReady&&hdrReady&&opticsReady;
   }
@@ -562,7 +602,8 @@ export class SpatialSceneRuntime {
     if(heroOpacity!==this.heroAlpha){
       this.heroAlpha=heroOpacity;
       this.options.stage.style.setProperty("--spatial-hero-ui-opacity",String(heroOpacity));
-      this.options.stage.dataset.heroUiHidden=heroOpacity===0?"1":"0";
+      const hidden=heroOpacity===0?"1":"0";
+      if(this.options.stage.dataset.heroUiHidden!==hidden)this.options.stage.dataset.heroUiHidden=hidden;
     }
     // The footer follows native document travel, outside the camera rail.
     const visible=heroTravel+2*this.viewportHeight-this.stageHeight-this.studioRange;
@@ -678,16 +719,24 @@ export class SpatialSceneRuntime {
     if(document.hidden){this.clearPointer();this.cancelGrab();this.releaseOptics();this.stop();}else this.requestFrame();
   };
   private stop(){
-    window.clearTimeout(this.idleTimer);this.idleTimer=0;this.resting=false;
+    this.idlePending=false;this.resting=false;
     frameLoop.cancel(this.frame);this.frame=0;this.lastFrame=0;
   }
   private requestFrame=()=>{
-    if(this.idleTimer){window.clearTimeout(this.idleTimer);this.idleTimer=0;}
+    this.idlePending=false;
     if(!this.disposed&&!this.contextLost&&!this.frame&&this.inView&&!document.hidden)this.frame=frameLoop.request(this.tick,"spatial-scene");
   };
 
   private tick=(now:number)=>{
     this.frame=0;if(this.disposed||this.contextLost||!this.inView||document.hidden||!this.rendererHost)return;
+    // Compare presentation timestamps, not a timeout followed by a second
+    // wait for RAF. A native 30 Hz display must not step down to 15 Hz.
+    // Input clears idlePending immediately, including on an already queued RAF.
+    if(this.idlePending && now-this.lastFrame<(this.compact?30.5:23)){
+      this.frame=frameLoop.request(this.tick,"spatial-idle");
+      return;
+    }
+    this.idlePending=false;
     const cpuStart=performance.now();
     const delta=this.lastFrame?now-this.lastFrame:16.67;
     this.lastFrame=now;
@@ -792,7 +841,8 @@ export class SpatialSceneRuntime {
     if(settledPointer&&!this.crown.moving&&!this.flight.ocean.responding&&this.elapsed-this.struckAt>1.1&&!this.frame&&!(this.cloth.visible&&(this.grab||this.cloth.responding))&&!this.detailMotion.active&&
       this.progress===this.desiredProgress&&!this.options.stage.closest("[data-case-chrome-held]")){
       this.resting=true;
-      this.idleTimer=window.setTimeout(this.requestFrame,this.compact?36:24);
+      this.idlePending=true;
+      this.frame=frameLoop.request(this.tick,"spatial-idle");
     }else this.requestFrame();
   };
   /** The one complete render boundary: capture + final scene/composer. */

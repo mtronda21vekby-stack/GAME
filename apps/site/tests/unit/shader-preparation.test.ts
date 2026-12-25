@@ -28,6 +28,22 @@ function fixture() {
 }
 
 describe("cancellable shader preparation", () => {
+  it("yields between expensive program reflections and honours cancellation", async () => {
+    const f = fixture(), next = readyProgram(true);
+    f.program.isReady.mockReturnValue(true);
+    f.program.getUniforms.mockImplementation(() => { time += 5; return {}; });
+    f.properties.get.mockReturnValue({
+      currentProgram: f.program, programs: new Map([["first", f.program], ["second", next]])
+    });
+    const ready = prepareSceneShaders(f.renderer as unknown as WebGLRenderer, f.scene, f.camera,
+      f.controller.signal, { reflectionBudgetMs: 3 });
+    expect(f.program.getAttributes).toHaveBeenCalledOnce();
+    expect(next.getUniforms).not.toHaveBeenCalled();
+    f.controller.abort();
+    expect(await ready).toBe(false);
+    advance(20);
+    expect(next.getUniforms).not.toHaveBeenCalled();
+  });
   it("does not submit or poll an already aborted/lost owner", async () => {
     const aborted = fixture(); aborted.controller.abort();
     expect(await aborted.prepare()).toBe(false);

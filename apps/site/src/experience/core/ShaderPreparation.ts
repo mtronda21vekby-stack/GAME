@@ -1,6 +1,6 @@
 import type { Camera, Material, Scene, WebGLRenderer } from "three";
 
-export type ShaderPreparationOptions = { timeoutMs?: number; pollMs?: number };
+export type ShaderPreparationOptions = { timeoutMs?: number; pollMs?: number; reflectionBudgetMs?: number };
 type ReadyProgram = { program: unknown; isReady: () => boolean; getUniforms: () => unknown; getAttributes: () => unknown };
 type CapturedProgram = { owner: ReadyProgram; handle: unknown };
 
@@ -50,6 +50,7 @@ export function prepareSceneShaders(
   const timeout = bounded(options.timeoutMs, 2500, 60_000);
   const interval = Math.min(timeout, bounded(options.pollMs, 10, 250));
   const deadline = performance.now() + timeout;
+  const slice = options.reflectionBudgetMs ?? Infinity;
   let context: WebGLRenderingContext | WebGL2RenderingContext;
   let programs: CapturedProgram[] | null;
   try {
@@ -84,6 +85,9 @@ export function prepareSceneShaders(
       if (settled) return;
       try {
         if (unavailable() || performance.now() >= deadline) { finish(false); return; }
+        // A ready program may still block the first time its uniforms are
+        // reflected. Yield between programs during an animated foreground.
+        const start = performance.now();
         for (const program of pending) {
           // Abort/context checks precede every possible GL readiness query.
           if (unavailable() || program.owner.program !== program.handle || program.handle == null) { finish(false); return; }
@@ -98,6 +102,7 @@ export function prepareSceneShaders(
           program.owner.getAttributes();
           if (settled || unavailable() || program.owner.program !== program.handle) { finish(false); return; }
           pending.delete(program);
+          if (performance.now() - start >= slice) break;
         }
         if (unavailable()) { finish(false); return; }
         if (!pending.size) { finish(true); return; }

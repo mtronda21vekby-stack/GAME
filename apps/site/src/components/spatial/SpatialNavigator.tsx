@@ -10,24 +10,37 @@ export function SpatialNavigator({category,onCategory,onGame,disabled,openSignal
   const [chapter,setChapter]=useState("Начало");
   useEffect(()=>{
     let raf=0;const sections=["spatial-start","spatial-games","spatial-transition","spatial-lab","spatial-sites","spatial-outro"],names=["Начало","Игры","Переход","Лаборатория","Сайты","Продолжение"];
+    // Chapter anchors are in document space. Remeasure them only when
+    // layout changes, leaving the scroll handler free of layout reads.
+    const anchors=sections.map(id=>document.getElementById(id));
+    let positions:number[]=[],height=0,bottom=0,active=-1;
     const read=()=>{
       raf=0;
-      // With the short footer the final section cannot always reach the chapter marker.
-      const bottom=document.documentElement.scrollHeight-innerHeight;
-      const atEnd=bottom>0 && window.scrollY>=bottom-2;
+      const y=window.scrollY;
       let index=0;
-      sections.forEach((id,i)=>{
-        if((document.getElementById(id)?.getBoundingClientRect().top??Infinity)<innerHeight*.42)index=i;
-      });
-      setChapter(atEnd?names[names.length-1]:names[index]);
+      for(let i=0;i<positions.length;i++)if(positions[i]<y+height*.42)index=i;
+      if(bottom>0&&y>=bottom-2)index=names.length-1;
+      if(index!==active){active=index;setChapter(names[index]);}
+    };
+    const measure=()=>{
+      const y=window.scrollY;
+      positions=anchors.map(node=>node?node.getBoundingClientRect().top+y:Infinity);
+      height=innerHeight;
+      bottom=document.documentElement.scrollHeight-height;
+      if(raf)cancelAnimationFrame(raf);
+      read();
     };
     const scroll=()=>{if(!raf)raf=requestAnimationFrame(read);};
-    read();
+    const observer=new ResizeObserver(measure);
+    observer.observe(document.body);
+    for(const anchor of anchors)if(anchor)observer.observe(anchor);
+    measure();
     window.addEventListener("scroll",scroll,{passive:true});
-    window.addEventListener("resize",scroll);
+    window.addEventListener("resize",measure);
     return()=>{
+      observer.disconnect();
       window.removeEventListener("scroll",scroll);
-      window.removeEventListener("resize",scroll);
+      window.removeEventListener("resize",measure);
       cancelAnimationFrame(raf);
     };
   },[]);

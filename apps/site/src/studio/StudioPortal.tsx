@@ -48,6 +48,9 @@ export function StudioPortal({ children, paused }: { children: React.ReactNode; 
     let distance = 0,
       from = 0,
       previous = -1;
+    const setInert = (node: HTMLElement, value: boolean) => {
+      if (node.inert !== value) node.inert = value;
+    };
     const draw = () => {
       const t =
         distance > 1
@@ -65,10 +68,10 @@ export function StudioPortal({ children, paused }: { children: React.ReactNode; 
       el.style.setProperty("--paper-fan", String(stack));
       el.style.setProperty("--paper-veil", String(t));
       const overlapped = distance > 1;
-      if (browser) browser.inert = overlapped && t < 0.66;
-      surface.inert = overlapped && t > 0.1;
-      lab.inert = overlapped && t > 0.34;
-      presentation.inert = overlapped && t < 0.48;
+      if (browser) setInert(browser, overlapped && t < 0.66);
+      setInert(surface, overlapped && t > 0.1);
+      setInert(lab, overlapped && t > 0.34);
+      setInert(presentation, overlapped && t < 0.48);
     };
     const measure = () => {
       const linear =
@@ -138,7 +141,7 @@ export function StudioPortal({ children, paused }: { children: React.ReactNode; 
                     const work = collection[(front + i) % n];
                     return (
                       <span key={work.id} className="bcPortalPaper" data-layer={i} aria-hidden="true">
-                        <img src={work.cover} alt="" draggable="false" />
+                        <img src={work.cover} alt="" draggable="false" decoding="async" />
                       </span>
                     );
                   })}

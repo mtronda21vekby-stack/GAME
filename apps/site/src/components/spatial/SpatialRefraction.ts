@@ -74,7 +74,7 @@ export class SpatialRefraction {
       try {
         renderer.setRenderTarget(preparation.target);
         if(this.disposed||this.failed||signal.aborted||context.isContextLost()||renderer.getContext()!==context)return false;
-        ready=prepareSceneShaders(renderer,this.scene,this.camera,preparation.controller.signal);
+        ready=prepareSceneShaders(renderer,this.scene,this.camera,preparation.controller.signal,{reflectionBudgetMs:3});
       } finally {
         try{renderer.setRenderTarget(previous);}
         finally {

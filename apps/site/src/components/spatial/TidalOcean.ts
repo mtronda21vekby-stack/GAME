@@ -8,18 +8,24 @@ import {WaveField} from "./WaveField";
 // projected area. The far rows are for the narrow strip near the horizon.
 function patch(compact:boolean){
   const nx=compact?88:168,ny=compact?88:128;
-  const xyz=[],index=[];
+  // Build directly into the GPU upload arrays on the first visible frame.
+  const xyz=new Float32Array((nx+1)*(ny+1)*3),index=new Uint16Array(nx*ny*6);
+  let cursor=0;
   for(let j=0;j<=ny;j++){
     const f=j/ny,d=-1.65+15*f+128*f**4;
+    const span=(compact?2.6:5)+Math.max(0,d)*(compact?.88:1.44);
     for(let i=0;i<=nx;i++){
-      xyz.push((2*i/nx-1)*((compact?2.6:5)+Math.max(0,d)*(compact?.88:1.44)),d,0);
       const k=i+j*(nx+1);
-      if(i<nx&&j<ny)index.push(k,k+1,k+nx+1,k+nx+1,k+1,k+nx+2);
+      xyz[k*3]=(2*i/nx-1)*span;xyz[k*3+1]=d;
+      if(i<nx&&j<ny){
+        index[cursor++]=k;index[cursor++]=k+1;index[cursor++]=k+nx+1;
+        index[cursor++]=k+nx+1;index[cursor++]=k+1;index[cursor++]=k+nx+2;
+      }
     }
   }
   const geo=new THREE.BufferGeometry();
-  geo.setAttribute("position",new THREE.Float32BufferAttribute(xyz,3));
-  geo.setIndex(index);
+  geo.setAttribute("position",new THREE.BufferAttribute(xyz,3));
+  geo.setIndex(new THREE.BufferAttribute(index,1));
   return geo;
 }
 

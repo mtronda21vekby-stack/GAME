@@ -26,8 +26,11 @@ const folds=`
     // The rim is pinned. A released impulse propagates in material coordinates.
     vec2 q=p-.5;
     float rim=smoothstep(0.,.12,min(.5-abs(q.x),.5-abs(q.y)));
-    vec2 h=p-uClothHover.xy;
-    float response=-.145*exp(-dot(h,h)*54.)*uClothHover.z;
+    float response=0.;
+    if(uClothHover.z!=0.){
+      vec2 h=p-uClothHover.xy;
+      response=-.145*exp(-dot(h,h)*54.)*uClothHover.z;
+    }
     for(int i=0;i<4;i++){
       vec4 hit=uClothHits[i];
       float age=max(0.,uClothTime-hit.z);
@@ -78,10 +81,12 @@ const folds=`
     x*=mix(.08,1.,opening);
     z+=sin((p.x-.5)*6.283185)*.16*(1.-opening);
     y+=sin(p.x*3.141593)*.08*(1.-opening);
-    vec2 grabDelta=p-uClothDrag.xy;
-    float grab=exp(-dot(grabDelta,grabDelta)*13.)*rim*uClothMotion;
-    x+=uClothDrag.z*grab*.74;y+=uClothDrag.w*grab*.64;
-    z+=length(uClothDrag.zw)*.55*grab;
+    if(uClothDrag.z!=0.||uClothDrag.w!=0.){
+      vec2 grabDelta=p-uClothDrag.xy;
+      float grab=exp(-dot(grabDelta,grabDelta)*13.)*rim*uClothMotion;
+      x+=uClothDrag.z*grab*.74;y+=uClothDrag.w*grab*.64;
+      z+=length(uClothDrag.zw)*.55*grab;
+    }
     // A conservative capture cutoff can now enclose every profile and gesture.
     x=clamp(x,-.86,.86);y=clamp(y,-.86,.86);z=clamp(z,-1.15,1.15);
     // A diagonal crease irons the live LAB mesh onto the selected screen.
