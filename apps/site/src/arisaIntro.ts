@@ -1,11 +1,16 @@
+import { mountSwitch } from "./appearance/switch";
+import { daylight } from "./appearance/daylight";
+import introStyleUrl from "./appearance/intro.css?url";
+
 /** One intro per fresh home entry. The avatar and its renderer stay out of the app bundle. */
-const playerURL = "/assets/arisa-v5/intro-T7CR6K6I.js";
+const playerURL = "/assets/arisa-v5/intro-IMDDLAEB.js";
 type Player = {
   mount: (
     parent: HTMLElement,
     options: {
       embedded: boolean;
       autoplay: boolean;
+      daylight: () => number;
       onReveal: () => void;
       onEnd: () => void;
     }
@@ -30,6 +35,14 @@ function connectIntro(host: HTMLElement, release: () => void, signal: AbortSigna
     @media(max-width:375px){header .collections{margin-right:11px}header .collections button{font-size:13px}header .mark{font-size:11px;gap:6px}header .mark svg{width:23px}}
     @media(max-width:335px){header .mark{font-size:10px}header .collections{margin-right:6px}header button.skip{gap:4px;font-size:12px}}
   `;
+  host.toggleAttribute("data-quiet", document.documentElement.dataset.reducedMotion === "1");
+  const sheet = document.createElement("link");
+  sheet.rel = "stylesheet";
+  sheet.href = introStyleUrl;
+  host.shadowRoot?.append(sheet);
+  const dial = document.createElement("button");
+  signal.addEventListener("abort", mountSwitch(dial), { once: true });
+  header.insertBefore(dial, skip);
   const group = document.createElement("nav");
   group.className = "collections";
   group.setAttribute("aria-label", "Разделы BLACKCROWN");
@@ -158,13 +171,22 @@ export function startArisaIntro(replay = false) {
     { signal, capture: true }
   );
 
-  const load: Promise<Player> = import(/* @vite-ignore */ playerURL);
+  // Warm this isolated stylesheet in parallel with the player import.
+  const link = document.createElement("link");
+  link.rel = "preload";
+  link.as = "style";
+  link.href = introStyleUrl;
+  document.head.append(link);
+  signal.addEventListener("abort", () => link.remove(), { once: true });
+
+  const load: Promise<Player> = import(/* @vite-ignore */ new URL(playerURL, location.origin).href);
   load
     .then(({ mount }) => {
       if (signal.aborted) return;
       if (!eligible() || !root.isConnected) return release();
       player = mount(document.body, {
         embedded: true,
+        daylight,
         autoplay: document.documentElement.dataset.reducedMotion !== "1",
         onReveal: reveal,
         onEnd: release

@@ -31,7 +31,7 @@ uniform vec3 uEye,uSun,uMirror;
 uniform vec4 uBeacon,uTravel;
 uniform vec2 uBearing;
 uniform vec2 uMount;
-uniform float uClock,uWave,uDetail;
+uniform float uClock,uWave,uDetail,uDay;
 float sq(float x){return x*x;}
 float sat(float x){return clamp(x,0.,1.);}
 float streak(float x,float width){return 1./(1.+sq(x/width));}
@@ -53,6 +53,13 @@ vec3 sky(vec3 d){
   float glow=streak(r,.117);
   c+=vec3(.43,.136,.084)*glow;
   c+=vec3(.32,.13,.053)*streak(r,.046);
+  if(uDay>0.){
+    vec3 morning=mix(vec3(.986,.889,.823),vec3(.59,.71,.89),smoothstep(.015,.27,h));
+    morning=mix(morning,vec3(.362,.47,.734),smoothstep(.15,.64,h));
+    morning+=smoothstep(.12,.35,h)*(.025*wisp+.043*sin(bank*47.-2.));
+    morning+=vec3(.24,.17,.09)*glow;
+    c=mix(c,morning,uDay);
+  }
   vec3 limit=mix(vec3(.993,.864,.729),vec3(1.04,.757,.49),glow);
   return mix(min(c,limit),vec3(1.43,1.048,.764),1.-smoothstep(.031,.0325,r));
 }
@@ -100,6 +107,7 @@ vec3 water(vec3 p,vec3 d){
   }
   float fresnel=sq(sq(1.-sat(ray.y)));
   vec3 c=mix(vec3(.04,.032,.088),vec3(.269,.24,.45),facet*facet+.24*fresnel);
+  c=mix(c,mix(vec3(.265,.35,.474),vec3(.69,.807,.90),facet*facet+.24*fresnel),uDay);
   c+=vec3(.298,.265,.32)*fresnel;
   c*=1.-.76*shadow;
   c+=vec3(1.,.45,.214)*light*(.28+1.43*facet)*(1.-.73*shadow);
@@ -157,6 +165,19 @@ vec3 foundry(vec3 p,vec3 d,vec3 m){
     iron+=glow*pass*(1.45*streak(line,.21)+.46*streak(line,1.12))*(m.y+.57*m.z+.26*f+.42*bevel);
   }
   if(uWave>=0.)iron+=vec3(.72,.57,1.)*streak(length(p.xy-vec2(0.,6.))-uWave*15.,.53);
+  // The highlights track the same machined panels and cut as the night shot.
+  if(uDay>0.){
+    float facet=clamp(.715+.504*f-.18*shine+.128*gleam,.42,.989);
+    vec3 pearl=vec3(.972,.965,.998)*facet;
+    pearl+=vec3(.066,.048,.009)*streak(h+r*.53-2.,3.);
+    pearl=mix(pearl,vec3(.415,.378,.579)+vec3(.407,.309,.223)*gleam,clamp(m.y*.72,0.,.62));
+    pearl+=vec3(.042,.027,.031)*bevel;
+    pearl=mix(pearl,vec3(.46,.372,.568)+vec3(.225,.126,.096)*gleam,clamp(m.z*.57,0.,1.));
+    pearl-=vec3(.194,.201,.12)*cut*shine;
+    pearl+=.012*pitch*f+.27*seam;
+    if(uWave>=0.)pearl+=vec3(.76,.51,.24)*streak(length(p.xy-vec2(0.,6.))-uWave*15.,.53);
+    iron=mix(iron,pearl+.085*iron,uDay);
+  }
   return iron;
 }
 vec3 vault(vec3 p,vec3 d,vec3 m){
@@ -212,7 +233,15 @@ void main(){
     c+=vec3(.91,.57,.85)*(line+streak(r-4.,.19)*.18);
   }
   float shadow=1.-.49*smoothstep(-11.,2.,uEye.z);
-  if(kind>.5)c*=mix(1.,shadow,smoothstep(.5,1.,kind));
+  if(kind>.5)c*=mix(1.,shadow,smoothstep(.5,1.,kind)*(1.-uDay*.9));
+  if(kind>2.5 && uDay>0.){
+    if(kind<3.5) c=mix(c,vec3(.914,.899,.948),uDay*.24);
+    else if(kind<5.5) {
+      vec3 porcelain=vec3(.71,.694,.826)+vec3(.1,.094,.079)*m.x;
+      porcelain+=c*vec3(.396,.428,.32);
+      c=mix(c,porcelain,uDay);
+    }else c=mix(c,vec3(.131,.124,.205)+c*.897,uDay);
+  }
   c*=1.-.42*uDetail;
   c+=.012*(noise2(gl_FragCoord.xy)-.5);
   gl_FragColor=vec4(max(c,vec3(0.))*max(c,vec3(0.)),1.);
@@ -221,7 +250,7 @@ void main(){
 
 export function flightFinish(){
   return new THREE.ShaderMaterial({
-    uniforms:{uTravel:{value:new THREE.Vector4(0,1,0,0)},uRotor:{value:new THREE.Vector2(1,0)},uBearing:{value:new THREE.Vector2(Math.sin(beacon.turn),Math.cos(beacon.turn))},uBeacon:{value:new THREE.Vector4(beacon.x,beacon.y,beacon.z,beacon.r)},uMount:{value:new THREE.Vector2()},uEye:{value:new THREE.Vector3()},uSun:{value:new THREE.Vector3()},uMirror:{value:new THREE.Vector3()},uClock:{value:0},uWave:{value:-1},uDetail:{value:0}},
+    uniforms:{uDay:{value:0},uTravel:{value:new THREE.Vector4(0,1,0,0)},uRotor:{value:new THREE.Vector2(1,0)},uBearing:{value:new THREE.Vector2(Math.sin(beacon.turn),Math.cos(beacon.turn))},uBeacon:{value:new THREE.Vector4(beacon.x,beacon.y,beacon.z,beacon.r)},uMount:{value:new THREE.Vector2()},uEye:{value:new THREE.Vector3()},uSun:{value:new THREE.Vector3()},uMirror:{value:new THREE.Vector3()},uClock:{value:0},uWave:{value:-1},uDetail:{value:0}},
     vertexShader:vertex,fragmentShader:fragment,side:THREE.DoubleSide,toneMapped:false,
   });
 }

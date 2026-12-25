@@ -1,0 +1,217 @@
+/* The control is shared across the document and the player's shadow tree. */
+button.bcDial {
+  --dial-size: clamp(84px, 6.5vw, 106px);
+  --dial-travel: 0;
+  --cool: calc(1 - var(--dial-travel));
+  --warm: var(--dial-travel);
+  --amount: calc(100% * var(--warm));
+  position: relative;
+  flex: 0 0 var(--dial-size);
+  width: var(--dial-size);
+  min-width: var(--dial-size);
+  height: max(46px, calc(var(--dial-size) * 0.54));
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 100%;
+  place-items: center;
+  justify-content: stretch;
+  border: none;
+  border-radius: calc(var(--dial-size) * 0.14);
+  background: none;
+  color: inherit;
+  isolation: isolate;
+  pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  text-shadow: none;
+  transform: none;
+  outline-offset: 4px;
+}
+button.bcDial:active {
+  transform: none;
+}
+button.bcDial:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.bcDial .bcTrack {
+  width: var(--dial-size);
+  height: calc(var(--dial-size) * 0.53);
+  position: relative;
+  box-sizing: border-box;
+  border-radius: calc(var(--dial-size) * 0.146);
+  background: linear-gradient(166deg, #050507 10%, #0c0b10 85%, #141319);
+  box-shadow:
+    0 1px 1px #ffffff24,
+    0 -1px 1px #0005,
+    inset 1px 2px 5px #010106e0;
+}
+.bcDial .bcTrack::before,
+.bcDial .bcCap::before,
+.bcDial .bcCap::after,
+.bcDial .bcRim::before,
+.bcDial .bcRim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.bcDial .bcTrack::before {
+  opacity: var(--warm);
+  background: linear-gradient(160deg, #d6d6da 0%, #f6f6f7 65%, #faf8f7);
+  box-shadow:
+    0 1px 1px #fffe,
+    0 -1px 1px #dcdae580,
+    inset 1px 2px 5px #35313f30;
+}
+.bcDial .bcCap {
+  display: block;
+  position: absolute;
+  inset: 5.4% auto auto 2.9%;
+  width: 47.2%;
+  height: 89.2%;
+  border-radius: 24%;
+  transform: translateX(var(--amount));
+  background: linear-gradient(147deg, #38363e, #3e3e46 43%, #25252c 96%);
+  box-shadow:
+    0 2px 5px #000b,
+    inset 0 1px 0.5px #dad7f669,
+    inset 0 -1.5px 2px #14111b;
+}
+.bcDial .bcCap::before {
+  opacity: var(--warm);
+  background: linear-gradient(152deg, #fff 2%, #faf9f8 42%, #e7e6e7);
+  box-shadow:
+    inset 0 1px 2px white,
+    inset 1px -1px 1px #a09caa54,
+    0 3px 6px #231f3947;
+}
+.bcDial .bcCap::after {
+  background: radial-gradient(ellipse at 19% 100%, #ababff36, transparent 68%);
+  opacity: var(--cool);
+  box-shadow: inset 0 0 0 0.5px #fff2;
+}
+.bcDial .bcRim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.bcDial .bcRim::before,
+.bcDial .bcRim::after {
+  padding: clamp(1px, calc(var(--dial-size) / 66), 2px);
+  box-sizing: border-box;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.bcDial .bcRim::before {
+  opacity: var(--cool);
+  background: conic-gradient(
+    from calc(-139deg * var(--warm)),
+    transparent 129deg,
+    #cac6ff9e 154deg,
+    #edeeff 195deg,
+    #fff 226deg,
+    #d0d2ff 253deg,
+    transparent 289deg
+  );
+}
+.bcDial .bcRim::after {
+  opacity: var(--warm);
+  background: conic-gradient(
+    from calc(-54deg + 133deg * var(--cool)),
+    transparent 10deg,
+    #ffd073 48deg,
+    #ffaf27 101deg,
+    #ffc255 138deg,
+    transparent 180deg
+  );
+}
+.bcDial .bcHalo {
+  filter: drop-shadow(-1px 1px 2px #9b98ff) drop-shadow(-1px 2px 5px #9585ffdd);
+  opacity: var(--cool);
+}
+.bcDial .bcHalo::after,
+.bcDial .bcEmber::before {
+  display: none;
+}
+.bcDial .bcEmber {
+  filter: drop-shadow(1px -1px 2px #ffb028) drop-shadow(2px -2px 5px #ffad21ca);
+  opacity: var(--warm);
+}
+.bcDial .bcSurface {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transition:
+    transform 0.12s,
+    filter 0.18s;
+  pointer-events: none;
+}
+.bcDial canvas.bcPixels {
+  display: block;
+  position: absolute;
+  inset: 22%;
+  width: 56%;
+  height: 56%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 2px rgb(215 211 255 / calc(0.42 * var(--cool))));
+}
+.bcDial * {
+  pointer-events: none;
+}
+@media (hover: hover) {
+  button.bcDial:hover .bcSurface {
+    filter: brightness(1.1);
+  }
+}
+button.bcDial:active .bcSurface {
+  transform: scale(0.962);
+}
+button.bcDial[data-drag] {
+  cursor: grabbing;
+}
+@media (max-width: 1000px), (max-height: 540px) {
+  button.bcDial {
+    --dial-size: 76px;
+  }
+}
+@media (max-width: 420px) {
+  button.bcDial {
+    --dial-size: 70px;
+  }
+}
+@media (max-width: 360px) {
+  button.bcDial {
+    --dial-size: 64px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button.bcDial .bcSurface {
+    transition: none;
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .bcDial .bcTrack {
+    border: 1px solid ButtonText;
+  }
+  .bcDial .bcCap {
+    border: 2px solid Highlight;
+  }
+}
+
+.bcDial .bcSymbol {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  font: 500 20px/1 system-ui;
+}

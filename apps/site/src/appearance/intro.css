@@ -1,0 +1,113 @@
+@import "./switch.css";
+
+header .bcDial {
+  margin-left: clamp(20px, 2.2vw, 38px);
+}
+@media (min-width: 880px) {
+  header .collections {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  header .skip {
+    margin-left: auto;
+  }
+}
+@media (max-width: 680px) {
+  header button.bcDial {
+    margin-left: 12px;
+  }
+}
+@media (max-width: 470px) {
+  :host {
+    --edge: max(13px, 3.4vw);
+  }
+  header .mark {
+    font-size: 11px;
+    gap: 6px;
+    letter-spacing: 0.075em;
+  }
+  header .mark svg {
+    width: 25px;
+  }
+  header .collections {
+    margin-right: clamp(8px, 3.4vw, 16px);
+  }
+  header .collections button,
+  header button.skip {
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+@media (max-width: 384px) {
+  header .mark {
+    font-size: 10px;
+  }
+  header button.bcDial {
+    margin-left: 8px;
+  }
+  header .collections {
+    margin-right: 9px;
+  }
+}
+@media (max-width: 359px) {
+  header .mark {
+    font-size: 0;
+    gap: 0;
+    letter-spacing: 0;
+  }
+  header .mark svg {
+    width: 30px;
+  }
+  header button.bcDial {
+    margin-left: 16px;
+  }
+  header .collections {
+    margin-right: 13px;
+  }
+}
+:host([data-day]) {
+  color: #1a1726;
+}
+:host([data-day]) .mark svg g {
+  fill: currentColor;
+}
+:host([data-day]) :is(.mark, button) {
+  text-shadow: none;
+}
+:host([data-day]) button:hover {
+  color: #4e3190;
+}
+:host([data-day]) .hit svg {
+  color: #5f418a;
+  filter: none;
+}
+:host([data-day]) .progress {
+  background: #34275635;
+}
+:host([data-day]) .progress :is(b),
+:host([data-day]) .progress::before,
+:host([data-day]) .progress::after {
+  background: #382953;
+}
+:host([data-day]) button:focus-visible {
+  outline-color: #50308a;
+}
+:host(:not([data-active])[data-day]:not([data-leave])) .shell {
+  background: #f3f2f7;
+}
+:host([data-leave]) header button.bcDial {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :host {
+    transition: color 0.18s;
+  }
+  :host([data-quiet]) {
+    transition: none;
+  }
+  :host([data-quiet]) button.bcDial .bcSurface {
+    transform: none;
+    transition: none;
+  }
+}

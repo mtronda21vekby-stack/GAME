@@ -1,4 +1,25 @@
-import { useId } from "react";
+import { useId, useSyncExternalStore } from "react";
+import { isDay, observeDaylight } from "../../appearance/daylight";
+import { SPATIAL_BRAND_MODEL } from "./brandModel";
+
+const morning = {
+  portraitPosterUrl: "/assets/daylight-v1/sun-skull-phone.webp",
+  mediumPosterUrl: "/assets/daylight-v1/sun-skull-medium.webp",
+  widePosterUrl: "/assets/daylight-v1/sun-skull-wide.webp",
+};
+
+// Keep the early paint and no-WebGL fallback matched to the selected studio.
+export function SculpturePlate() {
+  const light = useSyncExternalStore(observeDaylight, isDay, () => false);
+  const plates = light ? morning : SPATIAL_BRAND_MODEL;
+  return (
+    <picture>
+      <source media="(max-aspect-ratio:55/100)" srcSet={plates.portraitPosterUrl} />
+      <source media="(max-aspect-ratio:92/100)" srcSet={plates.mediumPosterUrl} />
+      <img className="spatialBrandPoster" src={plates.widePosterUrl} alt="" width="1440" height="900" {...{fetchpriority:"high"}} />
+    </picture>
+  );
+}
 
 /** Quiet background keeps the native interface complete before WebGL is available. */
 export function SpatialPoster() {

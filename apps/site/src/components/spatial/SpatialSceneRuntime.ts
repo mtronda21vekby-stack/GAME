@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { CameraRig } from "../../experience/camera/CameraRig";
 import { RendererHost } from "../../experience/core/RendererHost";
+import { DAYLIGHT_FRAME, daylight } from "../../appearance/daylight";
 import { frameLoop } from "../../experience/core/FrameLoop";
 import { RuntimeBudget } from "../../experience/quality/QualityManager";
 import { prepareSceneShaders } from "../../experience/core/ShaderPreparation";
@@ -48,6 +49,8 @@ export class SpatialSceneRuntime {
   private worldIndices:readonly number[]=platformGames.map((_,index)=>index);
   private readonly atmosphereOrigin = new THREE.Vector3();
   private readonly accentLight = new THREE.PointLight(WORLD_ACCENTS[0],5,22,2);
+  private readonly warmKey = new THREE.Color(0xffe7ce);
+  private readonly paleEdge = new THREE.Color(0xc1d5ff);
   private readonly faceLight = new THREE.DirectionalLight(0xe6e4f2,1);
   private readonly edgeLight = new THREE.DirectionalLight(0xb39ae8,1);
   private readonly keyLight = new THREE.DirectionalLight(0xe3e8e9,3.05);
@@ -473,6 +476,7 @@ export class SpatialSceneRuntime {
     this.pointerQuery.addEventListener("change",this.clearPointer);
     window.addEventListener("pointermove",this.onPointer,{passive:false});document.addEventListener("visibilitychange",this.onVisibility);
     window.addEventListener("spatialcasehandoff",this.onCaseHandoff);
+    window.addEventListener(DAYLIGHT_FRAME,this.refreshExposure);
   }
   // iOS changes innerHeight repeatedly when the toolbar moves. Geometry is
   // based on svh. ResizeObserver owns genuine host and section size changes.
@@ -651,6 +655,13 @@ export class SpatialSceneRuntime {
     this.budget.suspend(this.budgetInactive(),frameLoop.now());
     this.applyBudget();if(changed)void this.loadBrand();
   };
+  private refreshExposure=()=>{
+    // The intro renders the moving light itself. Only update the covered,
+    // stationary second canvas at the stops so it is ready for the reveal.
+    const amount=daylight();
+    if(this.paused&&amount>0&&amount<1&&this.options.host.closest("[inert]"))return;
+    this.requestFrame();
+  };
   private onCaseHandoff=()=>{this.gallery.invalidate();this.requestFrame();};
   private onVisibility=()=>{
     this.budget.suspend(this.budgetInactive(),frameLoop.now());
@@ -819,6 +830,8 @@ export class SpatialSceneRuntime {
     const age=t-this.struckAt;
     const wave=!this.reduced&&age<1.1&&passage<.68?age/1.1:-1;
     const pulse=wave<0?0:Math.sin(Math.PI*Math.pow(wave,.66))**2;
+    const sun=daylight();
+    this.flight.setDaylight(sun);
     this.flight.update(this.camera,this.reduced?0:t,wave,this.detail,p,this.journeyStops?.projects,this.reduced);
     this.bloom?.setLabPresence(lab);
     const opening=this.compact?1-THREE.MathUtils.smoothstep(p,0,spatialArrivalEnd(this.journeyStops)):0;
@@ -863,6 +876,10 @@ export class SpatialSceneRuntime {
       this.anatomyLight.intensity*=1+(.5+pulse*3.4)*side;
       if(!this.reduced)this.keyLight.intensity*=1-.21*side;
     }
+    this.keyLight.color.set(0xe3e8e9).lerp(this.warmKey,sun*.68);
+    this.edgeLight.color.lerp(this.paleEdge,sun*.64);
+    this.keyLight.intensity*=1+.24*sun;
+    this.faceLight.intensity+=.28*sun;
     this.accentLight.intensity=5+120*pulse;
     this.anatomyLight.position.add(mount);
     this.anatomyLight.target.position.add(mount);
@@ -933,6 +950,7 @@ export class SpatialSceneRuntime {
     window.removeEventListener("scroll",this.onScroll);window.removeEventListener("resize",this.onViewportResize);window.removeEventListener("pointermove",this.onPointer);document.removeEventListener("visibilitychange",this.onVisibility);
     window.removeEventListener("pointerdown",this.onGrabStart);window.removeEventListener("pointerup",this.onGrabEnd);window.removeEventListener("pointercancel",this.onGrabEnd);
     window.removeEventListener("spatialcasehandoff",this.onCaseHandoff);
+    window.removeEventListener(DAYLIGHT_FRAME,this.refreshExposure);
     delete this.options.stage.dataset.brandReady;delete this.options.stage.dataset.shaderWarmup;delete this.options.stage.dataset.heroUiHidden;
     delete this.options.stage.dataset.runtimeQuality;delete this.options.stage.dataset.contextState;
     this.cloth.setOptics(null,1,1,0);this.cloth.setDepthOptics(null,this.camera.near,this.camera.far);this.refraction?.dispose();

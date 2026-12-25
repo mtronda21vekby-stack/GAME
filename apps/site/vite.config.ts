@@ -24,7 +24,30 @@ export default defineConfig({
     },
   }, {
     name: "blackcrown-build-identity",
-    transformIndexHtml: () => [{ tag: "meta", attrs: { name: "bc-site-build", content: siteBuild }, injectTo: "head" }],
+    transformIndexHtml: () => [
+      { tag: "meta", attrs: { name: "bc-site-build", content: siteBuild }, injectTo: "head" },
+      { tag: "script", injectTo: "head", children: `
+      // Match the saved setting before the cover, stylesheet and player arrive.
+      (function () {
+        var day = false;
+        try { day = localStorage.getItem("bc.appearance.v1") === "day"; } catch (_) {}
+        document.documentElement.dataset.bcTheme = day ? "day" : "night";
+        if (day) {
+          document.querySelector('meta[name="color-scheme"]').content = "light";
+          document.querySelector('meta[name="theme-color"]').content = "#f3f2f7";
+        }
+        // On phones start fetching the same responsive poster before the React route loads.
+        if (window.location.pathname === "/" && window.matchMedia("(max-aspect-ratio:55/100)").matches) {
+          var poster = document.createElement("link");
+          poster.rel = "preload";
+          poster.as = "image";
+          poster.href = day ? "/assets/daylight-v1/sun-skull-phone.webp" : "/experience/blackcrown-skull/sculpt-v4/flight.webp";
+          poster.fetchPriority = "high";
+          document.head.appendChild(poster);
+        }
+      })();
+      ` },
+    ],
   }],
   define: { "import.meta.env.VITE_APP_COMMIT": JSON.stringify(siteBuild) },
   resolve: {

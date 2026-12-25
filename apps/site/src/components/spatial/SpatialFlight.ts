@@ -239,6 +239,9 @@ export class SpatialFlight extends THREE.Group {
     this.renderOrder=1;
     this.add(this.split,this.basin,this.shore,this.vault);
   }
+  setDaylight(amount:number){
+    this.finish.uniforms.uDay.value=amount;
+  }
   mount(x:number,y:number){
     this.finish.uniforms.uMount.value.set(x,y);
   }

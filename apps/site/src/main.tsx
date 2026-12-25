@@ -10,6 +10,9 @@ import "./styles/overlays.css";
 import "./styles/dock-v2.css";
 import "./styles/platform.css";
 import "./styles/continuity.css";
+import "./appearance/switch.css";
+import "./appearance/day.css";
+import { installDaylight } from "./appearance/daylight";
 import { App } from "./App";
 import { registerSW } from "./pwa/registerSW";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -60,6 +63,7 @@ function installCrashHooks() {
 }
 
 applySitePrefs();
+installDaylight();
 startArisaIntro();
 installCrashHooks();
 

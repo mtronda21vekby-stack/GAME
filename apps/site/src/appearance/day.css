@@ -1,0 +1,669 @@
+/* The dial sits beside the crown, outside navigation and commerce actions. */
+.bcRouteView .platHeader > .bcDial {
+  margin-right: auto;
+}
+.bcRouteView .spatialPage > .platHeader {
+  gap: 10px;
+}
+.bcRouteView .spatialPage > .platHeader .platNav {
+  padding: 0;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+@media (min-width: 761px) and (max-width: 1180px) {
+  .bcRouteView:not([data-route="/"]) .platHeader:has(.platHeaderActions) {
+    flex-wrap: wrap;
+  }
+  .bcRouteView:not([data-route="/"]) .platHeader .platHeaderActions {
+    flex: 1 0 100%;
+    border-top: 1px solid var(--plat-line);
+    padding-top: 8px;
+    justify-content: flex-end;
+  }
+}
+@media (min-width: 761px) and (max-width: 855px) {
+  .bcRouteView:not([data-route="/"]):not([data-route="/spatial-preview"]) .platHeader {
+    gap: 15px;
+  }
+  .bcRouteView:not([data-route="/"]) .platHeader .platNav {
+    gap: 15px;
+  }
+  .bcRouteView:not([data-route="/"]) .platHeader .platNav a {
+    font-size: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .bcRouteView:not([data-route="/"]):not([data-route="/spatial-preview"]) .platHeader {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .bcRouteView:not([data-route="/"]) .platHeader :is(.platNav, .platHeaderActions) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 1000px) {
+  .bcRouteView .spatialPage > .platHeader {
+    gap: 0;
+  }
+  .bcRouteView .spatialPage > .platHeader .bcDial {
+    margin-left: 70px;
+  }
+  .bcRouteView .spatialPage .bcMobileSites {
+    min-width: 44px;
+  }
+}
+@media (max-width: 460px) {
+  .bcRouteView .spatialPage .spatialNavLabel {
+    display: none;
+  }
+  .bcRouteView .spatialPage .spatialMotionToggle {
+    right: calc(var(--rail) + 106px);
+  }
+  .bcRouteView .spatialPage > .platHeader .bcDial {
+    margin-left: clamp(65px, calc(50vw - 122px), 93px);
+  }
+}
+@media (max-width: 378px) {
+  .bcRouteView .spatialPage {
+    --rail: clamp(9px, calc((100vw - 302px) / 2), 12px);
+  }
+  .bcRouteView .spatialPage .bcMobileSites {
+    left: calc(var(--rail) + 46px);
+  }
+  .bcRouteView .spatialPage > .platHeader .bcDial {
+    margin-left: clamp(49px, calc(50vw - 114px), 70px);
+  }
+  .bcRouteView .spatialPage .spatialMotionToggle {
+    right: calc(var(--rail) + 96px);
+    min-width: 44px;
+  }
+  .bcRouteView .spatialPage .spatialSceneNav :is(button, a) {
+    min-width: 44px;
+  }
+  .bcRouteView .spatialPage .spatialSceneNav {
+    gap: 2px;
+  }
+  .bcRouteView .spatialPage .spatialSceneNav:after {
+    left: 44px;
+  }
+}
+
+/* Only one switch is exposed while the intro owns pointer and keyboard focus. */
+body:has(bc-breach:not([data-leave])) #root[inert] .bcDial {
+  visibility: hidden;
+}
+
+:root[data-bc-theme="day"] {
+  color-scheme: light;
+  --plat-bg: #f3f2f7;
+  --plat-ink: #181623;
+  --plat-line: #32274f30;
+  --plat-muted: #605b70;
+  --plat-accent: #654198;
+  --bc-bg: var(--plat-bg);
+  --bc-surface: #fff;
+  --bc-surface-strong: #e7e3f0;
+  --bc-line: var(--plat-line);
+  --bc-text: var(--plat-ink);
+  --bc-muted: var(--plat-muted);
+  --bc-cyan: var(--plat-accent);
+  --bc-violet: #644496;
+}
+html[data-bc-theme="day"] body {
+  background: var(--plat-bg);
+  color: var(--plat-ink);
+}
+html[data-bc-theme="day"]
+  .bcRouteView
+  .platHeader
+  :is(.platBrand, .platBrand svg, .platBrand span, .platNav a) {
+  color: var(--plat-ink);
+}
+html[data-bc-theme="day"] .bcRouteView .platHeader .platBrand small {
+  color: var(--plat-muted);
+}
+html[data-bc-theme="day"] .bcRouteView .platHeader .platNav a:is(:hover, [aria-current="page"]) {
+  color: var(--plat-accent);
+}
+html[data-bc-theme="day"] .bcRouteView .spatialPage {
+  color: var(--plat-ink);
+  --spatial-line: var(--plat-line);
+}
+/* Animate the edge light locally, without repainting the entire DOM on each drag frame. */
+@property --bc-veil {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #090810;
+}
+html .bcRouteView .spatialPage > .platHeader {
+  --bc-veil: #06060b;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bc-veil) 96%, transparent),
+    color-mix(in srgb, var(--bc-veil) 56%, transparent) 56%,
+    transparent
+  );
+}
+html .bcRouteView .spatialPage .artifactTitle {
+  --bc-veil: #090810;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--bc-veil) 72%, transparent) 50%,
+    color-mix(in srgb, var(--bc-veil) 96%, transparent)
+  );
+}
+html .bcRouteView .spatialPage .spatialVignette {
+  --bc-veil: #060a0f;
+  background: linear-gradient(
+    transparent 74%,
+    color-mix(in srgb, var(--bc-veil) 33%, transparent) 87%,
+    color-mix(in srgb, var(--bc-veil) 88%, transparent)
+  );
+}
+html[data-bc-theme="day"] .bcRouteView .spatialPage :is(.platHeader, .spatialVignette, .artifactTitle) {
+  --bc-veil: #f3f2f7;
+}
+html[data-bc-theme="day"]
+  .spatialPage
+  :is(
+    .spatialHeroDock,
+    .spatialMotionToggle,
+    .spatialSceneNav,
+    .artifactTouch span,
+    .artifactTitle h1,
+    .bcMobileSites,
+    .bcReplayIntro
+  ) {
+  color: var(--plat-ink);
+  text-shadow: none;
+}
+
+html[data-bc-theme="day"] .bcRouteView .spatialPage .artifactTouch span {
+  color: var(--plat-ink);
+}
+html[data-bc-theme="day"] .bcRouteView .spatialPage .artifactTouch svg {
+  color: var(--plat-accent);
+}
+html[data-bc-theme="day"] .spatialPage .spatialSceneNav:after {
+  border-color: var(--plat-line);
+}
+
+html[data-bc-theme="day"] .spatialCanvasSticky {
+  background: var(--plat-bg);
+}
+html[data-bc-theme="day"] .spatialPoster {
+  visibility: hidden;
+}
+html[data-bc-theme="day"] .bcAppShell :focus-visible {
+  outline-color: #604398;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-bc-shifting]:not([data-reduced-motion="1"])
+    :is(body, .bcAppShell, .platPage, .bcStudio, .platFooter, .spatialAbout, .bcCommercePage, .bcSiteRoot) {
+    transition:
+      background-color 0.38s,
+      color 0.28s,
+      border-color 0.35s;
+  }
+  html[data-bc-shifting]:not([data-reduced-motion="1"])
+    .spatialPage
+    :is(.platHeader, .spatialVignette, .artifactTitle) {
+    transition: --bc-veil 0.27s;
+  }
+  html[data-bc-shifting]:not([data-reduced-motion="1"])
+    .bcRouteView
+    :is(
+      .platBrand span,
+      .platNav a,
+      .artifactTitle h1,
+      .spatialHeroDock,
+      .artifactTouch span,
+      .spatialSceneNav,
+      .spatialMotionToggle,
+      .bcMobileSites,
+      .bcReplayIntro
+    ) {
+    transition: color 0.25s;
+  }
+}
+
+/* Gallery, search, liquid metal and the paper transition into the portfolio. */
+html[data-bc-theme="day"] .spatialPage .spatialSceneNav :is(button, a):hover,
+html[data-bc-theme="day"] .spatialPage .spatialMotionToggle:hover {
+  color: var(--plat-accent);
+}
+html[data-bc-theme="day"] .bcRouteView .spatialPage .spatialIndex {
+  color: var(--plat-ink);
+  --spatial-line: var(--plat-line);
+  background: var(--plat-bg);
+}
+html[data-bc-theme="day"] .spatialIndex .spatialIndexFrame {
+  background: transparent;
+  border-color: var(--plat-line);
+}
+html[data-bc-theme="day"]
+  .spatialIndexFrame
+  :is(header, nav, footer, small, .spatialIndexCategories, .spatialIndexCount, .spatialSearchEmpty) {
+  color: var(--plat-muted);
+  border-color: var(--plat-line);
+}
+html[data-bc-theme="day"] .spatialIndexFrame :is(nav a, nav button, footer a, .spatialIndexResults button) {
+  color: var(--plat-ink);
+  border-color: var(--plat-line);
+}
+html[data-bc-theme="day"] .bcRouteView .spatialPage .spatialIndexFrame > nav :is(button, a):hover {
+  color: var(--plat-accent);
+}
+html[data-bc-theme="day"] .spatialPage .spatialSearchLabel input {
+  background: #fff;
+  color: var(--plat-ink);
+  border-color: #796e96;
+}
+html[data-bc-theme="day"] .spatialPage .spatialIndexCategories button[aria-pressed="true"] {
+  background: #ded8ef;
+  color: #312448;
+}
+html[data-bc-theme="day"]
+  .spatialPage
+  :is(
+    .spatialGalleryFoot button,
+    .spatialGalleryFoot a,
+    .bcLabNext,
+    .spatialMaterialCopy,
+    .bcPortal,
+    .bcPortalOpen,
+    .bcPortalBar a,
+    .bcPortalBar button
+  ) {
+  color: var(--plat-ink);
+  text-shadow: none;
+  border-color: var(--plat-line);
+}
+html[data-bc-theme="day"]
+  .bcRouteView
+  .spatialPage
+  :is(
+    .spatialMaterial .spatialEyebrow,
+    .bcPortalCopy .spatialEyebrow,
+    .bcPortalBar small,
+    .bcPortalBar a span,
+    .bcPortal h2 span
+  ) {
+  color: var(--plat-accent);
+}
+html[data-bc-theme="day"] #spatial-cloth-help {
+  color: var(--plat-muted);
+  text-shadow: none;
+}
+html[data-bc-theme="day"] .bcStudioBridge .bcPortal:before {
+  background:
+    linear-gradient(0deg, #f3f2f7 0%, transparent 41%, #f2f0f88c 85%),
+    linear-gradient(112deg, #f4f3f9f2, #e9e4f494 55%, #ece6f670);
+}
+html[data-bc-theme="day"] .bcStudioBridge:is([data-freeze], [data-linear]) .bcPortal,
+html[data-bc-theme="day"] [data-scene-state="fallback"] .bcStudioBridge .bcPortal,
+html[data-bc-theme="day"] .bcRouteView .spatialPage .spatialAbout,
+html[data-bc-theme="day"] .bcAppShell .platFooter {
+  background: var(--plat-bg);
+}
+html[data-bc-theme="day"]
+  .bcRouteView
+  :is(.platButton, .spatialAbout .spatialReturnLink, .bcStudio .bcSolid, .bcOwner .bcSolid) {
+  background: var(--plat-ink);
+  color: #fff;
+  border-color: var(--plat-ink);
+}
+html[data-bc-theme="day"]
+  .bcRouteView
+  :is(.platButton, .spatialAbout .spatialReturnLink, .bcStudio .bcSolid, .bcOwner .bcSolid):hover {
+  background: var(--plat-accent);
+  border-color: var(--plat-accent);
+}
+html[data-bc-theme="day"] .bcRouteView .spatialAbout .spatialReturnLink span {
+  color: #201932;
+  background: #f4f1fa;
+}
+html[data-bc-theme="day"]
+  .bcRouteView
+  :is(.platTextLink, .platEyebrow, .platGame .platGameMeta, .platAboutGameList a span:last-child) {
+  color: var(--plat-accent);
+}
+html[data-bc-theme="day"] .bcAppShell .platFooter :is(h2, .platEyebrow, p, .platFooterBottom, nav a) {
+  color: var(--plat-muted);
+}
+html[data-bc-theme="day"] .bcAppShell .platFooter :is(nav a:hover, .platFooterHelp a) {
+  color: var(--plat-accent);
+}
+html[data-bc-theme="day"] .bcAppShell .platFooterLogo img {
+  filter: grayscale(1);
+}
+html[data-bc-theme="day"] .bcAppShell .platFooter :is(.platFooterLogo, .platFooterBottom) {
+  color: var(--plat-ink);
+  border-color: var(--plat-line);
+}
+
+/* Keep editorial imagery, album covers and live portfolio iframes true to source. */
+html[data-bc-theme="day"]
+  .bcRouteView
+  :is(.spatialCatalogPage, .platAbout, .bcStudio, .bcCommercePage, .bcSiteRoot, .bcOwner) {
+  --rule: var(--plat-line);
+  --dim: var(--plat-muted);
+  --ice: var(--plat-accent);
+  --white: var(--plat-ink);
+  background: radial-gradient(ellipse 55% 32rem at 31% 0, #e4ddf3, transparent), var(--plat-bg);
+  color: var(--plat-ink);
+}
+html[data-bc-theme="day"]
+  .bcStudio
+  :is(
+    .bcStudioHead h1 span,
+    .bcStudioFilters button[aria-pressed="true"],
+    .bcStudioFilters button:hover,
+    .bcDeviceSwitch button[aria-pressed="true"]
+  ) {
+  color: var(--plat-accent);
+}
+html[data-bc-theme="day"] .bcStudio :is(input[type="search"], .bcStudioLaunch input) {
+  color: var(--plat-ink);
+}
+html[data-bc-theme="day"] .bcStudio :is(.bcStudioTrack [role="status"], .bcDeviceSwitch button) {
+  color: var(--plat-muted);
+}
+html[data-bc-theme="day"] .bcStudio .bcStudioStep button:hover {
+  background: #dfd8ed;
+  color: #221d31;
+}
+html[data-bc-theme="day"]
+  .bcRouteView
+  :is(
+    .platAboutLead,
+    .platAboutBlock p:not(.platEyebrow),
+    .platCatalogNote,
+    .platGame p,
+    .platResultCount,
+    .platSearch span,
+    .platAboutGameDetail
+  ) {
+  color: var(--plat-muted);
+}
+html[data-bc-theme="day"]
+  .bcRouteView
+  :is(.platAboutGameList a, .platAboutSupport, .platFilters, .platGame, .platAboutGrid) {
+  border-color: var(--plat-line);
+}
+html[data-bc-theme="day"] .bcWorldsHead {
+  background: #ece9f4;
+}
+html[data-bc-theme="day"] .bcWorldsHead:after {
+  background:
+    linear-gradient(90deg, #f0edf8 25%, #f0edf8fb 45%, #f0edf8a6 57%, transparent 77%),
+    linear-gradient(180deg, transparent 65%, #f0edf8a8);
+}
+html[data-bc-theme="day"] .bcRouteView .platFilters button[aria-pressed="true"] {
+  color: #382951;
+  background: #e6e0f4;
+  border-color: #8169a8;
+}
+html[data-bc-theme="day"] .bcRouteView .platSearch input {
+  background: white;
+  color: var(--plat-ink);
+  border-color: #8b829e;
+}
+html[data-bc-theme="day"] .bcRouteView .platSearch input::placeholder {
+  color: var(--plat-muted);
+}
+
+/* Orders, cart and product filters. */
+html[data-bc-theme="day"] .bcRouteView .bcCommercePage .bcCommerceHero {
+  background: #f4f1f8;
+}
+html[data-bc-theme="day"] .bcRouteView .bcCommercePage .bcCommerceHero:after {
+  background:
+    linear-gradient(90deg, #f4f1f8 26%, #f4f1f8ee 51%, #f4f1f819 94%),
+    linear-gradient(180deg, transparent 45%, #f4f1f85c);
+}
+html[data-bc-theme="day"]
+  .bcRouteView
+  .bcCommercePage
+  :is(.bcCommerceHero p, .bcCommerceEmpty p, .bcCommerceCard p, .bcCommerceProduct__body p) {
+  color: var(--plat-muted);
+}
+html[data-bc-theme="day"]
+  .bcRouteView
+  .bcCommercePage
+  :is(.bcCommerceMeta, .bcCommerceEyebrow, .bcCommercePrice) {
+  color: var(--plat-accent);
+}
+html[data-bc-theme="day"]
+  .bcRouteView
+  .bcCommercePage
+  :is(
+    .bcCommerceCard,
+    .bcCommerceProduct,
+    .bcCommerceLine,
+    .bcCommerceToolbar,
+    .bcCommerceEmpty,
+    .bcCommerceInput,
+    .bcCommerceSelect,
+    .bcCommercePill,
+    .bcCommerceNotice,
+    .bcCommerceQuantity
+  ) {
+  color: var(--plat-ink);
+  background: #fff;
+  border-color: var(--plat-line);
+}
+html[data-bc-theme="day"]
+  .bcRouteView
+  .bcCommercePage
+  :is(.bcCommerceQuantity button, .bcCommerceQuantity output) {
+  color: var(--plat-ink);
+}
+html[data-bc-theme="day"] .bcRouteView .bcCommercePage :is(.bcCommerceInput, .bcCommerceSelect) {
+  border-color: #9488ab;
+}
+html[data-bc-theme="day"] .bcRouteView .bcCommercePage .bcCommercePill--accent {
+  color: #48336b;
+  background: #f1edf9;
+}
+html[data-bc-theme="day"] .bcRouteView .bcCommercePage .bcCommerceNotice--warning {
+  background: #fff5df;
+  color: #6a3b08;
+}
+html[data-bc-theme="day"] .bcRouteView .bcCommercePage .bcCommerceError {
+  background: #f9e2ea;
+  color: #902240;
+}
+
+/* Legacy profile and support surfaces use their own design tokens. */
+html[data-bc-theme="day"] .bcRouteView .bcSiteRoot {
+  --text: var(--plat-ink);
+  --muted: var(--plat-muted);
+  --hair: var(--plat-line);
+  --glass: #eeebf4;
+  --glass2: #e0dced;
+  --bc-copy: var(--plat-ink);
+  --bc-copy-muted: #474059;
+  --bc-page: var(--plat-bg);
+  --bc-page-soft: #ebe9f3;
+  --bc-surface: #fff;
+  --bc-surface-strong: #eceaf4;
+  --bc-gold: var(--plat-accent);
+  --bc-gold-bright: #50347b;
+  --bc-gold-rgb: 85, 54, 138;
+  --bc-line-strong: #66567d75;
+  --bc-text: var(--plat-ink);
+  --bc-muted: var(--plat-muted);
+  --bc-line: var(--plat-line);
+}
+html[data-bc-theme="day"]
+  .bcRouteView
+  .bcSiteRoot
+  .glassStrong:not(.bcHeroCopy):not(.bcHeroPanel):not(.bcHotCard) {
+  background: #fff !important;
+  color: var(--plat-ink);
+}
+html[data-bc-theme="day"]
+  .bcRouteView
+  .bcSiteRoot
+  .bcHero
+  .glassStrong:not(.bcHeroCopy):not(.bcHeroPanel):not(.bcHotCard) {
+  background:
+    linear-gradient(90deg, #eeebf5 15%, #eeebf5ef 54%, #eeebf534 96%),
+    url("/studio/chapters/metal.webp") right center/cover no-repeat !important;
+}
+html[data-bc-theme="day"]
+  .bcRouteView[data-route="/account"]
+  .bcSiteRoot
+  .bcHero
+  .glassStrong:not(.bcHeroCopy):not(.bcHeroPanel):not(.bcHotCard) {
+  background:
+    linear-gradient(90deg, #f0edf7 22%, #f0edf7e6 52%, #f0edf719 90%),
+    url("/assets/daylight-v1/sun-portrait1440.webp") right -217px center/92% auto no-repeat,
+    #f0edf7 !important;
+}
+html[data-bc-theme="day"] .bcRouteView .bcSiteRoot .bcHero .bcLead {
+  color: #474059;
+}
+html[data-bc-theme="day"] .bcRouteView :is(.bcSiteRoot, .bcCommercePage) [data-bc-variant="primary"] {
+  background: #201a31 !important;
+  color: #fff !important;
+  border-color: #201a31 !important;
+}
+html[data-bc-theme="day"] .bcRouteView :is(.bcSiteRoot, .bcCommercePage) [data-bc-variant="secondary"] {
+  background: #e7e2f0 !important;
+  color: #211a34 !important;
+  border-color: #9689ac !important;
+}
+html[data-bc-theme="day"] .bcRouteView :is(.bcSiteRoot, .bcCommercePage) [data-bc-variant="ghost"] {
+  color: #543383 !important;
+}
+@media (max-width: 900px) {
+  html[data-bc-theme="day"] .bcRouteView .bcCommercePage .bcCommerceHero:after {
+    background: linear-gradient(90deg, #f4f1f8f7, #f4f1f8d9 66%, #f4f1f8a8);
+  }
+}
+@media (max-width: 760px) {
+  html[data-bc-theme="day"] .bcWorldsHead:after {
+    background: linear-gradient(90deg, #f0edf8f7, #f0edf8dc 51%, #f0edf890 85%);
+  }
+  html[data-bc-theme="day"]
+    .bcRouteView
+    .bcSiteRoot
+    .bcHero
+    .glassStrong:not(.bcHeroCopy):not(.bcHeroPanel):not(.bcHotCard) {
+    background:
+      linear-gradient(90deg, #f0edf7f4, #f0edf7c9),
+      url("/studio/chapters/metal.webp") right center/cover no-repeat !important;
+  }
+  html[data-bc-theme="day"]
+    .bcRouteView[data-route="/account"]
+    .bcSiteRoot
+    .bcHero
+    .glassStrong:not(.bcHeroCopy):not(.bcHeroPanel):not(.bcHotCard) {
+    background:
+      linear-gradient(90deg, #f0edf7f5, #f0edf7d6 52%, #f0edf7a6),
+      url("/assets/daylight-v1/sun-portrait390.webp") right center/auto 100% no-repeat,
+      #efeaf3 !important;
+  }
+}
+
+html[data-bc-theme="day"]
+  .bcRouteView
+  :is(.platAboutSupport, .platGameMeta span:first-child, .bcSiteRoot .bcLink) {
+  color: var(--plat-accent);
+}
+html[data-bc-theme="day"] .bcRouteView .spatialTransition :is(div, h2) {
+  text-shadow: none;
+  color: #3b2c5f;
+}
+html[data-bc-theme="day"] .bcRouteView .bcSiteRoot .bcH1 {
+  text-shadow: none;
+}
+html[data-bc-theme="day"] .bcSiteRoot .bcLink {
+  opacity: 1;
+  color: #442c6e;
+}
+html[data-bc-theme="day"] .bcSiteRoot .bcAccountGrid button[aria-pressed="true"] {
+  color: white !important;
+  background: #34264e !important;
+}
+html[data-bc-theme="day"] .bcRouteView .bcSiteRoot .bcHero .glassStrong > div:has(+ h1) > span {
+  color: #34254f !important;
+  background: #f9f6ffc9 !important;
+  border-color: #44326a52 !important;
+}
+html[data-bc-theme="day"] .bcSiteRoot .bcHero .glassStrong > div > span > span {
+  opacity: 1 !important;
+}
+html[data-bc-theme="day"] .bcSiteRoot .bcAccountGrid button[aria-label="Аватар"] {
+  text-shadow: 0 1px 4px #2c234e;
+}
+html[data-bc-theme="day"] .bcSiteRoot .bcHero .bcLead b {
+  color: var(--plat-ink);
+}
+html[data-bc-theme="day"] .bcSiteRoot .bcAccountGrid input {
+  background: #faf9fc !important;
+  border-color: #938da3 !important;
+  color: var(--plat-ink) !important;
+}
+html[data-bc-theme="day"] .bcSiteRoot .bcAccountGrid input::placeholder {
+  color: var(--plat-muted);
+}
+html[data-bc-theme="day"] .bcOwnerMain :is(input, textarea, select) {
+  background: #fff;
+  border-color: #817591;
+}
+html[data-bc-theme="day"] .bcOwnerMain .bcOwnerError,
+html[data-bc-theme="day"] .bcOwnerMain .bcOwnerRemove {
+  color: #9c2340;
+}
+html[data-bc-theme="day"] .bcOwnerMain [role="status"] {
+  color: #0e6652;
+}
+html[data-bc-theme="day"] .bcOwnerMain input::file-selector-button {
+  color: #fff;
+}
+
+/* Keep the native case hand-off and its artwork intact in both light rigs. */
+html[data-bc-theme="day"] .spatialDetail {
+  --detail-line: var(--plat-line);
+  color: var(--plat-ink);
+  background: rgb(240 238 247 / calc(0.24 * var(--detail-reveal)));
+}
+html[data-bc-theme="day"] .spatialDetail :is(.spatialDetailBody, .spatialDetailTop, .spatialCaseNav) {
+  color: var(--plat-ink);
+  border-color: var(--plat-line);
+  background: rgb(247 246 251 / calc(0.97 * var(--detail-reveal)));
+}
+html[data-bc-theme="day"]
+  .spatialDetail
+  :is(
+    .spatialCaseNav a,
+    .spatialCaseNav button,
+    .spatialDetailTools button,
+    .spatialDetailTop > span,
+    .spatialDetailBody button,
+    .spatialDetailLinks > a:first-child,
+    .spatialDetailLinks > a:first-child > span,
+    .spatialDetailCopy h2
+  ) {
+  color: var(--plat-ink);
+  border-color: var(--plat-line);
+}
+html[data-bc-theme="day"]
+  .spatialDetail
+  :is(
+    .spatialDetailState,
+    .spatialDetailDescription > p,
+    .spatialDetailBottom > span,
+    .spatialCaseFacts :is(dd, dt),
+    .spatialDetailLinks .spatialCaseHelp
+  ) {
+  color: var(--plat-muted);
+}
+html[data-bc-theme="day"] .spatialDetail .spatialDetailLinks a:hover {
+  color: var(--plat-accent);
+  background: #e9e3f2;
+}

@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#09080e" />
     <meta name="description" content="Игровые миры, интерактивные сайты и шаблоны BLACKCROWN. От сцены с Арисой до лаборатории жидкого металла." />
     <meta name="application-name" content="BlackCrown" />
     <meta name="format-detection" content="telephone=no" />
@@ -37,15 +38,6 @@
 
     <script>
       (function () {
-        // On phones start fetching the same responsive poster before the React route loads.
-        if (window.location.pathname === "/" && window.matchMedia("(max-aspect-ratio:55/100)").matches) {
-          var poster = document.createElement("link");
-          poster.rel = "preload";
-          poster.as = "image";
-          poster.href = "/experience/blackcrown-skull/sculpt-v4/flight.webp";
-          poster.fetchPriority = "high";
-          document.head.appendChild(poster);
-        }
         function clearRuntimeCaches() {
           var tasks = [];
           var siteScope = new URL("/", window.location.origin).href;

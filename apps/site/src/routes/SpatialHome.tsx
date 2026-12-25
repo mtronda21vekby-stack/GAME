@@ -1,8 +1,7 @@
 import React from "react";
 import { isAtriumCovered, observeAtriumCover, startArisaIntro } from "../arisaIntro";
 import { PlatformHeader } from "../components/platform/PlatformHeader";
-import { SpatialPoster } from "../components/spatial/SpatialPoster";
-import { SPATIAL_BRAND_MODEL } from "../components/spatial/brandModel";
+import { SpatialPoster, SculpturePlate } from "../components/spatial/SpatialPoster";
 import { GameDetail, type PanelOrigin } from "../components/spatial/GameDetail";
 import { GamePanelGrid } from "../components/spatial/GamePanel";
 import type { SpatialSceneHandle } from "../components/spatial/SpatialScene";
@@ -207,11 +206,7 @@ export default function SpatialHome() {
                   <span><svg aria-hidden="true" width="25" height="12" viewBox="0 0 25 12" fill="none" stroke="currentColor"><path d="M0 6H7L9 3L12 11L15 1L17 6H25"/></svg>Коснись короны</span>
                 </button>
               )}
-              <div className="spatialBrandSlot" aria-hidden="true"><picture>
-                <source media="(max-aspect-ratio:55/100)" srcSet={SPATIAL_BRAND_MODEL.portraitPosterUrl}/>
-                <source media="(max-aspect-ratio:92/100)" srcSet={SPATIAL_BRAND_MODEL.mediumPosterUrl}/>
-                <img className="spatialBrandPoster" src={SPATIAL_BRAND_MODEL.widePosterUrl} alt="" width="1440" height="900" {...{fetchpriority:"high"}}/>
-              </picture></div>
+              <div className="spatialBrandSlot" aria-hidden="true"><SculpturePlate /></div>
               <div className="spatialHeroDock">
                 <a href="#spatial-worlds" className="enterWorlds">
                   <svg viewBox="0 0 32 54" width="32" height="54" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M16 1V50M2 36L16 51L30 36"/></svg>
