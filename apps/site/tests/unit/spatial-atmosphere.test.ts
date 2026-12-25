@@ -86,7 +86,7 @@ describe("Spatial atmosphere and authored hero budgets",()=>{
     expect(mobile.json.images).toHaveLength(6);expect(mobile.json.materials).toHaveLength(3);
     expect(mobile.json.images.every((image:any)=>Number.isInteger(image.bufferView)&&!image.uri)).toBe(true);
     expect(mobile.json.buffers.every((buffer:any)=>!buffer.uri)).toBe(true);
-    atmosphere.dispose();cloth.dispose();flight.traverse(m=>{if(m instanceof Mesh)m.geometry.dispose();});flight.split.material.dispose();
+    atmosphere.dispose();cloth.dispose();flight.dispose();flight.basin.material.dispose();flight.traverse(m=>{if(m instanceof Mesh)m.geometry.dispose();});flight.split.material.dispose();
   });
 
   it("compares each skull with sculpt-v3 and keeps the crown and spine buffers identical",()=>{

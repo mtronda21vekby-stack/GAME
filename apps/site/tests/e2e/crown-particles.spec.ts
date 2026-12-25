@@ -1,13 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { installApiAdapter } from "./apiAdapter";
 
-test("@off the crown assembles and releases after Arisa, including when the light changes", async ({
+test("@off the crown assembles and releases after Nora, including when the light changes", async ({
   page
 }) => {
   await installApiAdapter(page);
   await page.goto("/");
+  await expect(page.getByRole("dialog", { name: "BLACKCROWN. Нора разбивает стекло" })).toBeVisible();
   await page.locator("bc-breach .skip").click();
   await expect(page.locator("bc-breach")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Повторить сцену с Норой" })).toHaveText("Нора");
   const home = page.locator(".spatialPage");
   await expect(home).toHaveAttribute("data-scene-state", /ready|fallback/, {
     timeout: 18000

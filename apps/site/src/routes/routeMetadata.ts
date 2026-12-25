@@ -47,7 +47,7 @@ export const SITE_ROUTE_METADATA: readonly RouteMetadataDefinition[] = [
     path: "/",
     metadata: {
       title: "BLACKCROWN — Игры, сайты и шаблоны",
-      description: "Игровые миры, интерактивные сайты и шаблоны BLACKCROWN. От сцены с Арисой до лаборатории жидкого металла.",
+      description: "Игровые миры, интерактивные сайты и шаблоны BLACKCROWN. От сцены с Норой до лаборатории жидкого металла.",
       chrome: standardChrome,
     },
   },

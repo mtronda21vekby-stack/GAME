@@ -21,7 +21,7 @@ export const editions: Project[] = [
     title: "BLACKCROWN",
     kind: "site",
     year: 2026,
-    summary: "Ариса разбивает стекло. За ним — корона, игровые миры и лаборатория жидкого металла.",
+    summary: "Нора разбивает стекло. За ним — корона, игровые миры и лаборатория жидкого металла.",
     url: "/",
     cover: "/assets/arisa-v5/portrait1440-FCRIWUJ2.webp",
     phone: "/assets/arisa-v5/open390-OCDEZ3QJ.webp",

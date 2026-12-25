@@ -1,4 +1,3 @@
-import {beacon} from "../../src/components/spatial/FlightMaterial";
 import {flightPath,flightRoll} from "../../src/components/spatial/FlightPath";
 import {describe,expect,it} from "vitest";
 import {PerspectiveCamera,Vector3} from "three";
@@ -11,12 +10,12 @@ import {SpatialFlight} from "../../src/components/spatial/SpatialFlight";
 import {gateX,installationFrames,seaY,studioZ,sculptureMount} from "../../src/components/spatial/SpatialPortrait";
 
 describe("BLACKCROWN flight",()=>{
-  it("drives the bronze iris from the crossing and the measured slots, independent of time",()=>{
+  it("drives the travelling crest from the crossing and the measured slots, independent of time",()=>{
     const flight=new SpatialFlight(),camera=new PerspectiveCamera(),u=flight.basin.material.uniforms;
     const sample=(z:number,p:number,time:number,reduced=false,stops=[.3,.5,.62,.9])=>{
       camera.position.set(6.1,3,studioZ+z);
       flight.update(camera,time,-1,0,p,stops,reduced);
-      return [...u.uTravel.value.toArray(),...u.uRotor.value.toArray()];
+      return u.uTravel.value.toArray();
     };
     expect(sample(3,.2,1)[0]).toBeCloseTo(.5);
     expect(sample(-6,.25,0)[1]).toBeCloseTo(.5);
@@ -34,7 +33,7 @@ describe("BLACKCROWN flight",()=>{
     const u=flight.shore.material.uniforms;
     // At a flat facet the reverse view ray, reflected in the water,
     // must lead back to the same point as the visible lamp.
-    const normal=new Vector3(0,1,0),lamp=new Vector3(beacon.x,15.65,-112);
+    const normal=new Vector3(0,1,0),lamp=new Vector3(6.42,15.65,-112);
     const eye=new Vector3();
     for(const [x,y,z] of [[5.9,3.9,-7],[6.4,2.2,-22],[4.1,-1.5,-40],[5.9,3.9,-7]]){
       camera.position.set(x,y,z+studioZ);
@@ -60,7 +59,7 @@ describe("BLACKCROWN flight",()=>{
       expect(surfaces.some(m=>m.transparent)).toBe(false);
     }
   });
-  it.each([[320,568],[390,844],[440,812],[844,390],[1440,900]])("retraces both physical openings at %i x %i", (width,height)=>{
+  it.each([[320,568],[390,844],[440,812],[844,390],[1440,900]])("retraces the gate and the dive at %i x %i", (width,height)=>{
     for(const projects of [[.2,.344,.488,.632],[.4]]){
       const inspectionEnd=projects[0]*1.44/2.44;
       const stops={intro:projects[0]*.86,inspectionEnd,projects,exit:.787,lab:.92};
@@ -100,6 +99,7 @@ describe("BLACKCROWN flight",()=>{
       expect(aperture.x).toBeCloseTo(gateX);
       expect(sample(through(.56)).z).toBeLessThan(studioZ-11);
       expect(sample(stops.lab).y).toBeLessThan(seaY-4);
+      let dives=0;
       for(let i=300;i>=1;i--){
         expect(sample(i/300).equals(points[i])).toBe(true);
         const from=points[i-1],to=points[i];
@@ -107,14 +107,20 @@ describe("BLACKCROWN flight",()=>{
           expect(Math.abs(from.x-gateX-.19*(from.y-3.9))).toBeLessThan(.8);
         }
         if(from.y>=seaY&&to.y<seaY){
-          expect(((from.x-13.32)/3.68)**2+((from.z-studioZ+51.87)/5.46)**2).toBeLessThan(.88);
+          dives++;
+          expect(i/300).toBeGreaterThan(projects[projects.length-1]);
+          expect(i/300).toBeLessThan(stops.lab);
         }
-        // The entire centre line fits through the actual triangles.
+        // The camera passes through water once, but never through solid walls.
         const ray=new Raycaster(from,to.clone().sub(from).normalize(),0,from.distanceTo(to));
         if(i%3===0||Math.abs(from.y-seaY)<.3||Math.abs(from.z-studioZ+6)<3)
-          expect(ray.intersectObject(flight).map(h=>h.object.name)).toEqual([]);
+          expect(ray.intersectObjects([flight.split,flight.shore,flight.vault]).map(h=>h.object.name)).toEqual([]);
       }
-      sample(projects[0]);flight.update(camera,0,-1,0);
+      expect(dives).toBe(1);
+      sample(projects[0]);flight.update(camera,0,-1,0,0,[],false,compact);
+      expect(flight.basin.visible).toBe(true);
+      const triangles=flight.basin.geometry.index!.count/3;
+      expect(triangles).toBeLessThan(compact?16000:44000);
       expect(flight.split.visible).toBe(false);
       sample(stops.lab);flight.update(camera,0,-1,0);
       expect(flight.basin.visible||flight.shore.visible).toBe(false);

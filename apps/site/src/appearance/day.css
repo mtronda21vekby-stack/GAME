@@ -161,6 +161,8 @@ html .bcRouteView .spatialPage .spatialVignette {
     color-mix(in srgb, var(--bc-veil) 88%, transparent)
   );
 }
+html .bcRouteView .spatialPage [data-open-sea] .spatialVignette { opacity: .51; }
+html[data-bc-theme="day"] .bcRouteView .spatialPage [data-open-sea] .spatialVignette { opacity: .29; }
 html[data-bc-theme="day"] .bcRouteView .spatialPage :is(.platHeader, .spatialVignette, .artifactTitle) {
   --bc-veil: #f3f2f7;
 }
@@ -574,9 +576,10 @@ html[data-bc-theme="day"]
   :is(.platAboutSupport, .platGameMeta span:first-child, .bcSiteRoot .bcLink) {
   color: var(--plat-accent);
 }
-html[data-bc-theme="day"] .bcRouteView .spatialTransition :is(div, h2) {
-  text-shadow: none;
-  color: #3b2c5f;
+html[data-bc-theme="day"] .bcRouteView .spatialTransition h2,
+html[data-bc-theme="day"] .bcRouteView .spatialGalleryFoot :is(a, button) {
+  color: #102033;
+  text-shadow: 0 0 2px #e3f6ff, 0 0 7px #e3f6ff, 0 1px 14px #fff;
 }
 html[data-bc-theme="day"] .bcRouteView .bcSiteRoot .bcH1 {
   text-shadow: none;

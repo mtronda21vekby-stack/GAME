@@ -71,7 +71,7 @@ export function installationFrames(frames:CameraKeyframe[], stops:SpatialJourney
     pose(through(.56),6.38,3.76,-12.24,.05,.045,view-.18),
     pose(through(.76),6.67,3.23,-17.64,-.56,-.38,view-1.77),
     ...gallery,
-    // Follow the inner wall of the flooded oculus, then level out facing LAB.
+    // Follow the trough under the last crest, then level out facing LAB.
     pose(leave(.32),6.68,-1.68,-43.3,2.77,-.82,view-1.15),
     pose(leave(.63),10.3,-2.28,-47,2.66,-2.16,view+2.72),
     pose(stops.exit,13.38,-4.42,-51.54,1.02,-2.6,view+2.46),

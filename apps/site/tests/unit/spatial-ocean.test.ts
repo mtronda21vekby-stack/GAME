@@ -1,0 +1,50 @@
+import {describe, expect, it} from "vitest";
+import {PerspectiveCamera} from "three";
+import {SpatialFlight} from "../../src/components/spatial/SpatialFlight";
+import {studioZ} from "../../src/components/spatial/SpatialPortrait";
+import {WaveField} from "../../src/components/spatial/WaveField";
+import {disposeModel} from "../../src/components/platform/crownModel";
+
+describe("Gallery sea",()=>{
+  it("propagates a local displacement outwards at a fixed step, then releases the buffer",()=>{
+    const a=new WaveField(),b=new WaveField();
+    const pixels=a.texture.image.data as Uint8Array;
+    const neutral=pixels.slice();
+    const at=(n:number)=>4*(128*192+96+n);
+    expect(a.displace(300,-500,1,.5)).toBe(false);
+    expect(a.active).toBe(false);
+    for(const field of [a,b])field.displace(6,-41,1.2,.66);
+    a.advance(0);
+    expect(pixels[at(0)]).toBeLessThan(100);
+    expect(pixels[at(13)]).toBe(128);
+    for(let i=0;i<23;i++)a.advance(1/60);
+    for(let i=0;i<46;i++)b.advance(1/120);
+    expect(pixels[at(13)+3]).toBeGreaterThan(0);
+    expect(pixels.every((v,i)=>v===b.texture.image.data[i])).toBe(true);
+    for(let i=0;i<230;i++)a.advance(1/60);
+    expect(a.active).toBe(false);
+    expect(pixels.every((v,i)=>v===neutral[i])).toBe(true);
+    a.texture.dispose();b.texture.dispose();
+  });
+  it("hits open water, never sky, and stops disturbances on motion preference or chapter change",()=>{
+    const camera=new PerspectiveCamera(46,390/844,.1,240),flight=new SpatialFlight();
+    const {ocean}=flight;
+    camera.position.set(6,2,studioZ-22);
+    camera.updateMatrixWorld();
+    flight.update(camera,2,-1,0,0,[],false,true);
+    expect(ocean.contact(camera,0,.8,true,true)).toBe(false);
+    expect(ocean.contact(camera,-.32,-.76,true,true)).toBe(true);
+    flight.update(camera,2.1,-1,0,0,[],false,true);
+    expect(ocean.responding&&ocean.spray.visible).toBe(true);
+    const p=ocean.spray.geometry.attributes.source;
+    expect(p.getX(0)).toBeLessThan(6);
+    expect(p.getZ(0)).toBeLessThan(-22);
+    flight.update(camera,0,-1,0,0,[],true,true);
+    expect(ocean.responding||ocean.spray.visible).toBe(false);
+    camera.position.y=-8.7;
+    flight.update(camera,3,-1,0);
+    expect(ocean.contact(camera,0,-.7,true,true)).toBe(false);
+    expect(ocean.surface.visible).toBe(false);
+    flight.dispose();disposeModel(flight);
+  });
+});

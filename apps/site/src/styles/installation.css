@@ -234,4 +234,5 @@ html[data-reduced-motion="1"] .spatialHero:has(.crownMode) .artifactTitle {align
  height:12px;border-left:1px solid #c5dce052;transform:skewX(-18deg);
 }
 .spatialPage .spatialHeroDock .installationPlay {font-size:10px;letter-spacing:.13em;}
-.spatialPage .spatialTransition h2 {letter-spacing:.08em;font-size:10px;}
+.spatialPage .spatialTransition h2 {letter-spacing:.08em;font-size:11px;}
+.spatialPage .spatialTransition h2, .spatialGalleryFoot :is(a,button) {text-shadow:0 1px 3px #030b1f,0 0 12px #030b1f;}

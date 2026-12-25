@@ -9,11 +9,11 @@ function Mirror() {
   return <figure className="bcAboutMirror" style={{"--split":split+"%"} as React.CSSProperties}>
     <div>
       <ProjectArt project={editions[0]}/>
-      <input aria-label="Граница между Арисой и короной" aria-valuetext={"Ариса "+split+" процентов"} type="range"
+      <input aria-label="Граница между Норой и короной" aria-valuetext={"Нора "+split+" процентов"} type="range"
         value={split} min={0} max={100} onChange={event=>setSplit(+event.target.value)}/>
       <span aria-hidden="true">↔</span>
     </div>
-    <figcaption><a href="/" data-replay="intro">Ариса ↗</a><a href="/#spatial-start">Корона ↗</a></figcaption>
+    <figcaption><a href="/" data-replay="intro">Нора ↗</a><a href="/#spatial-start">Корона ↗</a></figcaption>
   </figure>;
 }
 
@@ -26,7 +26,7 @@ export function About() {
           <div>
             <p className="platEyebrow">О проекте / BLACKCROWN</p>
             <h1 id="about-title" className="platAboutTitle">Игры и сайты.<br/><span>Один мир.</span></h1>
-            <p className="platAboutLead">BLACKCROWN объединяет браузерные игры, авторские сайты и эксперименты с 3D. На входе тебя встречает Ариса. За разбитым стеклом начинается путь к короне.</p>
+            <p className="platAboutLead">BLACKCROWN объединяет браузерные игры, авторские сайты и эксперименты с 3D. На входе тебя встречает Нора. За разбитым стеклом начинается путь к короне.</p>
             <div className="bcAboutActions">
               <a className="platButton platButtonPrimary" href="/games/">Выбрать игру <span aria-hidden="true">↗</span></a>
               <a className="platTextLink" href="/sites/">Сайты и шаблоны <span aria-hidden="true">↗</span></a>

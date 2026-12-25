@@ -16,7 +16,7 @@ import { installDaylight } from "./appearance/daylight";
 import { App } from "./App";
 import { registerSW } from "./pwa/registerSW";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { startArisaIntro } from "./arisaIntro";
+import { startNoraIntro } from "./noraIntro";
 import { applySitePrefs } from "./lib/prefs";
 
 /**
@@ -64,7 +64,7 @@ function installCrashHooks() {
 
 applySitePrefs();
 installDaylight();
-startArisaIntro();
+startNoraIntro();
 installCrashHooks();
 
 createRoot(document.getElementById("root")!).render(

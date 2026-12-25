@@ -1,5 +1,5 @@
 import React from "react";
-import { isAtriumCovered, observeAtriumCover, startArisaIntro } from "../arisaIntro";
+import { isAtriumCovered, observeAtriumCover, startNoraIntro } from "../noraIntro";
 import { PlatformHeader } from "../components/platform/PlatformHeader";
 import { SpatialPoster, SculpturePlate } from "../components/spatial/SpatialPoster";
 import { GameDetail, type PanelOrigin } from "../components/spatial/GameDetail";
@@ -40,7 +40,7 @@ export default function SpatialHome() {
     window.scrollTo({top:0,behavior:"instant"});
     sceneRef.current?.syncScroll();
     setCrownMetal(false);
-    startArisaIntro(true);
+    startNoraIntro(true);
   };
   const [labStatus,setLabStatus] = React.useState("");
   const [detailOpen, setDetailOpen] = React.useState(false);
@@ -226,9 +226,9 @@ export default function SpatialHome() {
                   <svg viewBox="0 0 32 54" width="32" height="54" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M16 1V50M2 36L16 51L30 36"/></svg>
                   Коллекция игр
                 </a>
-                <button className="bcReplayIntro" type="button" onClick={replay} aria-label="Повторить сцену с Арисой">
+                <button className="bcReplayIntro" type="button" onClick={replay} aria-label="Повторить сцену с Норой">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.2 7.1M3 4v7h7"/><path d="M10 8.5v7l5-3.5z" fill="currentColor" stroke="none"/></svg>
-                  Ариса
+                  Нора
                 </button>
                 {sceneStatus!=="fallback"&&load.phase!=="complete"
                   ? <div className="spatialLoad" role="status"><span className="installationText">Загрузка скульптуры</span>{load.total?Math.min(99,Math.round(load.complete/load.total*100))+"%":"···"}</div>
@@ -245,7 +245,7 @@ export default function SpatialHome() {
               </div>
             </section>
             <section className="spatialTransition" id="spatial-transition" aria-labelledby="spatial-transition-title">
-              <div><h2 id="spatial-transition-title" className="spatialEyebrow">03 &nbsp; / &nbsp; Плавление</h2>
+              <div><h2 id="spatial-transition-title" className="spatialEyebrow">03 &nbsp; / &nbsp; Погружение</h2>
               </div>
             </section>
             <StudioPortal paused={paused}>

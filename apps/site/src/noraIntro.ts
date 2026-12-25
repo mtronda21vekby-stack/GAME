@@ -3,7 +3,7 @@ import { daylight } from "./appearance/daylight";
 import introStyleUrl from "./appearance/intro.css?url";
 
 /** One intro per fresh home entry. The avatar and its renderer stay out of the app bundle. */
-const playerURL = "/assets/arisa-v5/intro-IMDDLAEB.js";
+const playerURL = "/assets/arisa-v5/intro-4QTHJ6GV.js";
 type Player = {
   mount: (
     parent: HTMLElement,
@@ -94,7 +94,7 @@ function isFreshHome() {
   );
 }
 
-export function startArisaIntro(replay = false) {
+export function startNoraIntro(replay = false) {
   const eligible = () =>
     replay
       ? (location.pathname === "/" || location.pathname === "/spatial-preview") &&

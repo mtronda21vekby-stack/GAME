@@ -596,6 +596,14 @@ export class SpatialSceneRuntime {
     this.cloth.setHover(.5,.5,0);
     this.requestFrame();
   };
+  private touchSea(event:PointerEvent,down:boolean){
+    const ocean=this.flight.ocean;
+    if(!ocean.surface.visible||!event.isPrimary||
+      (event.target instanceof Element&&event.target.closest("a,button,input,.spatialPanelSurface,.platHeader,.spatialClothControl")))return;
+    const box=this.options.host.getBoundingClientRect();
+    const x=2*(event.clientX-box.left)/box.width-1,y=1-2*(event.clientY-box.top)/box.height;
+    if(Math.abs(x)<=1&&Math.abs(y)<=1&&ocean.contact(this.camera,x,y,down,event.buttons!==0))this.requestFrame();
+  }
   private onPointer=(event:PointerEvent)=>{
     if(this.disposed||this.contextLost||this.reduced||this.paused||this.detailOpen)return;
     if(this.grab?.id===event.pointerId){
@@ -613,6 +621,7 @@ export class SpatialSceneRuntime {
         this.requestFrame();return;
       }
     }
+    this.touchSea(event,false);
     if(!this.pointerQuery.matches||event.pointerType!=="mouse")return;
     const cloth=event.target instanceof Element&&event.target.closest(".spatialClothControl");
     if(cloth){
@@ -630,6 +639,7 @@ export class SpatialSceneRuntime {
     if(this.contextLost||this.paused||this.reduced||this.detailOpen||event.button!==0||!event.isPrimary||this.grab)return;
     // Keep both edges available to native back/forward gestures.
     if(event.pointerType==="touch"&&(event.clientX<24||event.clientX>window.innerWidth-24))return;
+    this.touchSea(event,true);
     const element=event.target instanceof Element&&event.target.closest<HTMLElement>(".spatialClothControl");
     if(!element)return;
     const b=element.getBoundingClientRect();
@@ -772,7 +782,7 @@ export class SpatialSceneRuntime {
       this.gallery.update(this.camera,this.paused?scroll:this.stageTop+this.progress*(this.stageHeight-this.viewportHeight),scroll,this.reduced,this.brandReady);
     }
     // Scale about the optical centre, preserving every homogeneous XY/W
-    // coordinate. The projected covers stay in front of the coastal rocks.
+    // coordinate. The projected covers stay in front of the waves.
     this.exhibits.scale.setScalar(.06);
     this.exhibits.position.copy(this.camera.position).multiplyScalar(.94);
     this.gallery.syncHandoff();
@@ -790,7 +800,7 @@ export class SpatialSceneRuntime {
     if(staticScene||(this.detailOpen&&!this.detailMotion.active)){this.lastFrame=0;return;}
     // Wake from idle immediately on a contact. Keep the full cadence while a
     // gesture, travelling impulse or spring return is in progress.
-    if(this.compact&&!this.crown.moving&&this.elapsed-this.struckAt>1.1&&!this.frame&&!(this.cloth.visible&&(this.grab||this.cloth.responding))&&!this.detailMotion.active&&
+    if(this.compact&&!this.crown.moving&&!this.flight.ocean.responding&&this.elapsed-this.struckAt>1.1&&!this.frame&&!(this.cloth.visible&&(this.grab||this.cloth.responding))&&!this.detailMotion.active&&
       this.progress===this.desiredProgress&&!this.options.stage.closest("[data-case-chrome-held]")){
       this.resting=true;
       this.idleTimer=window.setTimeout(this.requestFrame,36);
@@ -845,7 +855,8 @@ export class SpatialSceneRuntime {
     const sun=daylight();
     this.crown.update(delta,down,this.rendererHost!.renderer.getPixelRatio(),this.reduced,sun);
     this.flight.setDaylight(sun);
-    this.flight.update(this.camera,this.reduced?0:t,wave,this.detail,p,this.journeyStops?.projects,this.reduced);
+    this.flight.update(this.camera,this.reduced?0:t,wave,this.detail,p,this.journeyStops?.projects,this.reduced,this.compact);
+    this.options.stage.toggleAttribute("data-open-sea",this.flight.basin.visible);
     this.bloom?.setLabPresence(lab);
     const opening=this.compact?1-THREE.MathUtils.smoothstep(p,0,spatialArrivalEnd(this.journeyStops)):0;
     const portrait=1-choreography.arrival;
@@ -970,7 +981,8 @@ export class SpatialSceneRuntime {
     this.outro?.style.removeProperty("--settle");
     this.options.stage.style.removeProperty("--spatial-hero-ui-opacity");this.gallery.dispose();this.atmosphere.dispose();this.cloth.dispose();this.bloom?.dispose();
 
-    this.crown.dispose();
+    this.options.stage.removeAttribute("data-open-sea");
+    this.crown.dispose();this.flight.dispose();
     disposeModel(this.scene);this.scene.clear();this.scene.environment=null;this.environment?.dispose();this.rendererHost?.dispose();
   }
 }

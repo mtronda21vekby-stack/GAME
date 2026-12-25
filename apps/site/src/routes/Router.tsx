@@ -1,6 +1,6 @@
 import React from "react";
 import { flushSync } from "react-dom";
-import { startArisaIntro, INTRO_DESTINATION, type IntroDestination } from "../arisaIntro";
+import { startNoraIntro, INTRO_DESTINATION, type IntroDestination } from "../noraIntro";
 import { sceneChange } from "./sceneChange";
 import { DockV2 } from "../components/DockV2";
 import { SiteFooter } from "../components/SiteFooter";
@@ -101,7 +101,7 @@ export function Router() {
       sceneChange(()=>{
         window.scrollTo({ top:0,left:0,behavior:"instant" });
         flushSync(()=>setLocationKey(key));
-        if (anchor.dataset.replay === "intro" && key === "/") startArisaIntro(true);
+        if (anchor.dataset.replay === "intro" && key === "/") startNoraIntro(true);
         if (url.hash) {
           const target=url.hash.slice(1);
           let count=0;
