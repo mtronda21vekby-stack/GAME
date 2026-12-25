@@ -82,10 +82,19 @@ header .bcDial {
   color: #5f418a;
   filter: none;
 }
+:host([data-day]) .explore svg {
+  stroke: #332550;
+}
+:host([data-day][data-held]) .pin svg {
+  stroke: #6633a3;
+}
+:host([data-day]) .explore i {
+  background: #37245957;
+}
 :host([data-day]) .progress {
   background: #34275635;
 }
-:host([data-day]) .progress :is(b),
+:host([data-day]) .progress b,
 :host([data-day]) .progress::before,
 :host([data-day]) .progress::after {
   background: #382953;
