@@ -1,6 +1,7 @@
 /* A native title and controls over the continuous WebGL installation. */
+.bcAppContent:has(.spatialPage) { padding-inline:0; }
 .spatialPage {
-  --rail: clamp(18px, 5vw, 72px);
+  --rail: max(clamp(18px, 5vw, 72px), env(safe-area-inset-left), env(safe-area-inset-right));
   --top: max(12px, env(safe-area-inset-top));
   --paper: #f4f3ec;
 }
@@ -126,7 +127,7 @@ html[data-reduced-motion="1"] .spatialOcean { height:100svh; }
   .spatialPanelBody button, .spatialPanelBody a { height:18%; }
 }
 @media (max-height:520px) {
-  .spatialPage { --top:1px; }
+  .spatialPage { --top:max(1px,env(safe-area-inset-top)); }
   .spatialHeroDock { bottom:8px; }
   .spatialPanelSurface { width:min(75vw,94svh); height:62svh; }
   .spatialPanelTitle { bottom:26%; }
@@ -212,7 +213,7 @@ html[data-bc-theme="day"] .crownMode:is(:hover,:focus-visible) {background:#dcd0
  .spatialHero {--crown-bottom:max(58px,calc(env(safe-area-inset-bottom) + 54px))}
  .crownMode {left:50%;translate:-50% 0;max-width:calc(100% - 28px)}
  .artifactTouch span {display:none}
- .spatialHeroDock {bottom:4px}
+ .spatialHeroDock {bottom:max(4px,env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){
  .artifactTouch,.crownMode {display:none}

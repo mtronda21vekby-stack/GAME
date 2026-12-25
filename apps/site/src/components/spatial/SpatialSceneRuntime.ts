@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { CameraRig } from "../../experience/camera/CameraRig";
+import { rotatedProgress, SceneFrame } from "./SceneFrame";
 import { RendererHost } from "../../experience/core/RendererHost";
 import { DAYLIGHT_FRAME, daylight } from "../../appearance/daylight";
 import { frameLoop } from "../../experience/core/FrameLoop";
@@ -111,6 +112,7 @@ export class SpatialSceneRuntime {
   private stageTop=0; private stageHeight=1; private heroHeight=1; private clothSlot?:HTMLElement;
   private journeyStops?:SpatialJourneyStops;
   private viewportWidth=1; private viewportHeight=1;
+  private readonly sceneFrame=new SceneFrame();
   private brandReady=false;
   private brandRevision=0;
   private grab?:{id:number;x:number;y:number;u:number;v:number;active:boolean;element:HTMLElement};
@@ -285,7 +287,9 @@ export class SpatialSceneRuntime {
       renderer.setClearColor(this.scene.background instanceof THREE.Color?this.scene.background:color,1);
       // A normal full clear is queued first, so a failing normal scene cannot
       // expose a warm pixel. No live capture/tick/clock is invoked here.
-      renderer.clear();if(this.bloom)this.bloom.render();else renderer.render(this.scene,this.camera);
+      renderer.clear();this.sceneFrame?.begin(this.camera);
+      try{if(this.bloom)this.bloom.render();else renderer.render(this.scene,this.camera);}
+      finally{this.sceneFrame?.end(this.camera);}
     }finally{
       try{renderer.autoClear=autoClear;renderer.setClearColor(color,clearAlpha);renderer.setScissorTest(scissorTest);renderer.setScissor(scissor);renderer.setViewport(viewport);}
       finally{renderer.setRenderTarget(target);}
@@ -377,7 +381,7 @@ export class SpatialSceneRuntime {
     this.configureBloom();
     // Only the drawing buffer changes. Keep native slots and hit targets intact.
     if(!qualityOnly)this.resize();
-    else this.bloom?.resize(this.viewportWidth,this.viewportHeight,this.rendererHost.renderer.getPixelRatio());
+    else this.bloom?.resize(this.viewportWidth,this.sceneFrame.height,this.rendererHost.renderer.getPixelRatio());
   }
   private cancelGrab(){
     const grab=this.grab;this.grab=undefined;
@@ -514,6 +518,7 @@ export class SpatialSceneRuntime {
   private installObservers(){
     this.resizeObserver=new ResizeObserver(()=>this.resize());
     this.resizeObserver.observe(this.options.host);this.resizeObserver.observe(this.options.stage);
+    if(this.options.host.parentElement)this.resizeObserver.observe(this.options.host.parentElement);
     for(const selector of [".spatialBrandSlot",".spatialClothControl",".spatialGameGrid",".spatialOcean"]){
       const element=this.options.stage.querySelector(selector);if(element)this.resizeObserver.observe(element);
     }
@@ -542,16 +547,21 @@ export class SpatialSceneRuntime {
   };
   private resize=()=>{
     if(this.disposed||!this.rendererHost)return;
-    this.viewportWidth=this.options.host.clientWidth;this.viewportHeight=this.options.host.clientHeight;
-    this.rendererHost.resize(this.viewportWidth,this.viewportHeight);
-    this.bloom?.resize(this.viewportWidth,this.viewportHeight,this.rendererHost.renderer.getPixelRatio());
+    const width=this.options.host.clientWidth,height=this.options.host.clientHeight;
+    const turned=width!==this.viewportWidth && (width>height)!==(this.viewportWidth>this.viewportHeight);
+    const previous=turned&&matchMedia("(any-pointer: coarse)").matches&&!this.gallery&&!this.detailOpen&&this.inView&&
+      !document.querySelector("dialog[open]")?this.journeyStops:undefined;
+    this.viewportWidth=width;this.viewportHeight=height;
+    const box=this.options.stage.getBoundingClientRect();
+    this.sceneFrame.resize(this.options.stage,this.options.host,box.height,this.reduced);
+    this.rendererHost.resize(this.viewportWidth,this.sceneFrame.height);
+    this.bloom?.resize(this.viewportWidth,this.sceneFrame.height,this.rendererHost.renderer.getPixelRatio());
     this.camera.aspect=this.viewportWidth/Math.max(1,this.viewportHeight);this.camera.updateProjectionMatrix();
     // Attach the hidden placeholder planes before prepareSceneShaders().
     // Otherwise the first visible work links a new program and forces a
     // synchronous GPU round trip in the middle of the steel passage.
     // Uploads and projection still wait for brandReady and proximity.
     this.gallery?.layout(this.viewportWidth,this.viewportHeight,this.compact,this.reduced);
-    const box=this.options.stage.getBoundingClientRect();
     this.stageTop=box.top+window.scrollY;
     // Duration of the camera rail is independent of the static links below LAB.
     this.studioBridge=this.options.stage.querySelector<HTMLElement>(".bcStudioBridge")??undefined;
@@ -595,7 +605,10 @@ export class SpatialSceneRuntime {
       exit:at((transition??material).top-this.viewportHeight*.18),
       lab:at(cloth?cloth.top-pinOffset+cloth.height*.5-this.viewportHeight*.5:material.top-this.viewportHeight*.18),
     };
+    const pose=previous&&this.journeyStops&&rotatedProgress(this.desiredProgress,previous,this.journeyStops);
+    if(pose!==undefined)window.scrollTo({top:this.stageTop+pose*span,behavior:"instant"});
     this.fitBrand();this.onScroll();
+    if(pose!==undefined)this.progress=this.journey.snap(this.desiredProgress);
   };
   private fitBrand(){
     const journey=spatialAxisJourney({compact:this.compact,width:this.viewportWidth,height:this.viewportHeight,
@@ -882,13 +895,17 @@ export class SpatialSceneRuntime {
   };
   /** The one complete render boundary: capture + final scene/composer. */
   private renderFrame(now=frameLoop.now()){
+    this.sceneFrame.begin(this.camera);
+    try{this.drawScene(now);}finally{this.sceneFrame.end(this.camera);}
+  }
+  private drawScene(now:number){
     const renderer=this.rendererHost!.renderer;renderer.info.reset();
     if(this.bloom)this.bloom.getTargetSize(this.renderSize);else renderer.getDrawingBufferSize(this.renderSize);
     const capture=this.refraction,active=this.cloth.visible&&this.opticsWeight>.005&&!this.reduced;
     // No refraction target exists above LAB. Avoid resetting its uniforms
     // every frame, but release the last capture when leaving the sheet.
     if(capture&&(this.cloth.visible||this.opticsLastSeen!==-Infinity)){
-      capture.resize(this.viewportWidth,this.viewportHeight,this.renderSize.x/Math.max(1,this.viewportWidth),this.compact);
+      capture.resize(this.viewportWidth,this.sceneFrame.height,this.renderSize.x/Math.max(1,this.viewportWidth),this.compact);
       const hold=active||(!this.reduced&&!this.constrained&&this.budget.level===0&&now-this.opticsLastSeen<1000);
       this.cloth.setOptics(null,this.renderSize.x,this.renderSize.y,0);
       this.cloth.setDepthOptics(null,this.camera.near,this.camera.far);
@@ -1063,6 +1080,7 @@ export class SpatialSceneRuntime {
     this.options.stage.style.removeProperty("--spatial-hero-ui-opacity");this.gallery?.dispose();this.atmosphere.dispose();this.cloth.dispose();this.bloom?.dispose();
 
     this.options.stage.removeAttribute("data-open-sea");
+    this.sceneFrame.dispose(this.options.stage);
     this.crown.dispose();this.flight.dispose();
     disposeModel(this.scene);this.scene.clear();this.scene.environment=null;this.environment?.dispose();this.rendererHost?.dispose();
   }

@@ -4,6 +4,42 @@ import { platformGames } from "../../lib/platformGames";
 import { SPATIAL_CATEGORIES } from "./spatialNavigation";
 import { DecodedText } from "./DecodedText";
 
+function PhoneDisplay({ close }: { close: () => void }) {
+  const [failed, setFailed] = useState(false);
+  const active = !!document.fullscreenElement;
+  const installed = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+  if (!matchMedia("(any-pointer: coarse)").matches || (installed && !active)) return null;
+
+  const icon = <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <path d={active ? "M2 7h5V2M13 2v5h5M2 13h5v5M13 18v-5h5" : "M2 7V2h5M13 2h5v5M2 13v5h5M13 18h5v-5"} />
+  </svg>;
+
+  // iPhone has no element fullscreen in Safari. Only offer an action if
+  // the current browser actually supports it, and only on an explicit tap.
+  if (!active && !document.fullscreenEnabled && CSS.supports("-webkit-touch-callout: none")) {
+    return <details className="spatialDisplay">
+      <summary>{icon}Как открыть на весь экран</summary>
+      <p>Если видишь крестик вверху, нажми компас внизу справа, чтобы перейти в Safari.</p>
+      <p>В Safari открой «Поделиться» через кнопку «…» или значок со стрелкой вверх. Выбери «Показать больше» → «Добавить на экран „Домой“».</p>
+      <p>Включи «Открыть как веб-приложение», нажми «Добавить» и открой BlackCrown с новой иконки.</p>
+    </details>;
+  }
+  if (!active && !document.fullscreenEnabled) return null;
+  async function toggle() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+      close();
+    } catch {
+      setFailed(true);
+    }
+  }
+  return <div className="spatialDisplay">
+    <button type="button" onClick={toggle}>{icon}{active ? "Выйти из полноэкранного режима" : "На весь экран"}</button>
+    {failed && <p role="status">Браузер не разрешил переключить режим. Попробуй открыть сайт в отдельной вкладке.</p>}
+  </div>;
+}
+
 type Props={chapterName:"Океан"|"Игры"|null;category:string;onCategory:(category:string)=>void;onGame:(index:number)=>void;disabled:boolean;openSignal:number};
 export function SpatialNavigator({chapterName,category,onCategory,onGame,disabled,openSignal}:Props){
   const [open,setOpen]=useState(false),[query,setQuery]=useState("");const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLInputElement>(null),opener=useRef<HTMLButtonElement>(null);
@@ -48,7 +84,7 @@ export function SpatialNavigator({chapterName,category,onCategory,onGame,disable
   useEffect(()=>{if(disabled&&open)close();},[disabled]);
   useEffect(()=>{if(openSignal)setOpen(true);},[openSignal]);
   useEffect(()=>{const key=(e:KeyboardEvent)=>{if(disabled||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return;if((e.key.toLowerCase()==="k"&&(e.metaKey||e.ctrlKey))||e.key==="/"){e.preventDefault();setOpen(true);}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);},[disabled]);
-  useEffect(()=>{if(open){dialog.current?.showModal();input.current?.focus();}else dialog.current?.close();},[open]);
+  useEffect(()=>{if(open){dialog.current?.showModal();if(!matchMedia("(pointer: coarse)").matches)input.current?.focus();}else dialog.current?.close();},[open]);
   const matches=platformGames.flatMap((g,index)=>(category==="Все игры"||category===g.genre)&&[g.title,g.genre,g.description,g.detail].join(" ").toLocaleLowerCase("ru").includes(query.trim().toLocaleLowerCase("ru"))?[{g,index}]:[]);
   const jump=(id:string)=>{close();document.getElementById(id)?.scrollIntoView({behavior:prefersStaticPlatform(window.matchMedia("(prefers-reduced-motion: reduce)"))?"instant":"smooth",block:"start"});};
   return <>
@@ -57,6 +93,7 @@ export function SpatialNavigator({chapterName,category,onCategory,onGame,disable
       <div className="spatialIndexFrame"><header><span>BLACKCROWN / НАВИГАЦИЯ</span><button type="button" onClick={close} aria-label="Закрыть навигатор">×</button></header>
         <nav aria-label="Главы сайта"><button type="button" onClick={()=>jump("spatial-start")}>Начало</button>{chapterName && <button type="button" onClick={()=>jump("spatial-worlds")}>{chapterName}</button>}<button type="button" onClick={()=>jump("spatial-lab")}>Лаборатория</button><button type="button" onClick={()=>jump("spatial-sites")}>Сайты</button></nav>
         <nav aria-label="Разделы BLACKCROWN"><a href="/games/">Каталог игр</a><a href="/sites/">Все сайты</a><a href="/store">Магазин</a><a href="/about">О проекте</a><a href="/account">Профиль ↗</a></nav>
+        {open && <PhoneDisplay close={close} />}
         <label className="spatialSearchLabel">Какой мир ищешь?<input ref={input} type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Игра, жанр или настроение" autoComplete="off"/></label>
         <div className="spatialIndexCategories" role="group" aria-label="Категории навигатора">{SPATIAL_CATEGORIES.map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>onCategory(c)}>{c==="Все игры"?"Все":c}</button>)}</div>
         <p className="spatialIndexCount" role="status"><DecodedText text={"Найдено: "+matches.length} token={query+category}/></p>

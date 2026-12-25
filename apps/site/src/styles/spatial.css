@@ -6,17 +6,43 @@ html:has(.spatialPage) { scroll-behavior:smooth; scrollbar-gutter:stable; }
 .spatialPage :focus-visible { outline:2px solid #b8d1d3; outline-offset:5px; }
 .spatialPage button:disabled { opacity:.3; cursor:default; }
 /* Keep WebKit from anchoring the page to a moving exhibit during a swipe. */
-.spatialJourney { position:relative; isolation:isolate; overflow-anchor:none; }
-.spatialCanvasSticky { position:sticky; top:0; height:100svh; overflow:hidden; background:#090d11; }
+.spatialJourney { --scene-view:100svh; position:relative; isolation:isolate; overflow-anchor:none; overflow:clip; }
+/* A translucent iOS status bar may still be excluded from 100svh even
+   when the installed app draws behind it. Keep controls inset separately. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .spatialJourney { --scene-view:100lvh; }
+}
+.spatialCanvasSticky { position:sticky; top:0; height:100lvh; background:#090d11; }
 .spatialSceneHost,.spatialSceneCanvas,.spatialPoster,.spatialVignette { position:absolute; inset:0; width:100%; height:100%; }
-.spatialSceneHost { opacity:0; transition:opacity .8s ease; }
+/* Keep the measured camera and input surface stable as the address bar moves.
+   Only the picture extends past that surface. */
+.spatialSceneHost { height:var(--scene-view); opacity:0; transition:opacity .8s ease; }
+.spatialSceneCanvas,.spatialVignette {
+  top:calc(-1 * var(--scene-above,0px)); bottom:auto; height:var(--scene-height,100lvh);
+}
+/* WebKit clips fixed/sticky layers at translucent browser controls. Pin a
+   normal layer to the same native scroll range so the sea paints under them. */
+@keyframes scene-pin {
+  from { transform:translateY(0); }
+  to { transform:translateY(var(--scene-travel)); }
+}
+.spatialJourney[data-edge-flow] { view-timeline:--scene-flow block; }
+[data-edge-flow] > .spatialCanvasSticky {
+  position:relative;
+  animation:scene-pin 1s linear both;
+  animation-timeline:--scene-flow;
+  /* From the first to the last edge crossing the top of the scrollport.
+     Both the timeline and translation use the same stage height, so a
+     changing toolbar or device orientation cannot leave a stale vh offset. */
+  animation-range:contain 0% exit 100%;
+}
 [data-scene-state=ready] .spatialJourney[data-brand-ready="1"] .spatialSceneHost { opacity:1; }
 [data-scene-state=ready] .spatialPoster { opacity:0; }
 .spatialPoster { transition:opacity .6s; }
 .spatialSceneCanvas { display:block; touch-action:pan-y pinch-zoom; }
 .spatialPoster,.spatialVignette { pointer-events:none; }
-.spatialJourneyContent { position:relative; margin-top:-100svh; z-index:2; pointer-events:none; }
-.spatialHero { min-height:100svh; position:relative; }
+.spatialJourneyContent { position:relative; margin-top:-100lvh; z-index:2; pointer-events:none; }
+.spatialHero { min-height:var(--scene-view); position:relative; }
 /* Reserve native travel from skull to sacrum before the gallery. Keep the
    poster and its controls in their original one-viewport box. */
 @media (prefers-reduced-motion: no-preference) {
@@ -38,6 +64,16 @@ html:has(.spatialPage) { scroll-behavior:smooth; scrollbar-gutter:stable; }
 .spatialIndexFrame>header { display:flex;align-items:center;justify-content:space-between;font:10px var(--spatial-mono);letter-spacing:.08em;color:#9bb4be; }
 .spatialIndex button { cursor:pointer;border:0;background:none;color:inherit;font:inherit;min-height:48px; }
 .spatialIndexFrame>header>button { width:48px;font-size:26px; }
+.spatialDisplay { border-bottom:1px solid #b0c9ce24; font-size:14px; }
+.spatialDisplay :is(button,summary) {
+  display:flex; align-items:center; gap:10px; min-height:48px; cursor:pointer;
+  padding:0; width:100%; text-align:left; list-style:none;
+}
+.spatialDisplay summary::-webkit-details-marker { display:none; }
+.spatialDisplay summary::after { content:"+"; margin-left:auto; font-size:18px; }
+.spatialDisplay[open] summary::after { content:"−"; }
+.spatialDisplay svg { flex:none; color:var(--plat-accent); }
+.spatialDisplay p { margin:0 0 12px; line-height:1.5; }
 .spatialIndexFrame>nav { display:flex;gap:0 20px;flex-wrap:wrap;border-bottom:1px solid #b0c9ce24;padding-bottom:8px;font-size:12px;color:#a3bbc5; }
 .spatialSearchLabel { display:block;font-size:22px;line-height:1.3;margin:24px 0 16px;letter-spacing:-.03em; }
 .spatialSearchLabel input { display:block;width:100%;min-height:56px;margin-top:16px;padding:12px 14px;color:#e1e9e5;background:#07111799;border:1px solid #b3cdd336;border-radius:7px;font:16px var(--spatial-type); }

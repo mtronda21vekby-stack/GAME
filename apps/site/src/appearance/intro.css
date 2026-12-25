@@ -1,6 +1,28 @@
 @import "../motion/tilt.css";
 @import "./switch.css";
 
+/* Keep Nora's controls in the visible window while letting the camera
+   cover the space below Safari's moving address bar. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: browser) and (any-pointer: coarse) and (orientation: portrait) {
+    :host {
+      position: absolute;
+      inset: 0 0 auto;
+      height: min(100lvh, calc(100svh + 44px));
+      --intro-edge: #09080e;
+    }
+    :host([data-day]) { --intro-edge: #f3f2f7; }
+    section { bottom: auto; height: min(100dvh, 100%); }
+    .shell::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(var(--intro-edge), transparent 68px, transparent calc(min(100dvh, 100%) - 104px), var(--intro-edge) min(100dvh, 100%));
+      pointer-events: none;
+    }
+  }
+}
+
 header .bcDial {
   margin-left: clamp(20px, 2.2vw, 38px);
 }

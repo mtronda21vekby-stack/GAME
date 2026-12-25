@@ -134,6 +134,33 @@ html .bcRouteView .spatialPage > .platHeader {
     transparent
   );
 }
+/* A full-width fixed header makes Safari paint a solid status strip. Give
+   only the controls a fixed box and put the contrast wash on the scene. */
+@supports (-webkit-touch-callout: none) and (animation-timeline: view()) and (animation-range: contain 0% exit 100%) {
+  @media (any-pointer: coarse) and (display-mode: browser) {
+    html .bcRouteView .spatialPage > .platHeader {
+      inset: var(--top) var(--rail) auto;
+      width: auto;
+      padding: 0 0 18px;
+      background: none;
+    }
+  }
+}
+.spatialPage > .platSkip:not(:focus) {
+  clip-path: inset(50%);
+  transform: none;
+}
+[data-edge-flow] > .spatialCanvasSticky::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--scene-above)) 0 auto;
+  height: calc(var(--scene-above) + 85px);
+  pointer-events: none;
+  background: linear-gradient(#05060a35, #05060a60 60%, transparent);
+}
+html[data-bc-theme="day"] [data-edge-flow] > .spatialCanvasSticky::after {
+  background: linear-gradient(#f3f2f721, #f3f2f74d 60%, transparent);
+}
 html .bcRouteView .spatialPage .artifactTitle {
   --bc-veil: #090810;
   background: linear-gradient(
@@ -141,6 +168,23 @@ html .bcRouteView .spatialPage .artifactTitle {
     color-mix(in srgb, var(--bc-veil) 72%, transparent) 50%,
     color-mix(in srgb, var(--bc-veil) 96%, transparent)
   );
+}
+/* Continue the title's bottom fade below the control area, without
+   shifting the text or exposing a hard edge when the toolbar retracts. */
+.spatialPage .artifactTitle::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: max(0px, calc(var(--scene-height, 100lvh) - var(--scene-above, 0px) - var(--scene-view)));
+  background: linear-gradient(color-mix(in srgb, var(--bc-veil) 96%, transparent), var(--bc-veil));
+  --bc-veil: inherit;
+}
+[data-edge-flow] .spatialHero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 72px;
+  background: linear-gradient(var(--plat-bg), transparent);
 }
 html .bcRouteView .spatialPage .spatialVignette {
   --bc-veil: #060a0f;
