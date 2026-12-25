@@ -9,14 +9,14 @@ const morning = {
 };
 
 // Keep the early paint and no-WebGL fallback matched to the selected studio.
-export function SculpturePlate() {
+export function SculpturePlate({ priority = true }: { priority?: boolean } = {}) {
   const light = useSyncExternalStore(observeDaylight, isDay, () => false);
   const plates = light ? morning : SPATIAL_BRAND_MODEL;
   return (
     <picture>
       <source media="(max-aspect-ratio:55/100)" srcSet={plates.portraitPosterUrl} />
       <source media="(max-aspect-ratio:92/100)" srcSet={plates.mediumPosterUrl} />
-      <img className="spatialBrandPoster" src={plates.widePosterUrl} alt="" width="1440" height="900" {...{fetchpriority:"high"}} />
+      <img className="spatialBrandPoster" src={plates.widePosterUrl} alt="" width="1440" height="900" {...{fetchpriority:priority?"high":"low"}} />
     </picture>
   );
 }

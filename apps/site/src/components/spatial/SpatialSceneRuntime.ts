@@ -11,6 +11,7 @@ import { INITIAL_SCROLL_SNAPSHOT } from "../../experience/types";
 import { platformGames } from "../../lib/platformGames";
 import { disposeModel, finishMetal } from "../platform/crownModel";
 import { prefersStaticPlatform } from "../platform/usePlatformParallax";
+import { compactSculpture, downloadSculpture, type SculptureDownload } from "./sculptureDownload";
 import { SPATIAL_BRAND_MODEL } from "./brandModel";
 import { adaptSpatialBrand } from "./SpatialBrandAdapter";
 import { SpatialAtmosphere, SPATIAL_ATMOSPHERE_QUALITY } from "./SpatialAtmosphere";
@@ -70,7 +71,7 @@ export class SpatialSceneRuntime {
   private readonly cloth:SpatialCloth;
   private bloom?:SpatialBloom;
   private refraction?:SpatialRefraction;
-  private readonly compactQuery = window.matchMedia("(max-width:760px), (max-width:1000px) and (max-height:520px)");
+  private readonly compactQuery = window.matchMedia(compactSculpture);
   private budget=this.newBudget();
   private newBudget(){return new RuntimeBudget(this.compactQuery.matches
     ? {warmupMs:180,windowMs:500,pressureWindows:1,recoveryWindows:6,cooldownMs:3500,maxLevel:1}
@@ -112,7 +113,7 @@ export class SpatialSceneRuntime {
   private compact=this.compactQuery.matches; private reduced=prefersStaticPlatform(this.motionQuery);
   private paused=false; private inView=true; private disposed=false;
 
-  constructor(private readonly options:SceneOptions) {
+  constructor(private readonly options:SceneOptions, initial?:SculptureDownload) {
     this.gallery=new SpatialGalleryStage(options.stage,this.exhibits,this.requestFrame);
     this.atmosphere=new SpatialAtmosphere(this.compact);
     this.atmosphere.setQuality(this.compact,this.reduced);
@@ -129,7 +130,7 @@ export class SpatialSceneRuntime {
       this.scene.fog=new THREE.FogExp2(0x090d11,.026);
       // Fetch while the studio lighting is generated. The async parser resumes
       // after this synchronous constructor has installed the camera and observers.
-      void this.loadBrand();
+      void this.loadBrand(initial);
       this.buildLighting();this.configureBloom();this.createRefraction();this.installObservers();this.resize();
       this.budget.suspend(this.budgetInactive(),frameLoop.now());
       this.progress=this.journey.snap(this.desiredProgress);
@@ -147,32 +148,19 @@ export class SpatialSceneRuntime {
     this.scene.add(this.anatomyLight,this.anatomyLight.target,this.spineLight,this.spineLight.target);
   }
 
-  private async loadBrand() {
+  private async loadBrand(initial?:SculptureDownload) {
     this.shaderAbort?.abort();
     this.brandAbort?.abort();
-    const controller=this.brandAbort=new AbortController();
-    const url=this.compact?SPATIAL_BRAND_MODEL.mobileUrl:SPATIAL_BRAND_MODEL.url;
-    this.options.onProgress(0,1);
+    if(initial && initial.compact!==this.compact){
+      initial.controller.abort();
+      initial=undefined;
+    }
+    const download=initial??downloadSculpture(this.compact,this.options.onProgress);
+    const {controller,url}=download;
+    this.brandAbort=controller;
     try {
-      const response=await fetch(url,{signal:controller.signal});
-      if(!response.ok)throw new Error("brand_"+response.status);
-      const total=Number(response.headers.get("content-length"))||0;
-      let bytes:ArrayBuffer;
-      // Decoded stream size is known only without content encoding. A bounded
-      // destination preserves progress without keeping a second GLB in chunks.
-      if(response.body&&!response.headers.has("content-encoding")&&Number.isSafeInteger(total)&&total>0&&total<=8*1024*1024){
-        const reader=response.body.getReader(),buffer=new Uint8Array(total);
-        let loaded=0,last=performance.now();
-        this.options.onProgress(0,total,"download");
-        while(true){
-          const {done,value}=await reader.read();
-          if(done)break;
-          buffer.set(value,loaded);loaded+=value.byteLength;
-          if(performance.now()-last>120){this.options.onProgress(loaded,total,"download");last=performance.now();}
-        }
-        if(loaded!==total)throw new Error("Truncated sculpture");
-        bytes=buffer.buffer;
-      }else bytes=await response.arrayBuffer();
+      const bytes=await download.bytes;
+      if(this.disposed||this.brandAbort!==controller)return;
       this.options.onProgress(bytes.byteLength,bytes.byteLength,"prepare");
       const gltf=await new GLTFLoader().parseAsync(bytes,url.slice(0,url.lastIndexOf("/")+1));
       if(this.disposed||this.brandAbort!==controller){disposeModel(gltf.scene);return;}
@@ -800,10 +788,11 @@ export class SpatialSceneRuntime {
     if(staticScene||(this.detailOpen&&!this.detailMotion.active)){this.lastFrame=0;return;}
     // Wake from idle immediately on a contact. Keep the full cadence while a
     // gesture, travelling impulse or spring return is in progress.
-    if(this.compact&&!this.crown.moving&&!this.flight.ocean.responding&&this.elapsed-this.struckAt>1.1&&!this.frame&&!(this.cloth.visible&&(this.grab||this.cloth.responding))&&!this.detailMotion.active&&
+    const settledPointer = this.compact || (this.pointer.x === this.desiredPointer.x && this.pointer.y === this.desiredPointer.y);
+    if(settledPointer&&!this.crown.moving&&!this.flight.ocean.responding&&this.elapsed-this.struckAt>1.1&&!this.frame&&!(this.cloth.visible&&(this.grab||this.cloth.responding))&&!this.detailMotion.active&&
       this.progress===this.desiredProgress&&!this.options.stage.closest("[data-case-chrome-held]")){
       this.resting=true;
-      this.idleTimer=window.setTimeout(this.requestFrame,36);
+      this.idleTimer=window.setTimeout(this.requestFrame,this.compact?36:24);
     }else this.requestFrame();
   };
   /** The one complete render boundary: capture + final scene/composer. */

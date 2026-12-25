@@ -2,10 +2,10 @@ import type { PlatformGame } from "../../lib/platformGames";
 import { fighterCrop } from "./detailTransition";
 import { platformGames } from "../../lib/platformGames";
 
-type Props = { game: PlatformGame; index: number; selected: boolean; onOpen: () => void };
+type Props = { loadCovers?: boolean; game: PlatformGame; index: number; selected: boolean; onOpen: () => void };
 
 /** One plane per game. The media rectangle is also the source quad for GameDetail. */
-export function GamePanel({ game, index, selected, onOpen }: Props) {
+export function GamePanel({ loadCovers = true, game, index, selected, onOpen }: Props) {
   const title = "spatial-panel-" + game.id;
   const crop=game.id==="ballcrown" ? {
     width:fighterCrop.width*100+"%", height:"auto", maxWidth:"none", left:fighterCrop.left*100+"%",
@@ -22,7 +22,7 @@ export function GamePanel({ game, index, selected, onOpen }: Props) {
     }}>
     <div className="spatialPanelSurface">
       <figure className="spatialPanelMedia">
-        <img style={crop} src={game.image} alt={game.imageAlt} width="1280" height="720" decoding="async" loading={index<2?"eager":"lazy"} {...{fetchpriority:"low"}}/>
+        <img style={crop} src={loadCovers ? game.image : undefined} alt={game.imageAlt} width="1280" height="720" decoding="async" loading={index<2?"eager":"lazy"} {...{fetchpriority:"low"}}/>
         <figcaption className="spatialPanelTitle">
           <span className="spatialPanelState">{game.status}</span>
           <h3 id={title}>{game.title}</h3>
@@ -42,7 +42,7 @@ export function GamePanel({ game, index, selected, onOpen }: Props) {
   </article>;
 }
 
-type GridProps = { selected: number; visible: readonly number[]; onOpen: (index: number) => void };
-export function GamePanelGrid({ selected, visible, onOpen }: GridProps) {
-  return <div className="spatialGameGrid" role="list" aria-label="Игры BLACKCROWN">{visible.map(index => <GamePanel key={platformGames[index].id} game={platformGames[index]} index={index} selected={selected === index} onOpen={() => onOpen(index)}/>)}</div>;
+type GridProps = { loadCovers?:boolean; selected: number; visible: readonly number[]; onOpen: (index: number) => void };
+export function GamePanelGrid({ loadCovers, selected, visible, onOpen }: GridProps) {
+  return <div className="spatialGameGrid" role="list" aria-label="Игры BLACKCROWN">{visible.map(index => <GamePanel loadCovers={loadCovers} key={platformGames[index].id} game={platformGames[index]} index={index} selected={selected === index} onOpen={() => onOpen(index)}/>)}</div>;
 }

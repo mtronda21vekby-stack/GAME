@@ -1,5 +1,5 @@
 import React from "react";
-import { isAtriumCovered, observeAtriumCover, startNoraIntro } from "../noraIntro";
+import { canStartAtrium, isAtriumCovered, observeAtriumCover, startNoraIntro } from "../noraIntro";
 import { PlatformHeader } from "../components/platform/PlatformHeader";
 import { SpatialPoster, SculpturePlate } from "../components/spatial/SpatialPoster";
 import { GameDetail, type PanelOrigin } from "../components/spatial/GameDetail";
@@ -25,6 +25,15 @@ export default function SpatialHome() {
   const [worldIndex, setWorldIndex] = React.useState(initialView?.worldIndex ?? spatialCaseIndex(window.location.hash) ?? 0);
   const [category, setCategory] = React.useState<string>(initialView?.category ?? "Все игры");
   const behindIntro = React.useSyncExternalStore(observeAtriumCover, isAtriumCovered);
+  // Once started, retain the same renderer when the intro is replayed.
+  const [sceneStarted, setSceneStarted] = React.useState(canStartAtrium);
+  React.useEffect(() => {
+    if (sceneStarted) return;
+    const prepare = () => { if (canStartAtrium()) setSceneStarted(true); };
+    const unsubscribe = observeAtriumCover(prepare);
+    prepare();
+    return unsubscribe;
+  }, [sceneStarted]);
   const [crownMetal,setCrownMetal]=React.useState(false);
   const toggleCrown=()=>setCrownMetal(value=>!value);
   const [paused, setPaused] = React.useState(false);
@@ -196,7 +205,7 @@ export default function SpatialHome() {
         <section className="spatialJourney" ref={stageRef} aria-label="Игровые миры BLACKCROWN">
           <div className="spatialCanvasSticky">
             <SpatialPoster />
-            <React.Suspense fallback={null}><SpatialScene crownMetal={crownMetal} ref={sceneRef} stageRef={stageRef} worldIndex={detailIndex??worldIndex} visibleGames={visibleGames} detailOpen={detailOpen} detailFocus={detailFocus} paused={paused || behindIntro} onStatus={setSceneStatus} onProgress={onProgress} /></React.Suspense>
+            {sceneStarted && <React.Suspense fallback={null}><SpatialScene crownMetal={crownMetal} ref={sceneRef} stageRef={stageRef} worldIndex={detailIndex??worldIndex} visibleGames={visibleGames} detailOpen={detailOpen} detailFocus={detailFocus} paused={paused || behindIntro} onStatus={setSceneStatus} onProgress={onProgress} /></React.Suspense>}
             <div className="spatialVignette" aria-hidden="true" />
           </div>
           <div className="spatialJourneyContent">
@@ -220,7 +229,7 @@ export default function SpatialHome() {
                   </button>
                 </>
               )}
-              <div className="spatialBrandSlot" aria-hidden="true"><SculpturePlate /></div>
+              <div className="spatialBrandSlot" aria-hidden="true"><SculpturePlate priority={sceneStarted} /></div>
               <div className="spatialHeroDock">
                 <a href="#spatial-worlds" className="enterWorlds">
                   <svg viewBox="0 0 32 54" width="32" height="54" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M16 1V50M2 36L16 51L30 36"/></svg>
@@ -238,7 +247,7 @@ export default function SpatialHome() {
             <section className="spatialGallerySection" id="spatial-worlds" aria-labelledby="spatial-world-title">
               <span id="spatial-games"/><span id="spatial-intro"/>
               <div className="spatialGalleryHead"><h2 className="installationText" id="spatial-world-title">Игры BLACKCROWN</h2></div>
-              <GamePanelGrid selected={worldIndex} visible={visibleGames} onOpen={openDetail}/>
+              <GamePanelGrid loadCovers={sceneStarted} selected={worldIndex} visible={visibleGames} onOpen={openDetail}/>
               <div className="spatialGalleryFoot">
                 {category!=="Все игры"&&<button type="button" onClick={()=>changeCategory("Все игры")}>{category} ×</button>}
                 <a href="/games/">Весь каталог ↗</a>
@@ -292,7 +301,7 @@ export default function SpatialHome() {
       </main>
       <SpatialNavigator category={category} onCategory={changeCategory} onGame={navigateGame} disabled={detailOpen} openSignal={navigatorSignal}/>
       <button className="spatialMotionToggle" type="button" aria-pressed={paused} aria-label={paused ? "Продолжить движение сцены" : "Пауза движения сцены"} onClick={togglePause}><span aria-hidden="true">{paused ? "▷" : "Ⅱ"}</span><span>{paused ? "Продолжить" : "Пауза"}</span></button>
-      <GameDetail open={detailOpen} origin={panelOrigin.current} game={detailGame} canCycle={visibleGames.length > 1} paused={paused} onTogglePause={togglePause} onClosing={startClosingDetail} onClose={closeDetail} onRequestClose={requestCloseDetail} onSearch={()=>{searchAfterClose.current=true;requestCloseDetail();}} onPrevious={() => step(-1)} onNext={() => step(1)}/>
+      {sceneStarted && <GameDetail open={detailOpen} origin={panelOrigin.current} game={detailGame} canCycle={visibleGames.length > 1} paused={paused} onTogglePause={togglePause} onClosing={startClosingDetail} onClose={closeDetail} onRequestClose={requestCloseDetail} onSearch={()=>{searchAfterClose.current=true;requestCloseDetail();}} onPrevious={() => step(-1)} onNext={() => step(1)}/>}
     </div>
   );
 }

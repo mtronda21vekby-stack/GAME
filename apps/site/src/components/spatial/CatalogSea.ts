@@ -1,12 +1,13 @@
 import { PerspectiveCamera, Scene, WebGLRenderer } from "three";
 import { daylight, minimalMotion, observeDaylight } from "../../appearance/daylight";
+import { readDeviceCapabilities } from "../../experience/quality/DeviceCapabilities";
 import { disposeModel } from "../platform/crownModel";
 import { SpatialFlight } from "./SpatialFlight";
 import { studioZ } from "./SpatialPortrait";
 
 // Same water, lighting and displacement field as the flight on the front page.
 // Only the visible lower part of the page gets a drawing buffer.
-export function mountCatalogSea(canvas: HTMLCanvasElement, initial: number) {
+export function mountCatalogSea(canvas: HTMLCanvasElement, initial: number, playing: boolean) {
   const stage = canvas.parentElement!;
   const context = canvas.getContext("webgl2", { alpha: true, antialias: false, powerPreference: "low-power" });
   if (!context) return;
@@ -17,6 +18,9 @@ export function mountCatalogSea(canvas: HTMLCanvasElement, initial: number) {
   scene.add(flight);
   const abort = new AbortController();
   const signal = abort.signal;
+  const device = readDeviceCapabilities();
+  const conserve = device.saveData || (device.memory ?? 8) <= 2 || device.cores <= 2;
+  let still = minimalMotion();
   let visible = false,
     last = 0,
     clock = 0,
@@ -31,10 +35,18 @@ export function mountCatalogSea(canvas: HTMLCanvasElement, initial: number) {
   function schedule() {
     if (!raf && awake()) raf = requestAnimationFrame(draw);
   }
+  function visibilityChanged() {
+    if (awake()) return schedule();
+    cancelAnimationFrame(raf);
+    raf = last = 0;
+  }
+  function motionChanged() {
+    still = minimalMotion();
+    schedule();
+  }
   function draw(now: number) {
     raf = 0;
     if (!awake()) return;
-    const still = minimalMotion();
     const gap = now - last;
     if (!still && last && gap < (compact ? 32 : 24) && travel === 1 && !flight.ocean.responding) {
       schedule();
@@ -51,7 +63,10 @@ export function mountCatalogSea(canvas: HTMLCanvasElement, initial: number) {
     flight.setDaylight(daylight());
     flight.update(camera, clock, -1, 0, index, stops, still, compact);
     renderer.render(scene, camera);
-    if (!still) schedule();
+    // Leave the last frame on screen during playback or data saving. Direct
+    // interaction still runs until the camera and spray have settled.
+    if (!still && (travel < 1 || flight.ocean.responding || (!playing && !conserve))) schedule();
+    else last = 0;
   }
   function resize() {
     const w = Math.max(1, canvas.clientWidth),
@@ -59,40 +74,43 @@ export function mountCatalogSea(canvas: HTMLCanvasElement, initial: number) {
     compact = w < 800;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, compact ? 1.55 : 1.2, Math.sqrt(1350000 / (w * h))));
-    renderer.setSize(w, h, false);
+    const ratio = Math.min(devicePixelRatio, compact ? 1.55 : 1.2, Math.sqrt(1350000 / (w * h)));
+    renderer.setDrawingBufferSize(w, h, ratio);
     schedule();
   }
   function touch(e: PointerEvent) {
-    if (!awake() || minimalMotion() || (e.target as Element).closest("button,a,input,select,video")) return;
+    if (still || !awake() || (e.target as Element).closest("button,a,input,select,video")) return;
     const r = canvas.getBoundingClientRect();
     if (e.clientY < r.top + r.height * 0.4) return;
-    flight.ocean.contact(
+    const hit = flight.ocean.contact(
       camera,
       (2 * (e.clientX - r.left)) / r.width - 1,
       1 - (2 * (e.clientY - r.top)) / r.height,
       e.type === "pointerdown",
       !!e.buttons
     );
+    if (hit) schedule();
   }
   const ro = new ResizeObserver(resize);
   const io = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    schedule();
+    visibilityChanged();
   });
   ro.observe(canvas);
   io.observe(canvas);
   resize();
   const off = observeDaylight(schedule);
-  const prefs = new MutationObserver(schedule);
+  const prefs = new MutationObserver(motionChanged);
   prefs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-reduced-motion"] });
-  matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", schedule, { signal });
+  matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", motionChanged, { signal });
   stage.addEventListener("pointerdown", touch, { passive: true, signal });
   stage.addEventListener("pointermove", touch, { passive: true, signal });
   canvas.addEventListener("webglcontextrestored", resize, { signal });
-  document.addEventListener("visibilitychange", schedule, { signal });
+  document.addEventListener("visibilitychange", visibilityChanged, { signal });
   return {
-    select(next: number) {
+    update(next: number, playback: boolean) {
+      if (playing && !playback && !still) schedule();
+      playing = playback;
       if (goal === next) return;
       while (stops.length <= next) stops.push(stops.length);
       previous = index;

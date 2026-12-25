@@ -5,19 +5,20 @@ import { platformGames, type PlatformGame } from "../lib/platformGames";
 import type { mountCatalogSea } from "../components/spatial/CatalogSea";
 import "../styles/catalog.css";
 
-function Sea({ index }: { index: number }) {
+function Sea({ index, playing }: { index: number; playing: boolean }) {
   const node = useRef<HTMLCanvasElement>(null);
-  const current = useRef(index);
+  const current = useRef({ index, playing });
   const sea = useRef<ReturnType<typeof mountCatalogSea>>(undefined);
   useEffect(() => {
-    current.current = index;
-    sea.current?.select(index);
-  }, [index]);
+    current.current = { index, playing };
+    sea.current?.update(index, playing);
+  }, [index, playing]);
   useEffect(() => {
     let stale = false;
     import("../components/spatial/CatalogSea")
       .then(({ mountCatalogSea }) => {
-        if (node.current && !stale) sea.current = mountCatalogSea(node.current, current.current);
+        if (node.current && !stale)
+          sea.current = mountCatalogSea(node.current, current.current.index, current.current.playing);
       })
       .catch(() => {
         /* Navigating and launching games work without WebGL. */
@@ -31,7 +32,15 @@ function Sea({ index }: { index: number }) {
   return <canvas className="bcGameSea" ref={node} aria-hidden="true" />;
 }
 
-function Feature({ game, change }: { game: PlatformGame; change: (step: number) => void }) {
+function Feature({
+  game,
+  change,
+  onPlayback
+}: {
+  game: PlatformGame;
+  change: (step: number) => void;
+  onPlayback: (playing: boolean) => void;
+}) {
   const [mode, setMode] = useState<"cover" | "clip" | "failed">("cover");
   const video = useRef<HTMLVideoElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -40,7 +49,9 @@ function Feature({ game, change }: { game: PlatformGame; change: (step: number) 
   useEffect(() => {
     if (mode === "clip") dismiss.current?.focus({ preventScroll: true });
     if (mode === "failed") trigger.current?.focus({ preventScroll: true });
-  }, [mode]);
+    // Removing a playing video does not reliably dispatch pause.
+    if (mode === "clip") return () => onPlayback(false);
+  }, [mode, onPlayback]);
   function close() {
     setMode("cover");
     requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
@@ -87,6 +98,9 @@ function Feature({ game, change }: { game: PlatformGame; change: (step: number) 
               preload="auto"
               src={"/media/game-previews/" + game.id + ".webm"}
               aria-label={"Игровая запись " + game.title + " без звука"}
+              onPlaying={() => onPlayback(true)}
+              onPause={() => onPlayback(false)}
+              onEnded={() => onPlayback(false)}
               onError={() => setMode("failed")}
             />
             <button type="button" className="bcGameClose" ref={dismiss} aria-label="Закрыть видео" onClick={close}>
@@ -129,6 +143,7 @@ function Feature({ game, change }: { game: PlatformGame; change: (step: number) 
 const genres = ["Все жанры", ...new Set(platformGames.map((game) => game.genre))];
 export default function GamesCatalog() {
   const [id, setId] = useState(() => location.hash.slice(1));
+  const [playing, setPlaying] = useState(false);
   const [genre, setGenre] = useState(genres[0]);
   const [query, setQuery] = useState("");
   function reset() {
@@ -169,7 +184,7 @@ export default function GamesCatalog() {
       <a className="platSkip" href="#main">
         К содержимому
       </a>
-      <Sea index={Math.max(0, platformGames.indexOf(game))} />
+      <Sea index={Math.max(0, platformGames.indexOf(game))} playing={playing} />
       <PlatformHeader active="games" />
       <main id="main">
         <header className="bcGameHead">
@@ -245,7 +260,7 @@ export default function GamesCatalog() {
                 </button>
               ))}
             </div>
-            <Feature game={game} key={game.id} change={move} />
+            <Feature game={game} key={game.id} change={move} onPlayback={setPlaying} />
           </div>
         ) : (
           <div className="bcNoGame">

@@ -1,4 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, type RefObject } from "react";
+import { compactSculpture, downloadSculpture, type SculptureDownload } from "./sculptureDownload";
+import { isNoraStriking, observeAtriumCover } from "../../noraIntro";
 import { SpatialSceneRuntime } from "./SpatialSceneRuntime";
 
 export type SpatialSceneHandle = { crownHit:(x:number,y:number)=>boolean; strike:()=>void; dispose: () => void; touchCloth:(x?:number,y?:number)=>boolean; setDetailOpen:(open:boolean)=>void;setPaused:(paused:boolean)=>void;syncScroll:()=>void };
@@ -12,19 +14,30 @@ const SpatialScene = forwardRef<SpatialSceneHandle, Props>(function SpatialScene
   useImperativeHandle(ref, () => ({ crownHit(x,y){return runtimeRef.current?.crownHit(x,y)??false;},strike(){runtimeRef.current?.strike();},dispose() { runtimeRef.current?.dispose(); runtimeRef.current = null; },touchCloth(x,y){return runtimeRef.current?.touchCloth(x,y)??false;},setDetailOpen(open){runtimeRef.current?.setDetailOpen(open);},setPaused(value){runtimeRef.current?.setPaused(value);},syncScroll(){runtimeRef.current?.syncScroll();} }), []);
   useEffect(() => {
     let alive = true;
+    let download: SculptureDownload | undefined;
+    let unsubscribe: (() => void) | undefined;
     const initialize = () => {
       if (!alive || !hostRef.current || !stageRef.current || runtimeRef.current) return;
+      if (isNoraStriking()) {
+        // Start one transfer now, even if the player is paused during a punch.
+        download ??= downloadSculpture(window.matchMedia(compactSculpture).matches, onProgress);
+        unsubscribe ??= observeAtriumCover(initialize);
+        return;
+      }
+      unsubscribe?.();
+      unsubscribe = undefined;
       try {
-        const runtime = new SpatialSceneRuntime({ host: hostRef.current, stage: stageRef.current, onStatus: status => { if (alive) onStatus(status); }, onProgress });
+        const runtime = new SpatialSceneRuntime({ host: hostRef.current, stage: stageRef.current, onStatus: status => { if (alive) onStatus(status); }, onProgress }, download);
+        download = undefined;
         runtimeRef.current = runtime;
         const current = settings.current;
         runtime.setCrownMetal(current.crownMetal,true);
         runtime.setWorld(current.worldIndex, current.visibleGames); runtime.setPaused(current.paused); runtime.setDetailOpen(current.detailOpen); runtime.setDetailFocus(current.detailFocus);
-      } catch(error) { console.warn("BLACKCROWN scene initialization failed",error);onStatus("fallback"); }
+      } catch(error) { download?.controller.abort(); download = undefined; console.warn("BLACKCROWN scene initialization failed",error);onStatus("fallback"); }
     };
     const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) initialize(); };
     initialize(); window.addEventListener("pageshow", onPageShow);
-    return () => { alive = false; window.removeEventListener("pageshow", onPageShow); runtimeRef.current?.dispose(); runtimeRef.current = null; };
+    return () => { alive = false; unsubscribe?.(); download?.controller.abort(); window.removeEventListener("pageshow", onPageShow); runtimeRef.current?.dispose(); runtimeRef.current = null; };
   }, [stageRef, onStatus, onProgress]);
   useEffect(() => { runtimeRef.current?.setCrownMetal(crownMetal,settings.current.paused); }, [crownMetal]);
   useEffect(() => { runtimeRef.current?.setWorld(worldIndex, visibleGames); }, [worldIndex, visibleGames]);

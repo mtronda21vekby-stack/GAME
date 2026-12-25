@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { noraPosters, playerURL } from "./src/noraAssets";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
@@ -36,8 +37,25 @@ export default defineConfig({
           document.querySelector('meta[name="color-scheme"]').content = "light";
           document.querySelector('meta[name="theme-color"]').content = "#f3f2f7";
         }
-        // On phones start fetching the same responsive poster before the React route loads.
-        if (window.location.pathname === "/" && window.matchMedia("(max-aspect-ratio:55/100)").matches) {
+        // Only the fresh home route plays the intro. Chapter links, game
+        // returns and other routes don't need Nora or the 3D player.
+        if (location.pathname !== "/") return;
+        var nav = performance.getEntriesByType("navigation")[0];
+        var back = history.state && history.state.blackcrownSpatialReturn;
+        if (!location.search && !location.hash && !(nav && nav.type === "back_forward") && !(back && back.scrollY > 8)) {
+          var index = innerWidth / innerHeight <= 0.66 ? 0 : innerWidth / innerHeight <= 1.1 ? 1 : 2;
+          var plates = ${JSON.stringify(noraPosters)};
+          var cover = document.createElement("link");
+          cover.rel = "preload";
+          cover.as = "image";
+          cover.href = (day ? plates.day : plates.night)[index];
+          cover.fetchPriority = "high";
+          document.head.appendChild(cover);
+          var player = document.createElement("link");
+          player.rel = "modulepreload";
+          player.href = ${JSON.stringify(playerURL)};
+          document.head.appendChild(player);
+        } else if (window.matchMedia("(max-aspect-ratio:55/100)").matches) {
           var poster = document.createElement("link");
           poster.rel = "preload";
           poster.as = "image";

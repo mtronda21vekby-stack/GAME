@@ -1,9 +1,10 @@
 import { mountSwitch } from "./appearance/switch";
 import { daylight } from "./appearance/daylight";
+import { playerURL } from "./noraAssets";
+import { noraLeadIn } from "./noraTempo";
 import introStyleUrl from "./appearance/intro.css?url";
 
 /** One intro per fresh home entry. The avatar and its renderer stay out of the app bundle. */
-const playerURL = "/assets/arisa-v5/intro-4QTHJ6GV.js";
 type Player = {
   mount: (
     parent: HTMLElement,
@@ -11,6 +12,9 @@ type Player = {
       embedded: boolean;
       autoplay: boolean;
       daylight: () => number;
+      leadIn: typeof noraLeadIn;
+      onReady: (playing: boolean) => void;
+      onTracking: () => void;
       onReveal: () => void;
       onEnd: () => void;
     }
@@ -74,6 +78,10 @@ function connectIntro(host: HTMLElement, release: () => void, signal: AbortSigna
 }
 
 let covered = false;
+let waitingForPlayer = false;
+let striking = false;
+export const isNoraStriking = () => striking;
+export const canStartAtrium = () => !waitingForPlayer;
 const coverChanges = new EventTarget();
 export const isAtriumCovered = () => covered;
 export function observeAtriumCover(notify: () => void) {
@@ -120,12 +128,33 @@ export function startNoraIntro(replay = false) {
   root.style.visibility = "hidden";
   let revealedAt = 0;
   covered = true;
+  waitingForPlayer = true;
   coverChanges.dispatchEvent(new Event("change"));
+  // On a fresh visit let Nora present the first pose before asking for a
+  // second model, shader warm-up and context. Skip/error always bypass this wait.
+  const tracking = () => {
+    if (!striking || signal.aborted) return;
+    striking = false;
+    coverChanges.dispatchEvent(new Event("change"));
+  };
+  const ready = (playing: boolean) => {
+    if (signal.aborted || !waitingForPlayer) return;
+    striking = playing;
+    const timer = window.setTimeout(() => {
+      if (!signal.aborted && waitingForPlayer) {
+        waitingForPlayer = false;
+        coverChanges.dispatchEvent(new Event("change"));
+      }
+    }, 150);
+    signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+  };
   // Release the render loop as the avatar dissolves, before the skull becomes visible.
   const reveal = () => {
     if (!covered) return;
     revealedAt = performance.now();
     covered = false;
+    striking = false;
+    waitingForPlayer = false;
     coverChanges.dispatchEvent(new Event("change"));
   };
   const release = () => {
@@ -188,6 +217,9 @@ export function startNoraIntro(replay = false) {
         embedded: true,
         daylight,
         autoplay: document.documentElement.dataset.reducedMotion !== "1",
+        onReady: ready,
+        onTracking: tracking,
+        leadIn: noraLeadIn,
         onReveal: reveal,
         onEnd: release
       });

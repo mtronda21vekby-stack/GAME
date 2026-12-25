@@ -47,7 +47,7 @@ export function SpatialNavigator({category,onCategory,onGame,disabled,openSignal
         <label className="spatialSearchLabel">Какой мир ищешь?<input ref={input} type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Игра, жанр или настроение" autoComplete="off"/></label>
         <div className="spatialIndexCategories" role="group" aria-label="Категории навигатора">{SPATIAL_CATEGORIES.map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>onCategory(c)}>{c==="Все игры"?"Все":c}</button>)}</div>
         <p className="spatialIndexCount" role="status"><DecodedText text={"Найдено: "+matches.length} token={query+category}/></p>
-        <div className="spatialIndexResults">{matches.map(({g,index})=><button type="button" key={g.id} onClick={()=>{close();onGame(index);}}><img src={g.image} alt="" width="96" height="60"/><span><strong>{g.title}</strong><small>{g.genre} / {g.status}</small></span><span aria-hidden="true">↗</span></button>)}</div>
+        <div className="spatialIndexResults">{matches.map(({g,index})=><button type="button" key={g.id} onClick={()=>{close();onGame(index);}}><img src={open ? g.image : undefined} alt="" width="96" height="60"/><span><strong>{g.title}</strong><small>{g.genre} / {g.status}</small></span><span aria-hidden="true">↗</span></button>)}</div>
         {!matches.length&&<p className="spatialSearchEmpty">Другие миры найдутся по названию или жанру. <button type="button" onClick={()=>{setQuery("");onCategory("Все игры");}}>Сбросить поиск</button></p>}
         <footer>Поиск по играм BLACKCROWN<a href="/support">Помощь ↗</a></footer>
       </div>
