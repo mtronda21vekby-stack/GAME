@@ -1,6 +1,7 @@
 import { MathUtils, Vector3, type PerspectiveCamera } from "three";
 import type { CameraKeyframe } from "../../experience/camera/CameraKeyframes";
 import { spatialArrivalEnd } from "./SpatialChoreography";
+import { seaY, studioZ } from "./SpatialPortrait";
 
 type AxisViewport = {
   compact:boolean;
@@ -91,6 +92,40 @@ export function applySculptureParallax(camera:PerspectiveCamera,pointer:{x:numbe
   camera.position.x+=z*weight*pointer.x*.28;
   camera.position.y-=z*weight*pointer.y*.17;
   camera.lookAt(x+along*ray.x,y+along*ray.y,0);
+}
+
+export const LAB_PLANE_DEPTH = 4.6;
+
+/** Apply once after the rail has restored its pose and centred projection.
+ * A translated eye and an asymmetric frustum leave the window plane fixed.
+ * Positive x/y move the eye right/down, including during the banked dive. */
+export function applyWindowParallax(camera: PerspectiveCamera, tilt: Readonly<{ x: number; y: number }>) {
+  const { x, y } = tilt;
+  if ((!x && !y) || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  const lens = camera.projectionMatrix.elements;
+  const z = camera.position.z - studioZ;
+  const studio = MathUtils.smoothstep(z, 0, 8);
+  const ocean = 1 - MathUtils.smoothstep(z, -20, -8);
+  const lab = 1 - MathUtils.smoothstep(z, -57, -48);
+  // Track the sculpture, tuck through the narrow aperture, then open the
+  // view over the water. Limit vertical eye travel near the meniscus.
+  const focus = MathUtils.lerp(
+    MathUtils.lerp(4, z, studio),
+    MathUtils.lerp(10, LAB_PLANE_DEPTH, lab),
+    ocean
+  );
+  const freeboard = MathUtils.smoothstep(Math.abs(camera.position.y - seaY), 0, 1.6);
+  const horizontal = .033 + .072 * studio + .024 * lab;
+  const vertical = (.018 + .033 * studio + .016 * lab) * (.23 + .77 * freeboard);
+  // Bound the lens shift in portrait so peripheral geometry stays in frame.
+  const dx = MathUtils.clamp(x, -1, 1) * Math.min(horizontal, (.16 + .39 * studio + .07 * lab) / lens[0]);
+  const dy = -MathUtils.clamp(y, -1, 1) * vertical;
+  camera.translateX(dx * focus);
+  camera.translateY(dy * focus);
+  lens[8] -= lens[0] * dx;
+  lens[9] -= lens[5] * dy;
+  // Crown picking, water hits and gallery anchors unproject through this matrix.
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 
 /** Local Y of the entire assembly. The face crosses the lens while it

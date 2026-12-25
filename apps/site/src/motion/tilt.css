@@ -1,0 +1,100 @@
+/* Shared by the shadow-DOM intro and the main scene. Leave the glass and
+   water touchable right up to the two actual button hit areas. */
+.bcTilt {
+  position:absolute;
+  z-index:4;
+  top:calc(max(var(--top), env(safe-area-inset-top)) + 48px);
+  left:max(var(--edge, 14px), env(safe-area-inset-left));
+  display:flex;
+  align-items:center;
+  pointer-events:none;
+  color:#f4f2ff;
+  --tilt-ink:#f4f2ff;
+  --tilt-surface:rgb(13 11 25 / 78%);
+  --tilt-signal:#c5b3ff;
+}
+.spatialPage > .bcTilt {
+  position:fixed;
+  z-index:29;
+  left:max(var(--rail), env(safe-area-inset-left));
+}
+html[data-bc-theme="day"] .bcTilt, :host([data-day]) .bcTilt {
+  --tilt-ink:#201c2e;
+  --tilt-surface:rgb(251 249 255 / 84%);
+  --tilt-signal:#5633aa;
+}
+.bcTilt[hidden], .bcTilt [hidden],
+.spatialPage[data-case-chrome-held=true] .bcTilt { display:none; }
+.bcTilt button {
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  height:44px;
+  min-width:44px;
+  padding:0 11px;
+  margin:0;
+  border:0;
+  border-radius:22px;
+  font:500 12px/1 Inter,system-ui,sans-serif;
+  letter-spacing:.005em;
+  text-shadow:none;
+  cursor:pointer;
+  color:var(--tilt-ink);
+  background:transparent;
+  pointer-events:auto;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+  isolation:isolate;
+}
+.bcTilt button::before, .bcTiltTip {
+  background:var(--tilt-surface);
+  box-shadow:inset 0 0 0 1px rgb(141 137 171 / 30%);
+}
+.bcTilt button::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:5px 0;
+  border-radius:18px;
+}
+.bcTilt .bcTiltCenter::before { inset:5px; }
+.bcTilt button i { width:5px; height:5px; border:1px solid currentColor; border-radius:50%; opacity:.65; }
+.bcTilt button[aria-pressed=true] i { opacity:1; background:currentColor; }
+.bcTilt button[aria-pressed=true], .bcTilt button[aria-busy=true] { color:var(--tilt-signal); }
+.bcTilt button:focus-visible { outline:2px solid var(--tilt-signal); outline-offset:-2px; }
+.bcTilt button:active::before { opacity:.75; }
+.bcTiltTip {
+  position:absolute;
+  top:calc(100% + 2px);
+  left:0;
+  padding:8px 12px;
+  border-radius:12px;
+  font:500 12px/1.4 Inter,system-ui,sans-serif;
+  width:max-content;
+  max-width:min(72vw,245px);
+  color:var(--tilt-ink);
+}
+@media (max-height:480px) {
+  .bcTilt { top:calc(max(5px, env(safe-area-inset-top)) + 46px); }
+}
+:host([data-leave]) .bcTilt button { pointer-events:none; }
+/* Reserve the second header row before the renderer warms up. Pausing
+   must not move the sticky sheet or its touch coordinates. */
+.spatialPage > .bcTilt:not(:empty) ~ main .spatialMaterial {
+  padding-top: max(clamp(86px, 12svh, 130px), calc(max(var(--top), env(safe-area-inset-top)) + 99px));
+}
+@media (max-height: 740px) {
+  .bcTilt[data-tilt=on] .bcTiltTip {
+    /* Keep the status announcement without covering the face or LAB. */
+    clip-path:inset(50%);
+    width:1px;
+    height:1px;
+    padding:0;
+    overflow:hidden;
+  }
+  .spatialPage > .bcTilt:not(:empty) ~ main .bcPortalCopy {
+    padding-top:clamp(0px, calc(116px - 14svh), 32px);
+  }
+}

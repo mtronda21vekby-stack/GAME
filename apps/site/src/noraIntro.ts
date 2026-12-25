@@ -1,3 +1,5 @@
+import { getTilt } from "./motion/deviceTilt";
+import { mountTiltControl } from "./motion/tiltControl";
 import { mountSwitch } from "./appearance/switch";
 import { daylight } from "./appearance/daylight";
 import { playerURL } from "./noraAssets";
@@ -12,6 +14,7 @@ type Player = {
       embedded: boolean;
       autoplay: boolean;
       daylight: () => number;
+      getTilt: typeof getTilt;
       leadIn: typeof noraLeadIn;
       onReady: (playing: boolean) => void;
       onTracking: () => void;
@@ -75,6 +78,11 @@ function connectIntro(host: HTMLElement, release: () => void, signal: AbortSigna
   }
   header.prepend(style);
   header.insertBefore(group, skip);
+  const tilt = document.createElement("div");
+  tilt.className = "bcTilt";
+  header.after(tilt);
+  const detach = mountTiltControl(tilt, host, true);
+  if (detach) signal.addEventListener("abort", detach, { once: true });
 }
 
 let covered = false;
@@ -216,6 +224,7 @@ export function startNoraIntro(replay = false) {
       player = mount(document.body, {
         embedded: true,
         daylight,
+        getTilt,
         autoplay: document.documentElement.dataset.reducedMotion !== "1",
         onReady: ready,
         onTracking: tracking,

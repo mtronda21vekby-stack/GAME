@@ -1,4 +1,6 @@
 import React from "react";
+import { mountTiltControl } from "../motion/tiltControl";
+import "../motion/tilt.css";
 import { canStartAtrium, isAtriumCovered, observeAtriumCover, startNoraIntro } from "../noraIntro";
 import { PlatformHeader } from "../components/platform/PlatformHeader";
 import { SpatialPoster, SculpturePlate } from "../components/spatial/SpatialPoster";
@@ -19,6 +21,11 @@ const SpatialScene = React.lazy(() => import("../components/spatial/SpatialScene
 
 
 export default function SpatialHome({ exhibition = false }: { exhibition?: boolean }) {
+  const tiltRef = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const node = tiltRef.current;
+    if (node?.parentElement) return mountTiltControl(node, node.parentElement);
+  }, []);
   const stageRef = React.useRef<HTMLElement>(null);
   const sceneRef = React.useRef<SpatialSceneHandle>(null);
   const [initialView] = React.useState(() => (spatialCaseIndex(window.location.hash)!==undefined?spatialCaseOrigin(window.history.state):undefined)??readSpatialReturn(window.history.state, window.location.pathname));
@@ -202,9 +209,10 @@ export default function SpatialHome({ exhibition = false }: { exhibition?: boole
   }
 
   return (
-    <div className="spatialPage platPage" data-scene-state={sceneStatus} data-detail-open={detailOpen} data-site-build={import.meta.env.VITE_APP_COMMIT} onClickCapture={releaseBeforeGame}>
+    <div className="spatialPage platPage" data-scene-state={sceneStatus} data-tilt-paused={paused || detailOpen || undefined} data-detail-open={detailOpen} data-site-build={import.meta.env.VITE_APP_COMMIT} onClickCapture={releaseBeforeGame}>
       <a className="platSkip" href="#spatial-main">К содержимому</a>
       <PlatformHeader />
+      <div ref={tiltRef} className="bcTilt" hidden />
       <a className="bcMobileSites" href="/sites/">Сайты</a>
       <main id="spatial-main">
         <section className="spatialJourney" ref={stageRef} aria-label={exhibition ? "Игровые миры BLACKCROWN" : "BLACKCROWN"}>

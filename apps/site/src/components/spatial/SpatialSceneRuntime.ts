@@ -9,6 +9,7 @@ import { prepareSceneShaders } from "../../experience/core/ShaderPreparation";
 import { QUALITY_PRESETS } from "../../experience/quality/qualityPresets";
 import { INITIAL_SCROLL_SNAPSHOT } from "../../experience/types";
 import { platformGames } from "../../lib/platformGames";
+import { getTilt, observeTiltFrame } from "../../motion/deviceTilt";
 import { disposeModel, finishMetal } from "../platform/crownModel";
 import { prefersStaticPlatform } from "../platform/usePlatformParallax";
 import { compactSculpture, downloadSculpture, type SculptureDownload } from "./sculptureDownload";
@@ -22,7 +23,7 @@ import { finishHeroMaterials } from "./SpatialHeroMaterial";
 import { createHeroStudio } from "./SpatialHeroStudio";
 import { SpatialGalleryStage } from "./SpatialGalleryStage";
 import { spatialArrivalEnd, spatialChoreography, spatialWorldBlend } from "./SpatialChoreography";
-import { applySculptureParallax, spatialAxisJourney, spatialAxisTurn, type SpatialJourneyStops } from "./SpatialAxis";
+import { applySculptureParallax, applyWindowParallax, LAB_PLANE_DEPTH, spatialAxisJourney, spatialAxisTurn, type SpatialJourneyStops } from "./SpatialAxis";
 import { sculptureMount, installationFrames, stillDepth, studioZ } from "./SpatialPortrait";
 import { flightPath, flightRoll } from "./FlightPath";
 import { SpatialFlight } from "./SpatialFlight";
@@ -99,6 +100,8 @@ export class SpatialSceneRuntime {
   private progress=0; private desiredProgress=0;
   private detail=0; private detailOpen=false; private detailFocus=false;
   private pointer={x:0,y:0}; private desiredPointer={x:0,y:0};
+  private readonly tilt={x:0,y:0};
+  private detachTilt?:()=>void;
   private studioBridge?:HTMLElement;
   private studioTarget?:HTMLElement;
   private studioRange=0;
@@ -519,6 +522,9 @@ export class SpatialSceneRuntime {
     this.pointerQuery.addEventListener("change",this.clearPointer);
     window.addEventListener("pointermove",this.onPointer,{passive:false});document.addEventListener("visibilitychange",this.onVisibility);
     if(this.gallery)window.addEventListener("spatialcasehandoff",this.onCaseHandoff);
+    this.detachTilt=observeTiltFrame(()=>{
+      if(this.brandReady&&!this.budgetInactive())this.requestFrame();
+    });
     window.addEventListener(DAYLIGHT_FRAME,this.refreshExposure);
   }
   // iOS changes innerHeight repeatedly when the toolbar moves. Geometry is
@@ -807,6 +813,14 @@ export class SpatialSceneRuntime {
       const last=projects[projects.length-1];
       this.camera.rotateZ(flightRoll(this.progress,last,exit,lab));
     }
+    // Freeze the last presented viewpoint behind a detail or during pause.
+    // Both camera paths restore the original projection on every frame.
+    if(this.reduced)this.tilt.x=this.tilt.y=0;
+    else if(!this.paused&&!this.detailOpen){
+      const input=getTilt();
+      this.tilt.x=input.x;this.tilt.y=input.y;
+    }
+    applyWindowParallax(this.camera,this.tilt);
     this.camera.updateMatrixWorld();
     this.updateObjects(staticScene?0:delta);
     // The poster owns the screen until the GLB and shaders are ready. loadBrand
@@ -997,8 +1011,12 @@ export class SpatialSceneRuntime {
     this.cloth.material.opacity=imprint.metal*rollIn*THREE.MathUtils.smoothstep(sheet.bottom,58,126);
     // Keep LAB in front of the enclosing wall. The button and metal share
     // one camera-facing local plane even during the diagonal approach.
-    const depth=4.6, unit=this.viewportHeight/(2*depth*Math.tan(this.camera.fov*Math.PI/360));
-    const position=this.cloth.position.set((surface.x-this.viewportWidth*.5)/unit,(this.viewportHeight*.5-surface.y)/unit,-depth)
+    const depth=LAB_PLANE_DEPTH, unit=this.viewportHeight/(2*depth*Math.tan(this.camera.fov*Math.PI/360));
+    // Map the HTML control through the displaced principal point. The cloth
+    // folds retain true depth while the flat print lands in its native slot.
+    const lens=this.camera.projectionMatrix.elements;
+    const position=this.cloth.position.set((surface.x-this.viewportWidth*.5)/unit+depth*lens[8]/lens[0],
+      (this.viewportHeight*.5-surface.y)/unit+depth*lens[9]/lens[5],-depth)
       .applyQuaternion(this.camera.quaternion).add(this.camera.position);
     this.cloth.scale.set(surface.width/unit,surface.height/unit,surface.width/unit*.68);
     // Unroll the actual LAB sheet only as its leading edge enters the window.
@@ -1017,6 +1035,7 @@ export class SpatialSceneRuntime {
     if(this.disposed)return;this.disposed=true;this.stop();this.brandAbort?.abort();this.shaderAbort?.abort();
     this.contextRevision++;this.cancelGrab();
     this.resizeObserver?.disconnect();this.intersectionObserver?.disconnect();this.preferenceObserver?.disconnect();
+    this.detachTilt?.();
     this.motionQuery.removeEventListener("change",this.onPreferenceChange);this.compactQuery.removeEventListener("change",this.onPreferenceChange);
     document.documentElement.removeEventListener("pointerleave",this.clearPointer);
     window.removeEventListener("lostpointercapture",this.onGrabEnd);
