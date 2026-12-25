@@ -205,6 +205,9 @@ void main(){
   if(!gl_FrontFacing||uEye.y<level-.63){
     c=scatter(d)+vec3(.31,.64,.62)*(.19*f+.33*foam+.17*grain+.41*froth*spill);
   }
+  // At the near clip plane the lens is already in the same water as
+  // the background volume. Match its radiance across the meniscus.
+  if(dist<.55)c=mix(scatter(d),c,smoothstep(.15,.55,dist));
   c*=1.-.42*uDetail;
   gl_FragColor=vec4(c*c,1.);
   #include <colorspace_fragment>
