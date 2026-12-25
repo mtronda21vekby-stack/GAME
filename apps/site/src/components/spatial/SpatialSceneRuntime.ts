@@ -15,6 +15,7 @@ import { SPATIAL_BRAND_MODEL } from "./brandModel";
 import { adaptSpatialBrand } from "./SpatialBrandAdapter";
 import { SpatialAtmosphere, SPATIAL_ATMOSPHERE_QUALITY } from "./SpatialAtmosphere";
 import { SpatialBloom } from "./SpatialBloom";
+import { CrownParticles } from "./CrownParticles";
 import { finishHeroMaterials } from "./SpatialHeroMaterial";
 import { createHeroStudio } from "./SpatialHeroStudio";
 import { SpatialGalleryStage } from "./SpatialGalleryStage";
@@ -40,6 +41,7 @@ export class SpatialSceneRuntime {
   private readonly camera = new THREE.PerspectiveCamera(38,1,.1,240);
   private cameraRig?:CameraRig;
   private flightPath?: (p:number)=>void;
+  private readonly crown = new CrownParticles();
   private readonly brand = new THREE.Group();
   private readonly journey = new ScrollJourney();
   private readonly detailMotion = new SurfaceMotion([0]);
@@ -175,9 +177,10 @@ export class SpatialSceneRuntime {
       const gltf=await new GLTFLoader().parseAsync(bytes,url.slice(0,url.lastIndexOf("/")+1));
       if(this.disposed||this.brandAbort!==controller){disposeModel(gltf.scene);return;}
       if(SPATIAL_BRAND_MODEL.finish==="blackcrown-metal")finishMetal(gltf.scene);
-      finishHeroMaterials(gltf.scene,url===SPATIAL_BRAND_MODEL.mobileUrl);
+      finishHeroMaterials(gltf.scene,url===SPATIAL_BRAND_MODEL.mobileUrl,this.crown);
       const adapted=adaptSpatialBrand(gltf.scene,SPATIAL_BRAND_MODEL.fitSpan);
       this.shaderAbort?.abort();
+      this.crown.attach(gltf.scene,url===SPATIAL_BRAND_MODEL.mobileUrl);
       const previous=[...this.brand.children];this.brand.clear();this.brand.add(adapted.group);
       this.brandRevision++;
       previous.forEach(disposeModel);
@@ -434,6 +437,15 @@ export class SpatialSceneRuntime {
     const u=clientX===undefined?.5:(clientX-box.left)/box.width,v=clientY===undefined?.5:1-(clientY-box.top)/box.height;
     if(clientX===undefined||frameLoop.now()-this.grabFinished>220)this.cloth.touch(u,v,this.elapsed);
     this.requestFrame();return true;
+  }
+  setCrownMetal(metal:boolean,immediate=false){
+    this.crown.setMetal(metal,immediate);
+    this.requestFrame();
+  }
+  crownHit(x:number,y:number){
+    const rect=this.options.host.getBoundingClientRect();
+    if(!rect.width||!rect.height||this.paused||this.reduced||!this.brandReady)return false;
+    return this.crown.hit(new THREE.Vector2(2*(x-rect.left)/rect.width-1,1-2*(y-rect.top)/rect.height),this.camera);
   }
   strike(){
     if(this.disposed||this.paused||this.reduced||this.detailOpen||!this.brandReady||this.contextLost)return;
@@ -738,7 +750,7 @@ export class SpatialSceneRuntime {
       this.camera.rotateZ(flightRoll(this.progress,last,exit,lab));
     }
     this.camera.updateMatrixWorld();
-    this.updateObjects();
+    this.updateObjects(staticScene?0:delta);
     // The poster owns the screen until the GLB and shaders are ready. loadBrand
     // requests the first visible frame, even if the page is paused or reduced.
     if(!this.brandReady){this.lastFrame=0;return;}
@@ -778,7 +790,7 @@ export class SpatialSceneRuntime {
     if(staticScene||(this.detailOpen&&!this.detailMotion.active)){this.lastFrame=0;return;}
     // Wake from idle immediately on a contact. Keep the full cadence while a
     // gesture, travelling impulse or spring return is in progress.
-    if(this.compact&&this.elapsed-this.struckAt>1.1&&!this.frame&&!(this.cloth.visible&&(this.grab||this.cloth.responding))&&!this.detailMotion.active&&
+    if(this.compact&&!this.crown.moving&&this.elapsed-this.struckAt>1.1&&!this.frame&&!(this.cloth.visible&&(this.grab||this.cloth.responding))&&!this.detailMotion.active&&
       this.progress===this.desiredProgress&&!this.options.stage.closest("[data-case-chrome-held]")){
       this.resting=true;
       this.idleTimer=window.setTimeout(this.requestFrame,36);
@@ -806,7 +818,7 @@ export class SpatialSceneRuntime {
     if(this.bloom)this.bloom.render();else renderer.render(this.scene,this.camera);
     this.metrics.drawCalls=renderer.info.render.calls;this.metrics.triangles=renderer.info.render.triangles;this.metrics.points=renderer.info.render.points;
   }
-  private updateObjects(){
+  private updateObjects(delta:number){
     const p=this.progress,t=this.elapsed;
     this.brand.visible=this.brandReady&&this.camera.position.z>studioZ-5;
     // Keep a constant optical depth for the distant static full-length view.
@@ -831,6 +843,7 @@ export class SpatialSceneRuntime {
     const wave=!this.reduced&&age<1.1&&passage<.68?age/1.1:-1;
     const pulse=wave<0?0:Math.sin(Math.PI*Math.pow(wave,.66))**2;
     const sun=daylight();
+    this.crown.update(delta,down,this.rendererHost!.renderer.getPixelRatio(),this.reduced,sun);
     this.flight.setDaylight(sun);
     this.flight.update(this.camera,this.reduced?0:t,wave,this.detail,p,this.journeyStops?.projects,this.reduced);
     this.bloom?.setLabPresence(lab);
@@ -957,6 +970,7 @@ export class SpatialSceneRuntime {
     this.outro?.style.removeProperty("--settle");
     this.options.stage.style.removeProperty("--spatial-hero-ui-opacity");this.gallery.dispose();this.atmosphere.dispose();this.cloth.dispose();this.bloom?.dispose();
 
+    this.crown.dispose();
     disposeModel(this.scene);this.scene.clear();this.scene.environment=null;this.environment?.dispose();this.rendererHost?.dispose();
   }
 }

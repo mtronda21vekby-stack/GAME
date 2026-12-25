@@ -1,15 +1,15 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, type RefObject } from "react";
 import { SpatialSceneRuntime } from "./SpatialSceneRuntime";
 
-export type SpatialSceneHandle = { strike:()=>void; dispose: () => void; touchCloth:(x?:number,y?:number)=>boolean; setDetailOpen:(open:boolean)=>void;setPaused:(paused:boolean)=>void;syncScroll:()=>void };
-type Props = { stageRef: RefObject<HTMLElement>; worldIndex: number; visibleGames: readonly number[]; paused: boolean; detailOpen: boolean; detailFocus: boolean; onStatus: (status: "ready" | "fallback") => void; onProgress: (complete: number, total: number,phase?:"download"|"prepare"|"complete") => void };
+export type SpatialSceneHandle = { crownHit:(x:number,y:number)=>boolean; strike:()=>void; dispose: () => void; touchCloth:(x?:number,y?:number)=>boolean; setDetailOpen:(open:boolean)=>void;setPaused:(paused:boolean)=>void;syncScroll:()=>void };
+type Props = { crownMetal:boolean; stageRef: RefObject<HTMLElement>; worldIndex: number; visibleGames: readonly number[]; paused: boolean; detailOpen: boolean; detailFocus: boolean; onStatus: (status: "ready" | "fallback") => void; onProgress: (complete: number, total: number,phase?:"download"|"prepare"|"complete") => void };
 
-const SpatialScene = forwardRef<SpatialSceneHandle, Props>(function SpatialScene({ stageRef, worldIndex, visibleGames, paused, detailOpen, detailFocus, onStatus, onProgress }, ref) {
+const SpatialScene = forwardRef<SpatialSceneHandle, Props>(function SpatialScene({ crownMetal, stageRef, worldIndex, visibleGames, paused, detailOpen, detailFocus, onStatus, onProgress }, ref) {
   const hostRef = useRef<HTMLDivElement>(null);
   const runtimeRef = useRef<SpatialSceneRuntime | null>(null);
-  const settings = useRef({ worldIndex, visibleGames, paused, detailOpen, detailFocus });
-  settings.current = { worldIndex, visibleGames, paused, detailOpen, detailFocus };
-  useImperativeHandle(ref, () => ({ strike(){runtimeRef.current?.strike();},dispose() { runtimeRef.current?.dispose(); runtimeRef.current = null; },touchCloth(x,y){return runtimeRef.current?.touchCloth(x,y)??false;},setDetailOpen(open){runtimeRef.current?.setDetailOpen(open);},setPaused(value){runtimeRef.current?.setPaused(value);},syncScroll(){runtimeRef.current?.syncScroll();} }), []);
+  const settings = useRef({ crownMetal, worldIndex, visibleGames, paused, detailOpen, detailFocus });
+  settings.current = { crownMetal, worldIndex, visibleGames, paused, detailOpen, detailFocus };
+  useImperativeHandle(ref, () => ({ crownHit(x,y){return runtimeRef.current?.crownHit(x,y)??false;},strike(){runtimeRef.current?.strike();},dispose() { runtimeRef.current?.dispose(); runtimeRef.current = null; },touchCloth(x,y){return runtimeRef.current?.touchCloth(x,y)??false;},setDetailOpen(open){runtimeRef.current?.setDetailOpen(open);},setPaused(value){runtimeRef.current?.setPaused(value);},syncScroll(){runtimeRef.current?.syncScroll();} }), []);
   useEffect(() => {
     let alive = true;
     const initialize = () => {
@@ -18,6 +18,7 @@ const SpatialScene = forwardRef<SpatialSceneHandle, Props>(function SpatialScene
         const runtime = new SpatialSceneRuntime({ host: hostRef.current, stage: stageRef.current, onStatus: status => { if (alive) onStatus(status); }, onProgress });
         runtimeRef.current = runtime;
         const current = settings.current;
+        runtime.setCrownMetal(current.crownMetal,true);
         runtime.setWorld(current.worldIndex, current.visibleGames); runtime.setPaused(current.paused); runtime.setDetailOpen(current.detailOpen); runtime.setDetailFocus(current.detailFocus);
       } catch(error) { console.warn("BLACKCROWN scene initialization failed",error);onStatus("fallback"); }
     };
@@ -25,6 +26,7 @@ const SpatialScene = forwardRef<SpatialSceneHandle, Props>(function SpatialScene
     initialize(); window.addEventListener("pageshow", onPageShow);
     return () => { alive = false; window.removeEventListener("pageshow", onPageShow); runtimeRef.current?.dispose(); runtimeRef.current = null; };
   }, [stageRef, onStatus, onProgress]);
+  useEffect(() => { runtimeRef.current?.setCrownMetal(crownMetal,settings.current.paused); }, [crownMetal]);
   useEffect(() => { runtimeRef.current?.setWorld(worldIndex, visibleGames); }, [worldIndex, visibleGames]);
   useEffect(() => { runtimeRef.current?.setPaused(paused); }, [paused]);
   useEffect(() => { runtimeRef.current?.setDetailOpen(detailOpen); }, [detailOpen]);

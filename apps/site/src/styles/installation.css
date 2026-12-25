@@ -137,8 +137,36 @@
 .spatialGamePanel[data-outside] :is(button,a) { pointer-events:none; }
 
 
-/* The sculpture is the touch target. The hint below it belongs to the same
-   button and stays out of the two native footer links. */
+/* Keep both actions clear of the bottom navigation and the safe area. */
+.spatialHero {
+  --crown-bottom:max(12svh,calc(max(1.7svh,env(safe-area-inset-bottom)) + 56px));
+  --crown-height:clamp(44px,5.2svh,58px);
+}
+@media(min-aspect-ratio:92/100){
+  .spatialHero {--crown-bottom:max(8svh,calc(max(1.7svh,env(safe-area-inset-bottom)) + 56px))}
+}
+.spatialHero:has(.crownMode) .artifactTitle {
+  align-content:end; box-sizing:border-box;
+  padding-bottom:calc(var(--crown-bottom) + var(--crown-height) + clamp(8px,1.5svh,20px));
+}
+.crownMode {
+  position:absolute; z-index:3; left:calc(50% + 6px); bottom:var(--crown-bottom);
+  opacity:var(--spatial-hero-ui-opacity,1); min-height:var(--crown-height);
+  max-width:calc(50% - 14px); display:flex; align-items:center; justify-content:center;
+  padding:4px clamp(10px,1.2vw,24px); gap:10px; border:1px solid #b296f599; border-radius:4px;
+  background:#21193add; color:#f4edff; font:500 clamp(12px,.93vw,17px)/1.15 var(--spatial-type);
+  touch-action:pan-y pinch-zoom; white-space:nowrap;
+}
+.crownMode svg {color:#cfbcff;flex:none}
+.crownMode:is(:hover,:focus-visible) {background:#372858}
+.crownMode:active {background:#4a397c}
+html[data-bc-theme="day"] .crownMode {border-color:#7657b1a8;color:#251742;background:#e6def6ee}
+html[data-bc-theme="day"] .crownMode svg {color:#65429b}
+html[data-bc-theme="day"] .crownMode:is(:hover,:focus-visible) {background:#dcd0f5}
+[data-hero-ui-hidden="1"] .crownMode {visibility:hidden}
+@media(max-width:370px){
+  .crownMode {padding-inline:8px;gap:6px;font-size:11px}
+}
 .artifactTitle {
   position:absolute; z-index:1; inset:auto 0 0; height:39%; display:grid; place-items:center;
   background:linear-gradient(transparent,#050b10b0 42%,#050b10f0 100%);
@@ -151,13 +179,13 @@
 }
 .artifactTouch {
   position:absolute; z-index:2; top:13%; left:50%; translate:-50% 0;
-  height:74%; width:min(87%,58svh); border:0; background:none; padding:0;
+  bottom:var(--crown-bottom); width:min(97%,max(320px,58svh)); border:0; background:none; padding:0;
   color:#deebf1; touch-action:pan-y pinch-zoom; -webkit-tap-highlight-color:transparent;
   opacity:var(--spatial-hero-ui-opacity,1);
 }
 .artifactTouch span {
-  display:flex; align-items:center; position:absolute; gap:10px; right:0; left:0; bottom:0; justify-content:center;
-  font:12px/1.4 var(--spatial-type); letter-spacing:.035em; text-shadow:0 1px 5px #000,0 1px 18px #000;
+  display:flex; align-items:center; position:absolute; gap:8px; right:50%; bottom:0; justify-content:center; height:var(--crown-height);padding-inline:10px;white-space:nowrap;
+  font:clamp(12px,.93vw,17px)/1.4 var(--spatial-type); letter-spacing:.035em; text-shadow:0 1px 5px #000,0 1px 18px #000;
 }
 .artifactTouch svg {color:#b7e4ec;}
 .artifactTouch:active svg {color:white; filter:drop-shadow(0 0 5px #5cbbde);}
@@ -173,25 +201,27 @@
 }
 @media(max-height:560px) {
  .artifactTitle {height:54%}
- .artifactTouch {height:71%}
- .artifactTouch span {font-size:11px}
+ .spatialHero {--crown-bottom:max(58px,calc(env(safe-area-inset-bottom) + 54px))}
+ .crownMode {left:50%;translate:-50% 0;max-width:calc(100% - 28px)}
+ .artifactTouch span {display:none}
  .spatialHeroDock {bottom:4px}
 }
-@media(prefers-reduced-motion:reduce){.artifactTouch {display:none}}
-html[data-reduced-motion="1"] .artifactTouch {display:none}
+@media(prefers-reduced-motion:reduce){
+ .artifactTouch,.crownMode {display:none}
+ .spatialHero:has(.crownMode) .artifactTitle {align-content:center;padding-bottom:0}
+}
+html[data-reduced-motion="1"] :is(.artifactTouch,.crownMode) {display:none}
+html[data-reduced-motion="1"] .spatialHero:has(.crownMode) .artifactTitle {align-content:center;padding-bottom:0}
 
 @media (min-aspect-ratio: 92/100) {
  .artifactTitle {height:31%}
- .artifactTouch {height:79%}
 }
 @media (min-aspect-ratio: 92/100) and (max-height: 560px) {
  .artifactTitle {height:39%}
- .artifactTouch {height:78%}
- .artifactTouch span {bottom:0}
  .spatialHeroDock {inset-inline:var(--rail)}
 }
-@media (max-width: 370px) and (min-aspect-ratio: 65/100) {
- .artifactTouch span {display:none}
+@media (max-width: 370px) {
+ .artifactTouch span {font-size:11px;gap:6px;padding-inline:6px}
 }
 .spatialPage .spatialSceneNav {gap:7px;}
 .spatialPage .spatialSceneNav button,.spatialPage .spatialSceneNav>a {

@@ -25,6 +25,8 @@ export default function SpatialHome() {
   const [worldIndex, setWorldIndex] = React.useState(initialView?.worldIndex ?? spatialCaseIndex(window.location.hash) ?? 0);
   const [category, setCategory] = React.useState<string>(initialView?.category ?? "Все игры");
   const behindIntro = React.useSyncExternalStore(observeAtriumCover, isAtriumCovered);
+  const [crownMetal,setCrownMetal]=React.useState(false);
+  const toggleCrown=()=>setCrownMetal(value=>!value);
   const [paused, setPaused] = React.useState(false);
   const [detailIndex,setDetailIndex]=React.useState<number|null>(()=>spatialCaseIndex(window.location.hash)??null);
   React.useEffect(()=>{
@@ -37,6 +39,7 @@ export default function SpatialHome() {
   const replay=()=>{
     window.scrollTo({top:0,behavior:"instant"});
     sceneRef.current?.syncScroll();
+    setCrownMetal(false);
     startArisaIntro(true);
   };
   const [labStatus,setLabStatus] = React.useState("");
@@ -193,7 +196,7 @@ export default function SpatialHome() {
         <section className="spatialJourney" ref={stageRef} aria-label="Игровые миры BLACKCROWN">
           <div className="spatialCanvasSticky">
             <SpatialPoster />
-            <React.Suspense fallback={null}><SpatialScene ref={sceneRef} stageRef={stageRef} worldIndex={detailIndex??worldIndex} visibleGames={visibleGames} detailOpen={detailOpen} detailFocus={detailFocus} paused={paused || behindIntro} onStatus={setSceneStatus} onProgress={onProgress} /></React.Suspense>
+            <React.Suspense fallback={null}><SpatialScene crownMetal={crownMetal} ref={sceneRef} stageRef={stageRef} worldIndex={detailIndex??worldIndex} visibleGames={visibleGames} detailOpen={detailOpen} detailFocus={detailFocus} paused={paused || behindIntro} onStatus={setSceneStatus} onProgress={onProgress} /></React.Suspense>
             <div className="spatialVignette" aria-hidden="true" />
           </div>
           <div className="spatialJourneyContent">
@@ -202,9 +205,20 @@ export default function SpatialHome() {
                 <h1 id="spatial-title">BLACKCROWN</h1>
               </div>
               {sceneStatus==="ready"&&!paused&&(
-                <button type="button" className="artifactTouch" onClick={()=>sceneRef.current?.strike()} aria-label="Коснуться короны и зажечь свет">
-                  <span><svg aria-hidden="true" width="25" height="12" viewBox="0 0 25 12" fill="none" stroke="currentColor"><path d="M0 6H7L9 3L12 11L15 1L17 6H25"/></svg>Коснись короны</span>
-                </button>
+                <>
+                  <button type="button" className="artifactTouch" onClick={event=>{
+                    if(event.detail&&sceneRef.current?.crownHit(event.clientX,event.clientY))toggleCrown();
+                    else sceneRef.current?.strike();
+                  }} aria-label="Коснуться металла и зажечь свет">
+                    <span><svg aria-hidden="true" width="25" height="12" viewBox="0 0 25 12" fill="none" stroke="currentColor"><path d="M0 6H7L9 3L12 11L15 1L17 6H25"/></svg>Коснись металла</span>
+                  </button>
+                  <button type="button" className="crownMode" onClick={toggleCrown}>
+                    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 18 18" fill="currentColor">
+                      {[3,9,15].flatMap(x=>[3,9,15].map(y=><circle key={20*x+y} cx={x} cy={y} r={crownMetal?1.25:x===9||y===9?1.8:1}/>))}
+                    </svg>
+                    {crownMetal?"Вернуть точки":"Собрать корону"}
+                  </button>
+                </>
               )}
               <div className="spatialBrandSlot" aria-hidden="true"><SculpturePlate /></div>
               <div className="spatialHeroDock">
