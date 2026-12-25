@@ -138,6 +138,45 @@
   transform-origin: 50% 100%;
   overflow: hidden;
 }
+.bcStudioProof {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  pointer-events: none;
+  container-type: inline-size;
+  overflow: hidden;
+  background: linear-gradient(108deg, #0d0912, #2d213e, #110e18);
+}
+.bcStudioProof img {
+  position: absolute;
+  inset: -5%;
+  width: 110%;
+  height: 110%;
+  z-index: -1;
+  object-fit: cover;
+  filter: blur(8px);
+  opacity: 0.48;
+}
+.bcStudioProof strong {
+  width: 86%;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: 8.4cqi;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  color: var(--white);
+}
+.bcStudioExposure[data-ready] .bcStudioProof {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.28s ease,
+    visibility 0s 0.28s;
+}
 .bcStudioScreen[data-phone="true"] .bcStudioExposure {
   inset: 4% 0;
   margin: auto;
@@ -433,6 +472,101 @@
   }
   html:not([data-reduced-motion="1"]) .bcStudioNote > div {
     animation: bcDevelop 0.5s 0.06s cubic-bezier(0.2, 0.73, 0.21, 1) backwards;
+  }
+}
+/* Scale the artwork and type together. A wide, shallow monitor still
+   leaves room for the reel without shrinking the main screen. */
+@media (min-width: 1600px) and (min-height: 1041px) {
+  .bcStudio {
+    --studio-width: min(92vw, 141svh, 3040px);
+  }
+  .bcRouteView[data-route="/sites"] .bcStudio.platPage > .platHeader,
+  .bcStudioBody {
+    width: var(--studio-width);
+    container-type: inline-size;
+  }
+  .bcRouteView[data-route="/sites"] .bcStudio.platPage > .platHeader {
+    min-height: min(8.8svh, 166px);
+  }
+  .bcStudioBody {
+    padding-top: min(4svh, 100px);
+  }
+  .bcStudioHead {
+    margin-bottom: min(3.65svh, 72px);
+  }
+  .bcStudioReel {
+    margin-top: min(4.45svh, 88px);
+  }
+  .bcStudio .platBrand > svg {
+    width: 2cqi;
+    height: auto;
+  }
+  .bcStudio .platBrand > span {
+    font-size: 1.06cqi;
+  }
+  .bcStudio .platBrand small {
+    font-size: 0.5cqi;
+  }
+  .bcStudio .platNav {
+    gap: 1.9cqi;
+  }
+  .bcRouteView[data-route="/sites"] .bcStudio .platNav > a,
+  .bcStudio .bcStudioFilters button {
+    font-size: 1.21cqi;
+  }
+  .bcStudioHead h1 {
+    font-size: 7.24cqi;
+  }
+  .bcStudioStage {
+    column-gap: 4.7cqi;
+  }
+  .bcStudioNote h2 {
+    font-size: 4.2cqi;
+  }
+  .bcStudioNote p {
+    font-size: 1.37cqi;
+  }
+  .bcStudioTrack {
+    padding-top: 1.1cqi;
+  }
+  .bcStudioTrack [role="status"],
+  .bcStudioReel small,
+  .bcStudioReel button > span:last-child {
+    font-size: 0.94cqi;
+  }
+  .bcStudioTrack [role="status"] strong {
+    font-size: 1.5cqi;
+  }
+  .bcStudioKind {
+    font-size: 0.78cqi;
+  }
+  .bcStudio .bcStudioTrack button {
+    width: 2.75cqi;
+    min-height: 2.75cqi;
+  }
+  .bcStudioTrack svg,
+  .bcStudioLaunch svg {
+    width: 1.5cqi;
+    height: auto;
+  }
+  .bcStudioLaunch .bcSolid {
+    min-height: 3.45cqi;
+    padding-inline: 1.5cqi;
+    gap: 2cqi;
+    font-size: 1.3cqi;
+  }
+  .bcStudio .bcStudioLaunch button {
+    width: 3.45cqi;
+    height: 3.45cqi;
+  }
+  .bcStudioThumb {
+    width: 9cqi;
+  }
+  .bcStudioReel button {
+    padding-block: 1.2cqi;
+  }
+  .bcStudioReel button strong {
+    font-size: 1.54cqi;
   }
 }
 @media (max-width: 1080px) {

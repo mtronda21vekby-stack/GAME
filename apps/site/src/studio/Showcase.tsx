@@ -60,6 +60,35 @@ function DeviceSwitch({ phone, setPhone }: { phone: boolean; setPhone: (value: b
   );
 }
 
+// Keep the selected project's proof visible until the full image is ready.
+// A keyed frame also isolates late image events when several swipes overlap.
+function CoverFrame({ project, phone }: { project: Project; phone: boolean }) {
+  const [ready, setReady] = useState(false);
+  const [delayed, setDelayed] = useState(false);
+  const face = useRef<HTMLDivElement>(null);
+  function checkArtwork() {
+    const layers = face.current?.querySelectorAll<HTMLImageElement>(".bcWorkArt img");
+    if (layers?.length && Array.from(layers).every((img) => img.complete && img.naturalWidth > 0)) setReady(true);
+  }
+  React.useLayoutEffect(checkArtwork, []);
+  useEffect(() => {
+    if (ready) return;
+    const timer = window.setTimeout(() => setDelayed(true), 115);
+    return () => window.clearTimeout(timer);
+  }, [ready]);
+  return (
+    <div ref={face} className="bcStudioExposure" onLoadCapture={checkArtwork} data-ready={ready || undefined}>
+      <ProjectArt project={project} phone={phone} animate />
+      {delayed && (
+        <span className="bcStudioProof" aria-hidden="true">
+          {phone && <img src={project.cover} alt="" draggable="false" decoding="async" />}
+          <strong>{project.title}</strong>
+        </span>
+      )}
+    </div>
+  );
+}
+
 function Screen({
   project,
   phone,
@@ -106,9 +135,11 @@ function Screen({
           swiped.current = false;
         }}
       >
-        <div key={project.id + Number(phone)} className="bcStudioExposure">
-          <ProjectArt project={project} phone={phone} animate />
-        </div>
+        <CoverFrame
+          key={project.id + "/" + project.revision + "/" + Number(phone)}
+          project={project}
+          phone={phone}
+        />
         <span className="bcStageVisit">
           <Arrow />
         </span>
