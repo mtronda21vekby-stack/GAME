@@ -2,9 +2,10 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, type RefObject } fr
 import { compactSculpture, downloadSculpture, type SculptureDownload } from "./sculptureDownload";
 import { isNoraStriking, observeAtriumCover } from "../../noraIntro";
 import { warmSeaRelief } from "./WaveField";
+import type { OrbitPose } from "../../motion/orbitPose";
 import { SpatialSceneRuntime } from "./SpatialSceneRuntime";
 
-export type SpatialSceneHandle = { crownHit:(x:number,y:number)=>boolean; strike:()=>void; dispose: () => void; touchCloth:(x?:number,y?:number)=>boolean; setDetailOpen:(open:boolean)=>void;setPaused:(paused:boolean)=>void;syncScroll:()=>void };
+export type SpatialSceneHandle = { setOrbit:(pose:OrbitPose,immediate?:boolean)=>void; crownHit:(x:number,y:number)=>boolean; strike:()=>void; dispose: () => void; touchCloth:(x?:number,y?:number)=>boolean; setDetailOpen:(open:boolean)=>void;setPaused:(paused:boolean)=>void;syncScroll:()=>void };
 type Props = { crownMetal:boolean; stageRef: RefObject<HTMLElement>; worldIndex: number; visibleGames: readonly number[]; paused: boolean; detailOpen: boolean; detailFocus: boolean; onStatus: (status: "ready" | "fallback") => void; onProgress: (complete: number, total: number,phase?:"download"|"prepare"|"complete") => void };
 
 const SpatialScene = forwardRef<SpatialSceneHandle, Props>(function SpatialScene({ crownMetal, stageRef, worldIndex, visibleGames, paused, detailOpen, detailFocus, onStatus, onProgress }, ref) {
@@ -12,7 +13,7 @@ const SpatialScene = forwardRef<SpatialSceneHandle, Props>(function SpatialScene
   const runtimeRef = useRef<SpatialSceneRuntime | null>(null);
   const settings = useRef({ crownMetal, worldIndex, visibleGames, paused, detailOpen, detailFocus });
   settings.current = { crownMetal, worldIndex, visibleGames, paused, detailOpen, detailFocus };
-  useImperativeHandle(ref, () => ({ crownHit(x,y){return runtimeRef.current?.crownHit(x,y)??false;},strike(){runtimeRef.current?.strike();},dispose() { runtimeRef.current?.dispose(); runtimeRef.current = null; },touchCloth(x,y){return runtimeRef.current?.touchCloth(x,y)??false;},setDetailOpen(open){runtimeRef.current?.setDetailOpen(open);},setPaused(value){runtimeRef.current?.setPaused(value);},syncScroll(){runtimeRef.current?.syncScroll();} }), []);
+  useImperativeHandle(ref, () => ({ setOrbit(pose,immediate){runtimeRef.current?.setOrbit(pose,immediate);},crownHit(x,y){return runtimeRef.current?.crownHit(x,y)??false;},strike(){runtimeRef.current?.strike();},dispose() { runtimeRef.current?.dispose(); runtimeRef.current = null; },touchCloth(x,y){return runtimeRef.current?.touchCloth(x,y)??false;},setDetailOpen(open){runtimeRef.current?.setDetailOpen(open);},setPaused(value){runtimeRef.current?.setPaused(value);},syncScroll(){runtimeRef.current?.syncScroll();} }), []);
   useEffect(() => {
     let alive = true, pending = 0;
     let download: SculptureDownload | undefined;

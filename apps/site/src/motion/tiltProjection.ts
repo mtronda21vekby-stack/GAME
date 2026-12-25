@@ -25,3 +25,15 @@ export function projectTilt(origin: Orientation, pose: Orientation, screenAngle:
   const gain = Math.tanh((radius - .012) * 5.1) / radius;
   return { x: right * gain, y: down * gain };
 }
+
+/** Some WebKit hosts report an angle relative to a landscape display
+ * while their device orientation and gravity still use portrait axes. */
+export function screenAngle() {
+  const native = window.orientation;
+  const orientation = window.screen.orientation;
+  if (Number.isFinite(native) && orientation?.type) {
+    const portrait = orientation.type.startsWith("portrait");
+    if ((native % 180 === 0) === portrait && (orientation.angle % 180 === 0) !== portrait) return native;
+  }
+  return orientation?.angle ?? native ?? 0;
+}

@@ -17,10 +17,15 @@ const messages = {
   unavailable: "Нет данных о наклоне. Откройте сайт в браузере телефона."
 };
 
-export function mountTiltControl(node: HTMLElement, host: HTMLElement, intro = false) {
+type OrbitFactory = (display: (active: boolean, message: string) => void) => {
+  center: () => void; refresh: () => void; remove: () => void;
+};
+
+export function mountTiltControl(node: HTMLElement, host: HTMLElement, intro = false, mountOrbit?: OrbitFactory) {
   node.hidden = true;
   if (!(navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches)) return;
-  if (!window.isSecureContext || !window.DeviceOrientationEvent) return;
+  const hasTilt = !!(window.isSecureContext && window.DeviceOrientationEvent);
+  if (!hasTilt && !mountOrbit) return;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const disabled = () => reduced.matches || document.documentElement.dataset.reducedMotion === "1";
   const available = () => !disabled() && (intro
@@ -33,7 +38,9 @@ export function mountTiltControl(node: HTMLElement, host: HTMLElement, intro = f
   const button = node.querySelector<HTMLButtonElement>(".bcTiltSwitch")!;
   const center = node.querySelector<HTMLButtonElement>(".bcTiltCenter")!;
   const tip = node.querySelector<HTMLElement>(".bcTiltTip")!;
-  let timer = 0;
+  button.hidden = !hasTilt;
+  let timer = 0, tiltOn = false, orbitOn = false;
+  const canCenterOrbit = () => node.dataset.orbit === "on" || node.dataset.orbit === "manual";
   function hint(text: string) {
     clearTimeout(timer);
     tip.textContent = text;
@@ -47,26 +54,37 @@ export function mountTiltControl(node: HTMLElement, host: HTMLElement, intro = f
       node.dataset.tilt = phase;
       button.setAttribute("aria-pressed", String(on));
       button.setAttribute("aria-busy", String(phase === "asking" || phase === "calibrating"));
-      center.hidden = !on;
-      hint(messages[phase]);
+      tiltOn = on;
+      center.hidden = !on && !canCenterOrbit();
+      if (!orbitOn || phase !== "off") hint(messages[phase]);
     }
+  });
+  const orbit = mountOrbit?.((active, message) => {
+    orbitOn = active;
+    center.hidden = !tiltOn && !canCenterOrbit();
+    hint(message);
   });
   const refresh = () => {
     if (disabled()) disableTilt(true);
     node.hidden = !available() || (!intro && host.dataset.sceneState !== "ready");
     session.refresh();
+    orbit?.refresh();
   };
   const watcher = new MutationObserver(refresh);
   watcher.observe(host, { attributes:true, attributeFilter:intro ? ["data-mode","data-paused"] : ["data-scene-state","data-tilt-paused"] });
   watcher.observe(document.documentElement, { attributes:true, attributeFilter:["data-reduced-motion"] });
   reduced.addEventListener("change", refresh);
   button.onclick = () => { if (available()) void toggleTilt(); };
-  center.onclick = () => { if (session.center()) hint("Центр установлен"); };
+  center.onclick = () => {
+    if (canCenterOrbit()) orbit?.center();
+    if ((tiltOn && session.center()) || canCenterOrbit()) hint("Центр установлен");
+  };
   refresh();
   return () => {
     watcher.disconnect();
     reduced.removeEventListener("change", refresh);
     clearTimeout(timer);
+    orbit?.remove();
     session.remove();
     node.replaceChildren();
   };

@@ -18,6 +18,8 @@ import { SPATIAL_BRAND_MODEL } from "./brandModel";
 import { adaptSpatialBrand } from "./SpatialBrandAdapter";
 import { SpatialAtmosphere, SPATIAL_ATMOSPHERE_QUALITY } from "./SpatialAtmosphere";
 import { SpatialBloom } from "./SpatialBloom";
+import { SkullOrbit } from "./SkullOrbit";
+import { homeOrbit, type OrbitPose } from "../../motion/orbitPose";
 import { CrownParticles } from "./CrownParticles";
 import { finishHeroMaterials } from "./SpatialHeroMaterial";
 import { createHeroStudio } from "./SpatialHeroStudio";
@@ -44,6 +46,7 @@ export class SpatialSceneRuntime {
   private readonly camera = new THREE.PerspectiveCamera(38,1,.1,240);
   private cameraRig?:CameraRig;
   private flightPath?: (p:number)=>void;
+  private readonly orbit = new SkullOrbit();
   private readonly crown = new CrownParticles();
   private readonly brand = new THREE.Group();
   private readonly journey = new ScrollJourney();
@@ -472,6 +475,11 @@ export class SpatialSceneRuntime {
     if(clientX===undefined||frameLoop.now()-this.grabFinished>220)this.cloth.touch(u,v,this.elapsed);
     this.requestFrame();return true;
   }
+  setOrbit(pose:OrbitPose, immediate=false) {
+    if(this.disposed)return;
+    this.orbit.set(pose,immediate||this.reduced||this.contextLost);
+    this.requestFrame();
+  }
   setCrownMetal(metal:boolean,immediate=false){
     this.crown.setMetal(metal,immediate);
     this.requestFrame();
@@ -710,6 +718,7 @@ export class SpatialSceneRuntime {
     this.cancelGrab();
     if(changed)this.budget=this.newBudget();
     this.compact=compact;this.reduced=prefersStaticPlatform(this.motionQuery);if(this.reduced)this.struckAt=-Infinity;this.clearPointer();
+    if(this.reduced)this.orbit.set(homeOrbit(),true);
     if(compact||this.reduced)this.pointer.x=this.pointer.y=0;
     this.atmosphere.setQuality(compact,this.reduced);
     this.cloth.setQuality(compact,this.reduced);
@@ -864,7 +873,7 @@ export class SpatialSceneRuntime {
     // Wake from idle immediately on a contact. Keep the full cadence while a
     // gesture, travelling impulse or spring return is in progress.
     const settledPointer = this.compact || (this.pointer.x === this.desiredPointer.x && this.pointer.y === this.desiredPointer.y);
-    if(settledPointer&&!this.crown.moving&&!this.flight.ocean.responding&&this.elapsed-this.struckAt>1.1&&!this.frame&&!(this.cloth.visible&&(this.grab||this.cloth.responding))&&!this.detailMotion.active&&
+    if(settledPointer&&!this.orbit.moving&&!this.crown.moving&&!this.flight.ocean.responding&&this.elapsed-this.struckAt>1.1&&!this.frame&&!(this.cloth.visible&&(this.grab||this.cloth.responding))&&!this.detailMotion.active&&
       this.progress===this.desiredProgress&&!this.options.stage.closest("[data-case-chrome-held]")){
       this.resting=true;
       this.idlePending=true;
@@ -913,7 +922,9 @@ export class SpatialSceneRuntime {
     // Both ends stay on the existing head and terminal-vertebra marks.
     const down=p/Math.max(.001,inspection);
     const curve=this.reduced?0:THREE.MathUtils.smoothstep(down,.23,.47)*(1-THREE.MathUtils.smoothstep(down,.58,.92));
-    this.brand.position.x=mount.x+this.axisHeight*(.34*Math.sin(tilt)-.027*curve*Math.sin(yaw));
+    this.brand.position.copy(mount);
+    this.brand.position.x+=this.axisHeight*(.34*Math.sin(tilt)-.027*curve*Math.sin(yaw));
+    if(!this.reduced)this.orbit.apply(this.camera,this.brand,mount,this.axisHeight,down,delta);
     const age=t-this.struckAt;
     const wave=!this.reduced&&age<1.1&&passage<.68?age/1.1:-1;
     const pulse=wave<0?0:Math.sin(Math.PI*Math.pow(wave,.66))**2;

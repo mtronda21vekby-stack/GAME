@@ -1,5 +1,5 @@
 import { frameLoop } from "../experience/core/FrameLoop";
-import { projectTilt, type Orientation, type ViewOffset } from "./tiltProjection";
+import { projectTilt, screenAngle, type Orientation, type ViewOffset } from "./tiltProjection";
 
 const offset = { x: 0, y: 0 };
 const neutral = { x: 0, y: 0 };
@@ -55,9 +55,6 @@ let origin: Orientation | undefined, latest: Orientation | undefined;
 function setPhase(next: Phase) {
   phase = next;
   owners.forEach(o => o.paint(phase));
-}
-function screenAngle() {
-  return window.screen.orientation?.angle ?? window.orientation ?? 0;
 }
 function recenter() {
   if (!latest) return false;

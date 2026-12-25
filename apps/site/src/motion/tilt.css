@@ -86,7 +86,7 @@ html[data-bc-theme="day"] .bcTilt, :host([data-day]) .bcTilt {
   padding-top: max(clamp(86px, 12svh, 130px), calc(max(var(--top), env(safe-area-inset-top)) + 99px));
 }
 @media (max-height: 740px) {
-  .bcTilt[data-tilt=on] .bcTiltTip {
+  .bcTilt[data-tilt=on]:is(:not([data-orbit]),[data-orbit=off]) .bcTiltTip {
     /* Keep the status announcement without covering the face or LAB. */
     clip-path:inset(50%);
     width:1px;
@@ -96,5 +96,24 @@ html[data-bc-theme="day"] .bcTilt, :host([data-day]) .bcTilt {
   }
   .spatialPage > .bcTilt:not(:empty) ~ main .bcPortalCopy {
     padding-top:clamp(0px, calc(116px - 14svh), 32px);
+  }
+}
+.bcTilt .bcOrbitSwitch { margin-inline-start:5px; white-space:nowrap; }
+.bcTilt .bcOrbitSwitch[aria-pressed=true]::before {
+  box-shadow:inset 0 0 0 1px var(--tilt-signal);
+}
+.bcTilt[data-orbit=manual] .bcOrbitSwitch i { border-radius:1px; }
+.bcTilt:is([data-orbit=on],[data-orbit=calibrating],[data-orbit=manual]) .bcTiltTip {
+  max-width:min(82vw,300px);
+}
+@media (max-width:359px), (max-height:560px) {
+  .bcOrbitSwitch .bcOrbitName { display:none; }
+}
+@media (max-height:560px) {
+  .spatialPage .bcTilt:has(.bcOrbitSwitch:not([hidden])) .bcTiltSwitch :is(span,i) { display:none; }
+  .bcTilt .bcOrbitSwitch { gap:4px; padding-inline:8px; }
+  .bcTilt:is([data-orbit=on],[data-orbit=calibrating],[data-orbit=manual]) .bcTiltTip {
+    max-width:min(30vw,208px);
+    font-size:11px;
   }
 }

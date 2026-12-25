@@ -1,4 +1,5 @@
 import React from "react";
+import { mountOrbitControl } from "../motion/orbitControl";
 import { mountTiltControl } from "../motion/tiltControl";
 import "../motion/tilt.css";
 import { canStartAtrium, isAtriumCovered, observeAtriumCover, startNoraIntro } from "../noraIntro";
@@ -24,7 +25,10 @@ export default function SpatialHome({ exhibition = false }: { exhibition?: boole
   const tiltRef = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
     const node = tiltRef.current;
-    if (node?.parentElement) return mountTiltControl(node, node.parentElement);
+    const host = node?.parentElement;
+    if (node && host) return mountTiltControl(node, host, false, display =>
+      mountOrbitControl(node, host, display, (pose, immediate) => sceneRef.current?.setOrbit(pose, immediate))
+    );
   }, []);
   const stageRef = React.useRef<HTMLElement>(null);
   const sceneRef = React.useRef<SpatialSceneHandle>(null);

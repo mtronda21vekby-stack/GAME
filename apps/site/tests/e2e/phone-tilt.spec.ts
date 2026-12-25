@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { installApiAdapter } from "./apiAdapter";
 
-test.use({ hasTouch: true, viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+test.use({ hasTouch: true, viewport: { width: 390, height: 844 }, contextOptions: { reducedMotion: "no-preference" } });
 
 async function simulate(page: Page, permission: "denied" | "granted" | "implicit") {
   await installApiAdapter(page);
