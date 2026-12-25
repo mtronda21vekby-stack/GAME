@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CLOUDFLARE_JSD_TEMPLATE, verifyCloudflareHTML } from "../lib/verify-cloudflare-html.mjs";
+import { readFileSync } from "node:fs";
+import { CLOUDFLARE_JSD_TEMPLATE, CLOUDFLARE_JSD_PARENT_TEMPLATE, verifyCloudflareHTML } from "../lib/verify-cloudflare-html.mjs";
 
 const source = Buffer.from('<!doctype html><html><head></head><body><h1>Игра</h1><script>window.app=true;</script></body></html>');
 const time = Buffer.from("1791850000.000000").toString("base64");
@@ -51,4 +52,36 @@ for (const [name, html] of [
   ["changed original app HTML", Buffer.from(inject(script).toString().replace("Игра", "Подмена"))],
   ["changed original app script", Buffer.from(inject(script).toString().replace("app=true", "app=false"))],
   ["truncated JSD wrapper", inject(script.slice(0, -12))],
+]) test(`Reject ${name}`, () => assert.throws(() => verifyCloudflareHTML(html, source, "/game/"), /Unexpected HTML transformation/));
+
+const ray = "a698e46778c5dddf";
+const encoded = "MTc5NzIwNjA0Nw==";
+const parentScript = CLOUDFLARE_JSD_PARENT_TEMPLATE.replaceAll("__RAY__", ray).replace("__TIME__", encoded);
+test("Run 49181345619 matches the exact delivered launcher and preserves the original SHA-256", () => {
+  const launcher = readFileSync(new URL("../../apps/site/public/games/ballcrown/index.html", import.meta.url));
+  const delivered = launcher.toString().replace("</body>", () => parentScript + "</body>");
+  const evidence = verifyCloudflareHTML(delivered, launcher, "/games/ballcrown/");
+  assert.equal(evidence.sourceSHA256, "1974f50b7a307e63cc8c3ceee7f17f8f3b5dfb5f2467cf5a6427437d6b3d4270");
+  assert.equal(evidence.deliveredSHA256, "8761dc96d1e8c40895332194b4176b1134a90df7cbfbd4889a239133d875b118");
+  assert.equal(evidence.injectedBytes, 1114);
+  assert.equal(evidence.injectionBefore, "</body>");
+});
+
+for (const [version, jsd] of [["original", script], ["parent", parentScript]]) {
+  test(`The ${version} bootstrap ignores preceding inline IIFEs and handles implicit bodies`, () => {
+    const page = "<html><script>(function(){window.app=true})()</script></html>\n";
+    assert.equal(verifyCloudflareHTML(page.replace("</html>", () => jsd + "</html>"), page, "/game/").injectionBefore, "</html>");
+    assert.equal(verifyCloudflareHTML(page + jsd, page, "/game/").injectionBefore, "document-end");
+  });
+}
+for (const [name, html] of [
+  ["mismatched request ray", inject(parentScript.replace("?ray=" + ray, "?ray=a698e46778c5ddde"))],
+  ["unsubstituted request ray", inject(parentScript.replace("?ray=" + ray, "?ray=__RAY__"))],
+  ["noncanonical base64 timestamp", inject(parentScript.replace(encoded, encoded.slice(0, -2)))],
+  ["incorrect parent resolver", inject(parentScript.replace("window.parent.location", "window.location"))],
+  ["modified URL", inject(parentScript.replace("/cdn-cgi/", "//untrusted.test/"))],
+  ["mixed bootstrap versions", inject(script + parentScript)],
+  ["nested placement", Buffer.from(source.toString().replace("window.app", () => parentScript + "window.app"))],
+  ["trailing bootstrap with explicit body", Buffer.concat([source, Buffer.from(parentScript)])],
+  ["parent bootstrap with modified application code", Buffer.from(inject(parentScript).toString().replace("app=true", "app=null"))],
 ]) test(`Reject ${name}`, () => assert.throws(() => verifyCloudflareHTML(html, source, "/game/"), /Unexpected HTML transformation/));
