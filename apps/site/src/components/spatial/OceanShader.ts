@@ -40,6 +40,9 @@ vec3 scatter(vec3 d){
   pool+=vec3(.61,.95,1.)*bubble*smoothstep(.35,.69,stream)*smoothstep(-.3,.51,depth);
   return pool+uDay*vec3(.15,.19,.19);
 }
+vec3 thresholdMist(float y){
+  return mix(vec3(.073,.06,.137),vec3(.327,.436,.568),uDay)+vec3(.37,.28,.36)*band(y*150.);
+}
 float airLight(vec3 d){
   return band((d.x-uSun.x)*5.3);
 }
@@ -60,6 +63,7 @@ vec3 sky(vec3 d){
   if(uFreeboard<=.04)return scatter(d);
   float angle=d.x/max(.12,-d.z);
   float y=d.y/max(.12,-d.z)+(uEye.y-level)/(118.+uEye.z);
+  if(y<0.&&uEye.z>=8.)return thresholdMist(y);
   vec2 p=vec2(angle,y);
   float sun=airLight(d);
   vec3 edge=horizon(d);
@@ -208,6 +212,11 @@ void main(){
   // At the near clip plane the lens is already in the same water as
   // the background volume. Match its radiance across the meniscus.
   if(dist<.55)c=mix(scatter(d),c,smoothstep(.15,.55,dist));
+  if(uEye.z> -7.){
+    float y=d.y/max(.12,-d.z)+(uEye.y-level)/(118.+uEye.z);
+    float light=1.-.49*smoothstep(-11.,2.,uEye.z)*(1.-uDay*.9);
+    c=mix(c,thresholdMist(y)*light,smoothstep(-7.,8.,uEye.z));
+  }
   c*=1.-.42*uDetail;
   gl_FragColor=vec4(c*c,1.);
   #include <colorspace_fragment>

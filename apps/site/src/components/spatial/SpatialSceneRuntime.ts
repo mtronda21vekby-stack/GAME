@@ -856,7 +856,7 @@ export class SpatialSceneRuntime {
     this.crown.update(delta,down,this.rendererHost!.renderer.getPixelRatio(),this.reduced,sun);
     this.flight.setDaylight(sun);
     this.flight.update(this.camera,this.reduced?0:t,wave,this.detail,p,this.journeyStops?.projects,this.reduced,this.compact);
-    this.options.stage.toggleAttribute("data-open-sea",this.flight.basin.visible);
+    this.options.stage.toggleAttribute("data-open-sea",this.flight.basin.visible&&this.camera.position.z<studioZ-5);
     this.bloom?.setLabPresence(lab);
     const opening=this.compact?1-THREE.MathUtils.smoothstep(p,0,spatialArrivalEnd(this.journeyStops)):0;
     const portrait=1-choreography.arrival;

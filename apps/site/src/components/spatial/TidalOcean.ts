@@ -88,7 +88,9 @@ export class TidalOcean {
     this.spray=droplets(uniforms.uClock);
   }
   update(eye:THREE.Vector3,time:number,reduced:boolean,compact:boolean,camera:THREE.PerspectiveCamera){
-    this.surface.visible=eye.z< -5&&eye.y>seaY-3.8;
+    // The sea is already in view down the narrow gap before the camera
+    // reaches the doors. Start behind them, under the gate's shadow.
+    this.surface.visible=eye.z<9&&eye.y>seaY-3.8;
     const dt=time-this.clock;this.clock=time;
     const uniforms=this.surface.material.uniforms;
     uniforms.uFreeboard.value=eye.y-(Math.abs(eye.y-seaY)<1.4?

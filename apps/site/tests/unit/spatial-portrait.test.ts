@@ -93,6 +93,9 @@ describe("BLACKCROWN flight",()=>{
         expect(now.z).toBeLessThan(prior.z);
       }
       const through=(t:number)=>inspectionEnd+(projects[0]-inspectionEnd)*t;
+      sample(through(.22));
+      flight.update(camera,0,-1,0,0,[],false,compact);
+      expect(flight.split.visible&&flight.basin.visible).toBe(true);
       const aperture=sample(through(.37));
       expect(aperture.z).toBeLessThan(studioZ-4.6);
       expect(aperture.z).toBeGreaterThan(studioZ-8);
