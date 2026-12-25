@@ -12,6 +12,7 @@ import "./styles/platform.css";
 import { App } from "./App";
 import { registerSW } from "./pwa/registerSW";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { startArisaIntro } from "./arisaIntro";
 import { applySitePrefs } from "./lib/prefs";
 
 /**
@@ -58,6 +59,7 @@ function installCrashHooks() {
 }
 
 applySitePrefs();
+startArisaIntro();
 installCrashHooks();
 
 createRoot(document.getElementById("root")!).render(

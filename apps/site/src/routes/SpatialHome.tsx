@@ -1,4 +1,5 @@
 import React from "react";
+import { isAtriumCovered, observeAtriumCover } from "../arisaIntro";
 import { PlatformHeader } from "../components/platform/PlatformHeader";
 import { SpatialPoster } from "../components/spatial/SpatialPoster";
 import { SPATIAL_BRAND_MODEL } from "../components/spatial/brandModel";
@@ -22,6 +23,7 @@ export default function SpatialHome() {
   const [initialView] = React.useState(() => (spatialCaseIndex(window.location.hash)!==undefined?spatialCaseOrigin(window.history.state):undefined)??readSpatialReturn(window.history.state, window.location.pathname));
   const [worldIndex, setWorldIndex] = React.useState(initialView?.worldIndex ?? spatialCaseIndex(window.location.hash) ?? 0);
   const [category, setCategory] = React.useState<string>(initialView?.category ?? "Все игры");
+  const behindIntro = React.useSyncExternalStore(observeAtriumCover, isAtriumCovered);
   const [paused, setPaused] = React.useState(false);
   const [detailIndex,setDetailIndex]=React.useState<number|null>(()=>spatialCaseIndex(window.location.hash)??null);
   const [labStatus,setLabStatus] = React.useState("");
@@ -162,7 +164,7 @@ export default function SpatialHome() {
         <section className="spatialJourney" ref={stageRef} aria-label="Игровые миры BLACKCROWN">
           <div className="spatialCanvasSticky">
             <SpatialPoster />
-            <React.Suspense fallback={null}><SpatialScene ref={sceneRef} stageRef={stageRef} worldIndex={detailIndex??worldIndex} visibleGames={visibleGames} detailOpen={detailOpen} detailFocus={detailFocus} paused={paused} onStatus={setSceneStatus} onProgress={onProgress} /></React.Suspense>
+            <React.Suspense fallback={null}><SpatialScene ref={sceneRef} stageRef={stageRef} worldIndex={detailIndex??worldIndex} visibleGames={visibleGames} detailOpen={detailOpen} detailFocus={detailFocus} paused={paused || behindIntro} onStatus={setSceneStatus} onProgress={onProgress} /></React.Suspense>
             <div className="spatialVignette" aria-hidden="true" />
           </div>
           <div className="spatialJourneyContent">
