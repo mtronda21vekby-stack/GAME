@@ -1,0 +1,278 @@
+.bcInfo {
+  --wing-edge: #f8f4ff;
+  --info-indent: clamp(40px, 5vw, 84px);
+  font-family: var(--bc-type);
+  color: var(--plat-ink);
+  background: var(--plat-bg);
+}
+html[data-bc-theme="day"] .bcInfo { --wing-edge: #b49ee8; }
+.bcInfoSheet {
+  width: var(--edition-width);
+  margin: 0 auto;
+  padding: clamp(54px, 6vw, 100px) 0 clamp(72px, 7vw, 128px);
+}
+.bcInfoSheet :is(h1,h2,h3,p) { margin: 0; }
+.bcInfoSheet :is(h1,h2,h3) {
+  font-weight: 470;
+  line-height: 1.01;
+  letter-spacing: -.032em;
+  text-wrap: balance;
+}
+.bcInfoSheet h1 {
+  font-size: min(9.1vw, 154px);
+  letter-spacing: -.042em;
+}
+.bcInfoSheet h2 {
+  font-size: clamp(30px, 3.2vw, 55px);
+}
+.bcInfoSheet p {
+  color: var(--plat-muted);
+  font-size: clamp(17px, 1.45vw, 24px);
+  line-height: 1.46;
+  max-width: 48ch;
+  text-wrap: pretty;
+}
+.bcInfoSheet :is(a,button):focus-visible {
+  outline: 2px solid var(--plat-accent);
+  outline-offset: 4px;
+}
+.bcInfoSheet button {
+  color: inherit;
+  border: none;
+  background: none;
+  margin: 0;
+  padding: 0;
+}
+.bcInfoActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px clamp(20px, 2.2vw, 36px);
+}
+.bcInfoActions :is(a,button) {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  gap: .55em;
+  font-weight: 500;
+  font-size: clamp(16px, 1.13vw, 20px);
+  letter-spacing: -.01em;
+  text-decoration: none;
+  transition: color .2s, background-color .2s;
+}
+.bcInfoActions a span, .bcInfoCopy svg { color: var(--plat-accent); }
+.bcInfoActions :is(button,a):hover { color: var(--plat-accent); }
+.bcInfoActions .bcInfoPriority {
+  min-height: 54px;
+  padding: .88em 1.36em;
+  color: var(--plat-bg);
+  background: var(--plat-ink);
+  border-radius: 5px;
+}
+.bcInfoActions .bcInfoPriority span {
+  margin-left: .8em;
+  color: inherit;
+  font-size: 1.23em;
+  line-height: 1;
+}
+.bcInfoActions .bcInfoPriority:hover {
+  color: var(--plat-bg);
+  background: var(--plat-accent);
+}
+.bcHelp {
+  position: relative;
+  padding-bottom: clamp(50px, 6vw, 104px);
+}
+.bcHelp p {
+  margin: 24px 0 32px;
+  width: 54%;
+}
+.bcLetter {
+  position: absolute;
+  right: 3%;
+  top: -4%;
+  width: 32%;
+  max-height: 94%;
+  pointer-events: none;
+  filter: drop-shadow(0 20px 42px #8051df35);
+  transition: transform .65s cubic-bezier(.22,.68,.1,1);
+}
+.bcManualCopy {
+  margin-top: 16px;
+  display: block;
+  font-size: 15px;
+}
+.bcManualCopy input {
+  display: block;
+  padding: 10px;
+  margin-top: 8px;
+  font-size: 16px;
+  width: min(100%, 360px);
+  color: var(--plat-ink);
+  background: none;
+  border: 1px solid var(--plat-muted);
+  border-radius: 4px;
+}
+.bcInfoColumns {
+  border-top: 1px solid var(--plat-line);
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: 6%;
+  align-items: start;
+}
+.bcInfoColumns > h2 { padding-top: 32px; }
+.bcInfoIndex {
+  font: 400 clamp(12px, .91vw, 15px)/1.35 ui-monospace, monospace;
+  color: var(--plat-accent);
+  letter-spacing: .05em;
+}
+.bcQuestion { border-bottom: 1px solid var(--plat-line); }
+.bcQuestion button {
+  display: grid;
+  grid-template-columns: var(--info-indent) 1fr auto;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  font-size: clamp(21px, 1.92vw, 34px);
+  font-weight: 455;
+  letter-spacing: -.024em;
+  line-height: 1.2;
+  padding: clamp(24px, 2.25vw, 40px) 2px;
+  transition: color .22s;
+}
+.bcQuestion button svg {
+  margin-left: clamp(12px, 2vw, 32px);
+  color: var(--plat-accent);
+  stroke: currentColor;
+  stroke-width: 1.55;
+}
+.bcQuestion button svg path:last-child {
+  transform-box: view-box;
+  transform-origin: center;
+  transition: transform .27s;
+}
+.bcQuestion button[aria-expanded="true"] svg path:last-child { transform: scaleY(0); }
+.bcQuestion button:is(:hover,[aria-expanded="true"]) { color: var(--plat-accent); }
+.bcAnswer { padding: 0 24px 26px calc(var(--info-indent) + 2px); }
+.bcAnswer .bcInfoActions { margin-top: 12px; gap: 0 22px; }
+.bcPolicy h1 {
+  font-size: min(6.12vw, 103px);
+  margin-bottom: clamp(34px, 4.85vw, 82px);
+}
+.bcPolicyLead {
+  position: sticky;
+  top: 32px;
+  padding-top: clamp(24px, 2.25vw, 40px);
+}
+.bcPolicyLead p {
+  color: var(--plat-ink);
+  font-size: clamp(23px, 2.14vw, 36px);
+  letter-spacing: -.024em;
+  line-height: 1.23;
+}
+.bcPolicyLead .bcInfoActions {
+  margin-top: 24px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.bcPolicyLead .bcInfoActions a { color: var(--plat-accent); }
+.bcPolicyLead .bcInfoActions a:hover { color: var(--plat-ink); }
+.bcPolicy section {
+  display: grid;
+  grid-template-columns: var(--info-indent) 1fr;
+  padding: clamp(24px, 2.25vw, 40px) 0;
+  border-bottom: 1px solid var(--plat-line);
+}
+.bcPolicy section .bcInfoIndex { padding-top: .46em; }
+.bcPolicy section h2 {
+  font-size: clamp(24px, 2.1vw, 36px);
+  letter-spacing: -.03em;
+  line-height: 1.1;
+  margin-bottom: .6em;
+}
+.bcPolicy section p { font-size: clamp(17px, 1.35vw, 22px); max-width: 64ch; }
+.bcPolicy section a { color: var(--plat-accent); text-underline-offset: .18em; }
+.bcMissing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .95fr);
+  gap: 10%;
+  min-height: max(460px, 72svh);
+  align-items: center;
+}
+.bcMissing h1 { font-size: clamp(54px, 6vw, 106px); }
+.bcMissing p { margin: 24px 0 32px; overflow-wrap: anywhere; }
+.bcMissing code { color: var(--plat-accent); font-size: .9em; }
+.bcFracture { width: 100%; }
+.bcFracture > use {
+  transform: translateX(-3px);
+  transition: transform .46s cubic-bezier(.22,.68,.1,1);
+}
+.bcFracture > use:last-child { transform: translateX(7px); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduced-motion="1"]) .bcHelp:has(.bcInfoPriority:is(:focus-visible,:hover)) .bcLetter {
+    transform: translate(8%, -5%) rotate(-6deg);
+  }
+  html:not([data-reduced-motion="1"]) .bcMissing:has(a:is(:hover,:focus-visible)) .bcFracture > use {
+    transform: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .bcInfoColumns { display: block; }
+  .bcInfoColumns > h2 { padding: 32px 0 12px; }
+  .bcHelp h1 { font-size: 11.6vw; }
+  .bcHelp p { width: 65%; }
+  .bcLetter { width: 28%; right: 0; top: 3%; }
+  .bcPolicyLead {
+    position: static;
+    border-bottom: 1px solid var(--plat-line);
+  }
+  .bcPolicyLead .bcInfoActions {
+    margin: 12px 0;
+    flex-direction: row;
+    gap: 0 28px;
+  }
+  .bcPolicy h1 { font-size: 9vw; max-width: 10em; }
+  .bcMissing { gap: 6%; }
+}
+@media (max-width: 660px) {
+  .bcInfoSheet { padding-top: 44px; }
+  .bcHelp { padding-bottom: 32px; }
+  .bcHelp h1 { font-size: 12.5vw; }
+  .bcLetter { top: -5vw; right: -1%; width: 26%; }
+  .bcHelp p { margin: 24px 0 22px; width: 100%; }
+  .bcInfoActions .bcInfoPriority { min-height: 48px; }
+  .bcHelp .bcInfoActions { gap: 10px; }
+  .bcHelp .bcInfoPriority { justify-content: space-between; padding-inline: 16px; }
+  .bcHelp .bcInfoCopy {
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--plat-line);
+    border-radius: 5px;
+  }
+  .bcHelp .bcInfoCopy span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .bcQuestion button { font-size: 20px; padding: 18px 0; }
+  .bcQuestion button svg { width: 18px; }
+  .bcAnswer { padding: 0 0 18px var(--info-indent); }
+  .bcPolicy h1 { font-size: 8.75vw; }
+  .bcPolicyLead p { font-size: 21px; }
+  .bcMissing {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    align-content: center;
+  }
+  .bcMissing h1 { font-size: min(12vw, 60px); }
+  .bcFracture { width: min(82%, 320px); }
+}
+html[data-reduced-motion="1"] .bcInfoSheet * { transition: none !important; }
+@media (prefers-reduced-motion:reduce) {
+  .bcInfoSheet * { transition: none !important; }
+}

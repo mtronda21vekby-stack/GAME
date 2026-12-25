@@ -11,17 +11,6 @@
   left: 50%;
   transform: translateX(-50%);
 }
-@media (min-width: 761px) and (max-width: 1180px) {
-  .bcRouteView:not([data-route="/"]) .platHeader:has(.platHeaderActions) {
-    flex-wrap: wrap;
-  }
-  .bcRouteView:not([data-route="/"]) .platHeader .platHeaderActions {
-    flex: 1 0 100%;
-    border-top: 1px solid var(--plat-line);
-    padding-top: 8px;
-    justify-content: flex-end;
-  }
-}
 @media (min-width: 761px) and (max-width: 855px) {
   .bcRouteView:not([data-route="/"]):not([data-route="/spatial-preview"]) .platHeader {
     gap: 15px;
@@ -38,7 +27,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .bcRouteView:not([data-route="/"]) .platHeader :is(.platNav, .platHeaderActions) {
+  .bcRouteView:not([data-route="/"]) .platHeader .platNav {
     grid-column: 1 / -1;
   }
 }
@@ -202,7 +191,7 @@ html[data-bc-theme="day"] .bcAppShell :focus-visible {
 }
 @media (prefers-reduced-motion: no-preference) {
   html[data-bc-shifting]:not([data-reduced-motion="1"])
-    :is(body, .bcAppShell, .platPage, .bcStudio, .platFooter, .spatialAbout, .bcCommercePage, .bcSiteRoot) {
+    :is(body, .bcAppShell, .platPage, .bcStudio, .bcColophon, .spatialAbout, .bcCommercePage, .bcSiteRoot) {
     transition:
       background-color 0.38s,
       color 0.28s,
@@ -303,10 +292,7 @@ html[data-bc-theme="day"] .bcStudioBridge .bcPortal:before {
     linear-gradient(0deg, #f3f2f7 0%, transparent 41%, #f2f0f88c 85%),
     linear-gradient(112deg, #f4f3f9f2, #e9e4f494 55%, #ece6f670);
 }
-html[data-bc-theme="day"] .bcStudioBridge:is([data-freeze], [data-linear]) .bcPortal,
-html[data-bc-theme="day"] [data-scene-state="fallback"] .bcStudioBridge .bcPortal,
-html[data-bc-theme="day"] .bcRouteView .spatialPage .spatialAbout,
-html[data-bc-theme="day"] .bcAppShell .platFooter {
+html[data-bc-theme="day"] .bcStudioBridge:is([data-freeze], [data-linear]) .bcPortal, html[data-bc-theme="day"] [data-scene-state="fallback"] .bcStudioBridge .bcPortal, html[data-bc-theme="day"] .bcRouteView .spatialPage .spatialAbout {
   background: var(--plat-bg);
 }
 html[data-bc-theme="day"]
@@ -328,27 +314,13 @@ html[data-bc-theme="day"] .bcRouteView .spatialAbout .spatialReturnLink span {
 }
 html[data-bc-theme="day"]
   .bcRouteView
-  :is(.platTextLink, .platEyebrow, .platGame .platGameMeta, .platAboutGameList a span:last-child) {
+  .platTextLink {
   color: var(--plat-accent);
 }
-html[data-bc-theme="day"] .bcAppShell .platFooter :is(h2, .platEyebrow, p, .platFooterBottom, nav a) {
-  color: var(--plat-muted);
-}
-html[data-bc-theme="day"] .bcAppShell .platFooter :is(nav a:hover, .platFooterHelp a) {
-  color: var(--plat-accent);
-}
-html[data-bc-theme="day"] .bcAppShell .platFooterLogo img {
-  filter: grayscale(1);
-}
-html[data-bc-theme="day"] .bcAppShell .platFooter :is(.platFooterLogo, .platFooterBottom) {
-  color: var(--plat-ink);
-  border-color: var(--plat-line);
-}
-
 /* Keep editorial imagery, album covers and live portfolio iframes true to source. */
 html[data-bc-theme="day"]
   .bcRouteView
-  :is(.spatialCatalogPage, .platAbout, .bcStudio, .bcCommercePage, .bcSiteRoot, .bcOwner) {
+  :is(.bcStudio, .bcCommercePage, .bcSiteRoot, .bcOwner) {
   --rule: var(--plat-line);
   --dim: var(--plat-muted);
   --ice: var(--plat-accent);
@@ -376,46 +348,6 @@ html[data-bc-theme="day"] .bcStudio .bcStudioStep button:hover {
   background: #dfd8ed;
   color: #221d31;
 }
-html[data-bc-theme="day"]
-  .bcRouteView
-  :is(
-    .platAboutLead,
-    .platAboutBlock p:not(.platEyebrow),
-    .platCatalogNote,
-    .platGame p,
-    .platResultCount,
-    .platSearch span,
-    .platAboutGameDetail
-  ) {
-  color: var(--plat-muted);
-}
-html[data-bc-theme="day"]
-  .bcRouteView
-  :is(.platAboutGameList a, .platAboutSupport, .platFilters, .platGame, .platAboutGrid) {
-  border-color: var(--plat-line);
-}
-html[data-bc-theme="day"] .bcWorldsHead {
-  background: #ece9f4;
-}
-html[data-bc-theme="day"] .bcWorldsHead:after {
-  background:
-    linear-gradient(90deg, #f0edf8 25%, #f0edf8fb 45%, #f0edf8a6 57%, transparent 77%),
-    linear-gradient(180deg, transparent 65%, #f0edf8a8);
-}
-html[data-bc-theme="day"] .bcRouteView .platFilters button[aria-pressed="true"] {
-  color: #382951;
-  background: #e6e0f4;
-  border-color: #8169a8;
-}
-html[data-bc-theme="day"] .bcRouteView .platSearch input {
-  background: white;
-  color: var(--plat-ink);
-  border-color: #8b829e;
-}
-html[data-bc-theme="day"] .bcRouteView .platSearch input::placeholder {
-  color: var(--plat-muted);
-}
-
 /* Orders, cart and product filters. */
 html[data-bc-theme="day"] .bcRouteView .bcCommercePage .bcCommerceHero {
   background: #f4f1f8;
@@ -547,9 +479,6 @@ html[data-bc-theme="day"] .bcRouteView :is(.bcSiteRoot, .bcCommercePage) [data-b
   }
 }
 @media (max-width: 760px) {
-  html[data-bc-theme="day"] .bcWorldsHead:after {
-    background: linear-gradient(90deg, #f0edf8f7, #f0edf8dc 51%, #f0edf890 85%);
-  }
   html[data-bc-theme="day"]
     .bcRouteView
     .bcSiteRoot
@@ -573,7 +502,7 @@ html[data-bc-theme="day"] .bcRouteView :is(.bcSiteRoot, .bcCommercePage) [data-b
 
 html[data-bc-theme="day"]
   .bcRouteView
-  :is(.platAboutSupport, .platGameMeta span:first-child, .bcSiteRoot .bcLink) {
+  :is(.bcSiteRoot .bcLink) {
   color: var(--plat-accent);
 }
 html[data-bc-theme="day"] .bcRouteView .spatialTransition h2,

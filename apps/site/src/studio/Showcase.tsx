@@ -73,7 +73,7 @@ function CoverFrame({ project, phone }: { project: Project; phone: boolean }) {
   React.useLayoutEffect(checkArtwork, []);
   useEffect(() => {
     if (ready) return;
-    const timer = window.setTimeout(() => setDelayed(true), 115);
+    const timer = window.setTimeout(() => setDelayed(true), 420);
     return () => window.clearTimeout(timer);
   }, [ready]);
   return (
@@ -93,12 +93,14 @@ function Screen({
   project,
   phone,
   change,
-  multiple
+  multiple,
+  expand
 }: {
   project: Project;
   phone: boolean;
   change: (n: number) => void;
   multiple: boolean;
+  expand?: () => void;
 }) {
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const swiped = useRef(false);
@@ -144,6 +146,28 @@ function Screen({
           <Arrow />
         </span>
       </a>
+      {expand && (
+        <button
+          type="button"
+          className="bcStudioZoom"
+          aria-label="Увеличить обложку"
+          title="Увеличить обложку"
+          aria-haspopup="dialog"
+          onClick={expand}
+        >
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.55"
+            aria-hidden="true"
+          >
+            <path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15" />
+          </svg>
+        </button>
+      )}
     </div>
   );
 }
@@ -157,6 +181,14 @@ export default function Showcase() {
   const [direction, setDirection] = useState(1);
   const [sharing, setSharing] = useState<"copied" | "link" | null>(null);
   const stage = useRef<HTMLElement>(null);
+  const viewer = useRef<HTMLDialogElement>(null);
+  const [wide, setWide] = useState(false);
+  const [inspectPhone, setInspectPhone] = useState(false);
+
+  function closeViewer() {
+    setWide(false);
+    stage.current?.querySelector<HTMLElement>(".bcStudioZoom")?.focus({ preventScroll: true });
+  }
   const cleanShare = useRef(0);
   const subset = matchProjects(items, kind, query);
   const index = Math.max(
@@ -164,6 +196,10 @@ export default function Showcase() {
     subset.findIndex((p) => p.id === id)
   );
   const active = subset[index] as Project | undefined;
+  React.useLayoutEffect(() => {
+    if (wide && active && viewer.current && !viewer.current.open) viewer.current.showModal();
+    if (wide && !active) setWide(false);
+  }, [wide, active]);
   const size = subset.length;
   const link = active ? location.origin + "/sites/?project=" + encodeURIComponent(active.id) : "";
   const phoneView = !!active?.phone && phone;
@@ -270,7 +306,71 @@ export default function Showcase() {
               aria-roledescription="Карусель"
               data-dir={direction}
             >
-              <Screen project={active} phone={phoneView} change={step} multiple={size > 1} />
+              <Screen
+                project={active}
+                phone={phoneView}
+                change={step}
+                multiple={size > 1}
+                expand={() => {
+                  setInspectPhone(
+                    phoneView || matchMedia("(max-width: 760px) and (orientation: portrait)").matches
+                  );
+                  setWide(true);
+                }}
+              />
+              {wide && (
+                <dialog
+                  className="bcStudioWall"
+                  ref={viewer}
+                  aria-label="Просмотр обложки"
+                  onClose={closeViewer}
+                  onClick={(e) => {
+                    if (e.target === e.currentTarget) viewer.current?.close();
+                  }}
+                >
+                  <header>
+                    <a href={active.url} target="_blank" rel="noopener noreferrer">
+                      {active.title}
+                      <Arrow />
+                    </a>
+                    <button type="button" aria-label="Закрыть просмотр" onClick={() => viewer.current?.close()}>
+                      <svg
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        aria-hidden="true"
+                      >
+                        <path d="M4 4L20 20M4 20L20 4" />
+                      </svg>
+                    </button>
+                  </header>
+                  <Screen
+                    project={active}
+                    phone={!!active.phone && inspectPhone}
+                    change={step}
+                    multiple={size > 1}
+                  />
+                  <div className="bcStudioTrack">
+                    {size > 1 && (
+                      <button type="button" aria-label="Предыдущий проект" onClick={() => step(-1)}>
+                        <Arrow side="left" />
+                      </button>
+                    )}
+                    {active.phone && <DeviceSwitch phone={inspectPhone} setPhone={setInspectPhone} />}
+                    <span aria-live="polite">
+                      {countLabel(index + 1)} / {countLabel(size)}
+                    </span>
+                    {size > 1 && (
+                      <button type="button" aria-label="Следующий проект" onClick={() => step(1)}>
+                        <Arrow side="right" />
+                      </button>
+                    )}
+                  </div>
+                </dialog>
+              )}
               <div className="bcStudioTrack">
                 <div role="status">
                   <strong>{countLabel(index + 1)}</strong>

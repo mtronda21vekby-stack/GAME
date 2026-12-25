@@ -72,14 +72,14 @@ export const SITE_ROUTE_METADATA: readonly RouteMetadataDefinition[] = [
     path: "/games",
     metadata: {
       title: "Игры — BLACKCROWN",
-      description: "Каталог игр BLACKCROWN: Ballcrown, EvoFish Next, Quiet Valley и альфа CROWN FRONT.",
+      description: "Играй в Ballcrown, EvoFish Next, Quiet Valley и CROWN//FRONT в браузере.",
       chrome: standardChrome,
     },
   },
   {
     path: "/about",
     metadata: {
-      title: "О платформе — BlackCrown",
+      title: "О проекте — BLACKCROWN",
       description: "Игры, сайты и интерактивные эксперименты BLACKCROWN.",
       chrome: standardChrome,
     },
@@ -87,24 +87,24 @@ export const SITE_ROUTE_METADATA: readonly RouteMetadataDefinition[] = [
   {
     path: "/support",
     metadata: {
-      title: "Поддержка — BlackCrown",
-      description: "Помощь с аккаунтом, покупками и игровыми продуктами BlackCrown.",
+      title: "Поддержка — BLACKCROWN",
+      description: "Помощь с аккаунтом, покупками и игровыми продуктами BLACKCROWN.",
       chrome: standardChrome,
     },
   },
   {
     path: "/privacy",
     metadata: {
-      title: "Privacy — BlackCrown",
-      description: "Политика конфиденциальности BlackCrown.",
+      title: "Политика конфиденциальности — BLACKCROWN",
+      description: "Политика конфиденциальности BLACKCROWN.",
       chrome: standardChrome,
     },
   },
   {
     path: "/terms",
     metadata: {
-      title: "Terms — BlackCrown",
-      description: "Условия использования сервисов BlackCrown.",
+      title: "Условия использования — BLACKCROWN",
+      description: "Условия использования сервисов BLACKCROWN.",
       chrome: standardChrome,
     },
   },
@@ -112,15 +112,15 @@ export const SITE_ROUTE_METADATA: readonly RouteMetadataDefinition[] = [
     path: "/store",
     metadata: {
       title: "Магазин — BLACKCROWN",
-      description: "Каталог цифровых предметов и игровых миров BlackCrown.",
+      description: "Каталог цифровых предметов и игровых миров BLACKCROWN.",
       chrome: standardChrome,
     },
   },
   {
     path: "/cart",
     metadata: {
-      title: "Корзина — BlackCrown",
-      description: "Корзина цифровых предметов BlackCrown.",
+      title: "Корзина — BLACKCROWN",
+      description: "Корзина цифровых предметов BLACKCROWN.",
       chrome: standardChrome,
       noIndex: true,
     },
@@ -128,8 +128,8 @@ export const SITE_ROUTE_METADATA: readonly RouteMetadataDefinition[] = [
   {
     path: "/checkout",
     metadata: {
-      title: "Оформление заказа — BlackCrown",
-      description: "Серверная проверка и тестовое оформление заказа BlackCrown.",
+      title: "Оформление заказа — BLACKCROWN",
+      description: "Серверная проверка и тестовое оформление заказа BLACKCROWN.",
       chrome: focusedChrome,
       noIndex: true,
     },
@@ -137,8 +137,8 @@ export const SITE_ROUTE_METADATA: readonly RouteMetadataDefinition[] = [
   {
     path: "/checkout/success",
     metadata: {
-      title: "Заказ выполнен — BlackCrown",
-      description: "Статус выполнения заказа BlackCrown.",
+      title: "Статус заказа — BLACKCROWN",
+      description: "Статус выполнения заказа BLACKCROWN.",
       chrome: focusedChrome,
       noIndex: true,
     },
@@ -146,8 +146,8 @@ export const SITE_ROUTE_METADATA: readonly RouteMetadataDefinition[] = [
   {
     path: "/account",
     metadata: {
-      title: "Аккаунт — BlackCrown",
-      description: "Профиль, коллекция и доступы игрока BlackCrown.",
+      title: "Профиль — BLACKCROWN",
+      description: "Профиль, коллекция и доступы игрока BLACKCROWN.",
       chrome: standardChrome,
       noIndex: true,
     },
@@ -155,8 +155,8 @@ export const SITE_ROUTE_METADATA: readonly RouteMetadataDefinition[] = [
   {
     path: "/account/telegram",
     metadata: {
-      title: "Telegram Bridge — BlackCrown",
-      description: "Защищённая привязка Telegram-бота к аккаунту BlackCrown.",
+      title: "Привязка Telegram — BLACKCROWN",
+      description: "Защищённая привязка Telegram-бота к аккаунту BLACKCROWN.",
       chrome: focusedChrome,
       noIndex: true,
     },
@@ -164,8 +164,8 @@ export const SITE_ROUTE_METADATA: readonly RouteMetadataDefinition[] = [
   {
     path: "/admin",
     metadata: {
-      title: "Admin — BlackCrown",
-      description: "Административная консоль BlackCrown.",
+      title: "Администрирование — BLACKCROWN",
+      description: "Административная консоль BLACKCROWN.",
       chrome: focusedChrome,
       noIndex: true,
     },

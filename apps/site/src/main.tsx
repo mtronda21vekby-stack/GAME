@@ -12,6 +12,7 @@ import "./styles/platform.css";
 import "./styles/continuity.css";
 import "./appearance/switch.css";
 import "./appearance/day.css";
+import "./styles/edition.css";
 import { installDaylight } from "./appearance/daylight";
 import { App } from "./App";
 import { registerSW } from "./pwa/registerSW";

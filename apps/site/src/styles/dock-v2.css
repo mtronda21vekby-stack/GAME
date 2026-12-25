@@ -17,7 +17,7 @@
 }
 
 @media (max-width: 820px) {
-  .bcAppContent,
+  .bcAppContent:has(> .bcDockV2),
   .bcHomeV3,
   .bcHomeV3__journey {
     padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));

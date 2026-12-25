@@ -1,39 +1,26 @@
 import React from "react";
-import { Button } from "@blackcrown/ui";
-import { Icons } from "@blackcrown/assets";
-import CommerceHeader from "../../components/CommerceHeader";
-import { nav } from "../../lib/nav";
 import {
   ensureStoreInit,
   formatCoins,
   getStoreItems,
   getStoreState,
-  rarityAccent,
-  rarityLabel,
   toggleWishlist,
   type StoreCategory,
   type StoreItem,
-  type StoreState,
+  type StoreState
 } from "../../lib/store";
 import { addToCart, getCartCount, getCommerceEntitlements } from "../../lib/commerce";
-import "../../styles/commerce.css";
+import { categoryName, rarityName, ShopEmpty, ShopLayout, Sample } from "../../components/ShopLayout";
 
 type StoreView = "all" | "wishlist" | "owned";
 type StoreFilter = StoreCategory | "all";
 
-function categoryLabel(category: StoreCategory | "all") {
-  if (category === "all") return "Все категории";
-  if (category === "skins") return "Скины";
-  if (category === "badges") return "Бейджи";
-  return "Наборы";
-}
-
-function ProductCard({
+function Product({
   item,
   owned,
   wished,
   onAdd,
-  onWish,
+  onWish
 }: {
   item: StoreItem;
   owned: boolean;
@@ -41,45 +28,43 @@ function ProductCard({
   onAdd: () => void;
   onWish: () => void;
 }) {
+  const wish = wished ? "Убрать из избранного" : "Добавить в избранное";
   return (
-    <article className="bcCommerceProduct">
-      <div
-        className="bcCommerceProduct__art"
-        style={{ backgroundImage: `${item.art.glow}, ${item.art.gradient}` }}
-        aria-hidden="true"
+    <article className="bcShopItem">
+      <Sample item={item} />
+      <button
+        type="button"
+        className="bcShopWish"
+        onClick={onWish}
+        aria-pressed={wished}
+        aria-label={wish + " · " + item.title}
+        title={wish}
       >
-        <div className="bcCommercePills" style={{ position: "absolute", zIndex: 2, left: 12, top: 12 }}>
-          <span className="bcCommercePill bcCommercePill--accent" style={{ color: rarityAccent(item.rarity) }}>
-            {rarityLabel(item.rarity)}
-          </span>
-          <span className="bcCommercePill">{categoryLabel(item.category)}</span>
-        </div>
+        <svg
+          width="23"
+          height="23"
+          viewBox="0 0 24 24"
+          fill={wished ? "currentColor" : "none"}
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 21 3.5 12.6C-2 6.4 6.2-.5 12 6 17.8-.5 26 6.4 20.5 12.6Z" />
+        </svg>
+      </button>
+      <div className="bcShopDetails">
+        {categoryName(item)}
+        <i aria-hidden="true" /> {rarityName(item)}
       </div>
-
-      <div className="bcCommerceProduct__body">
-        <div className="bcCommercePills">
-          {item.tags.slice(0, 3).map((tag) => <span className="bcCommercePill" key={tag}>{tag}</span>)}
-          {owned ? <span className="bcCommercePill bcCommercePill--accent">В коллекции</span> : null}
-        </div>
-
-        <h3>{item.title}</h3>
-        <p>{item.desc}</p>
-
-        <div className="bcCommerceProduct__footer">
-          <div className="bcCommercePrice">
-            <img src={Icons.crown} alt="" width="17" height="17" />
-            <span>{formatCoins(item.price)} BC</span>
-          </div>
-
-          <div className="bcCommerceActions">
-            <Button variant="ghost" onClick={onWish}>
-              {wished ? "Убрать" : "Избранное"}
-            </Button>
-            <Button variant={owned ? "secondary" : "primary"} onClick={onAdd} disabled={owned}>
-              {owned ? "Получено" : "В корзину"}
-            </Button>
-          </div>
-        </div>
+      <h2>{item.title}</h2>
+      <p>{item.desc}</p>
+      <div className="bcShopBuy">
+        <strong>{formatCoins(item.price)} BC</strong>
+        <button className="bcShopAdd" type="button" onClick={onAdd} disabled={owned}>
+          {owned ? "В коллекции" : "В корзину"}
+          <span aria-hidden="true">{owned ? "✓" : "+"}</span>
+        </button>
       </div>
     </article>
   );
@@ -91,13 +76,22 @@ export function Store() {
     return getStoreItems();
   });
   const [storeState, setStoreState] = React.useState<StoreState>(() => getStoreState());
+  const [attempt, setAttempt] = React.useState(0);
   const [ownedIds, setOwnedIds] = React.useState<string[]>([]);
   const [entitlementsState, setEntitlementsState] = React.useState<"loading" | "ready" | "error">("loading");
   const [cartCount, setCartCount] = React.useState(getCartCount);
   const [query, setQuery] = React.useState("");
   const [filter, setFilter] = React.useState<StoreFilter>("all");
   const [view, setView] = React.useState<StoreView>("all");
-  const [notice, setNotice] = React.useState("");
+  const [notice, setNotice] = React.useState<{ message: string } | null>(null);
+
+  const [noticeFocused, setNoticeFocused] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!notice || noticeFocused) return;
+    const timer = window.setTimeout(() => setNotice(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [notice, noticeFocused]);
 
   React.useEffect(() => {
     const onCartChanged = (event: Event) => {
@@ -110,6 +104,7 @@ export function Store() {
 
   React.useEffect(() => {
     const controller = new AbortController();
+    setEntitlementsState("loading");
     void getCommerceEntitlements(controller.signal)
       .then((entitlements) => {
         setOwnedIds(entitlements.itemIds);
@@ -119,7 +114,7 @@ export function Store() {
         if (!controller.signal.aborted) setEntitlementsState("error");
       });
     return () => controller.abort();
-  }, []);
+  }, [attempt]);
 
   const owned = React.useMemo(() => new Set(ownedIds), [ownedIds]);
   const wishlist = React.useMemo(() => new Set(storeState.wishlist), [storeState.wishlist]);
@@ -137,110 +132,121 @@ export function Store() {
 
   function addItem(item: StoreItem) {
     if (owned.has(item.id)) return;
+
+    const before = getCartCount();
     const next = addToCart(item.id);
-    setCartCount(next.reduce((sum, line) => sum + line.quantity, 0));
-    setNotice(`${item.title} добавлен в корзину.`);
+    const count = next.reduce((sum, line) => sum + line.quantity, 0);
+    setCartCount(count);
+    setNotice({ message: count > before ? `${item.title} добавлен в корзину.` : "Уже достигнут лимит корзины." });
   }
 
-  function toggleItemWishlist(item: StoreItem) {
-    setStoreState(toggleWishlist(item.id));
+  function reset() {
+    setQuery("");
+    setFilter("all");
+    setView("all");
   }
+
+  const idle = !query.trim() && filter === "all";
+  const empty =
+    view === "wishlist" && idle
+      ? ["Избранное пусто", "Нажми на сердце рядом с понравившимся предметом."]
+      : view === "owned" && idle
+        ? ["Коллекция пуста", "Здесь появятся полученные предметы."]
+        : ["Ничего не найдено", "Попробуй другой запрос или категорию."];
 
   return (
-    <main className="bcCommercePage" data-commerce-page="store">
-      <CommerceHeader cartCount={cartCount} backHref="/" backLabel="Главная" />
-
-      <div className="bcCommerceMain">
-        <section className="bcCommerceHero">
-          <span className="bcCommerceEyebrow">BLACKCROWN / КОЛЛЕКЦИЯ</span>
-          <h1>Магазин</h1>
-          <p>
-            Выбери предметы для своей коллекции. Перед оформлением мы проверим состав и цену заказа.
-          </p>
-          <div className="bcCommercePills">
-            <span className="bcCommercePill bcCommercePill--accent">Корзина: {cartCount}</span>
-            <span className="bcCommercePill">Коллекция: {ownedIds.length}</span>
-            <span className="bcCommercePill">Избранное: {storeState.wishlist.length}</span>
-            <span className="bcCommercePill" data-entitlements-state={entitlementsState}>
-              {entitlementsState === "ready" ? "Коллекция обновлена" : entitlementsState === "loading" ? "Синхронизация" : "Коллекция офлайн"}
-            </span>
-          </div>
-          {notice ? <div className="bcCommerceNotice" role="status">{notice}</div> : null}
-        </section>
-
-        <section className="bcCommerceToolbar" aria-label="Фильтры магазина">
+    <ShopLayout step="store" title="Магазин" count={cartCount}>
+      <div className="bcShopFilters" role="group" aria-label="Фильтры магазина">
+        <div className="bcShopViews" role="group" aria-label="Режим витрины">
+          <button type="button" aria-pressed={view === "all"} onClick={() => setView("all")}>
+            Все
+          </button>
+          <button type="button" aria-pressed={view === "wishlist"} onClick={() => setView("wishlist")}>
+            Избранное <sup>{wishlist.size}</sup>
+          </button>
+          <button type="button" aria-pressed={view === "owned"} onClick={() => setView("owned")}>
+            Коллекция {entitlementsState === "ready" && <sup>{owned.size}</sup>}
+          </button>
+        </div>
+        <label className="bcShopSearch">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle cx="8" cy="8" r="6" />
+            <path d="m12.5 12.5 5 5" />
+          </svg>
           <input
-            className="bcCommerceInput"
+            type="search"
             value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-            placeholder="Поиск по названию или тегу"
+            onChange={(e) => setQuery(e.currentTarget.value)}
+            placeholder="Поиск"
             aria-label="Поиск предметов"
           />
-
+        </label>
+        <label className="bcShopCategory">
           <select
-            className="bcCommerceSelect"
             value={filter}
-            onChange={(event) => setFilter(event.currentTarget.value as StoreFilter)}
+            onChange={(e) => setFilter(e.currentTarget.value as StoreFilter)}
             aria-label="Категория"
           >
             <option value="all">Все категории</option>
             <option value="skins">Скины</option>
-            <option value="badges">Бейджи</option>
+            <option value="badges">Значки</option>
             <option value="bundles">Наборы</option>
           </select>
-
-          <select
-            className="bcCommerceSelect"
-            value={view}
-            onChange={(event) => setView(event.currentTarget.value as StoreView)}
-            aria-label="Режим витрины"
-          >
-            <option value="all">Вся витрина</option>
-            <option value="wishlist">Избранное</option>
-            <option value="owned">Коллекция</option>
-          </select>
-        </section>
-
-        <section className="bcCommerceSection" aria-labelledby="store-items-title">
-          <div className="bcCommerceToolbar" style={{ marginBottom: 16 }}>
-            <div>
-              <span className="bcCommerceMeta">CATALOG / {visible.length} ITEMS</span>
-              <h2 id="store-items-title" style={{ marginTop: 7 }}>Витрина BlackCrown</h2>
-            </div>
-            <Button variant="primary" onClick={() => nav("/cart")}>
-              Открыть корзину · {cartCount}
-            </Button>
-          </div>
-
-          {visible.length ? (
-            <div className="bcCommerceGrid">
-              {visible.map((item) => (
-                <ProductCard
-                  key={item.id}
-                  item={item}
-                  owned={owned.has(item.id)}
-                  wished={wishlist.has(item.id)}
-                  onAdd={() => addItem(item)}
-                  onWish={() => toggleItemWishlist(item)}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="bcCommerceEmpty">
-              <h2>Ничего не найдено</h2>
-              <p>Сбрось фильтры или измени поисковый запрос.</p>
-              <Button variant="secondary" onClick={() => {
-                setQuery("");
-                setFilter("all");
-                setView("all");
-              }}>
-                Сбросить фильтры
-              </Button>
-            </div>
-          )}
-        </section>
+        </label>
       </div>
-    </main>
+      <div data-entitlements-state={entitlementsState} role="status">
+        {entitlementsState === "error" && (
+          <p className="bcShopNotice">
+            Коллекция недоступна. Не удалось проверить, какие предметы уже получены.
+            <button type="button" className="bcShopRetry" onClick={() => setAttempt((v) => v + 1)}>
+              Повторить
+            </button>
+          </p>
+        )}
+        {view === "owned" && entitlementsState === "loading" && <p>Проверяем коллекцию…</p>}
+      </div>
+      {visible.length ? (
+        <div className="bcShopList">
+          {visible.map((item) => (
+            <Product
+              key={item.id}
+              item={item}
+              owned={owned.has(item.id)}
+              wished={wishlist.has(item.id)}
+              onAdd={() => addItem(item)}
+              onWish={() => setStoreState(toggleWishlist(item.id))}
+            />
+          ))}
+        </div>
+      ) : (
+        (view !== "owned" || entitlementsState === "ready") && (
+          <ShopEmpty title={empty[0]} text={empty[1]}>
+            <button type="button" className="bcShopAction" onClick={reset}>
+              {idle ? "Все предметы" : "Сбросить фильтры"}
+            </button>
+          </ShopEmpty>
+        )
+      )}
+      {notice && (
+        <div
+          className="bcShopToast"
+          role="status"
+          onFocus={() => setNoticeFocused(true)}
+          onBlur={() => setNoticeFocused(false)}
+        >
+          <span>{notice.message}</span>
+          <a href="/cart">Корзина ↗</a>
+        </div>
+      )}
+    </ShopLayout>
   );
 }
 

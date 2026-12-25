@@ -1,17 +1,13 @@
 import React from "react";
-import { Button } from "@blackcrown/ui";
-import { HeroArt } from "@blackcrown/assets";
 import { userStorage } from "@blackcrown/core";
 import { openTelegramBot } from "../../lib/telegram";
 import { getReducedMotion, setReducedMotion } from "../../lib/prefs";
-import { nav, navExternal } from "../../lib/nav";
 import { getCommerceEntitlements } from "../../lib/commerce";
 import { SiteHeader } from "../../components/SiteHeader";
-import "../../styles/content-pages.css";
+import "../../styles/profile.css";
 import {
   StoreItem,
   getStoreItems,
-  rarityAccent,
   rarityLabel,
 } from "../../lib/store";
 
@@ -218,158 +214,24 @@ async function fetchProgress(): Promise<Progress | null> {
   }
 }
 
-function Pill(props: { children: React.ReactNode; tone?: "soft" | "accent" }) {
-  const tone = props.tone ?? "soft";
-  return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "8px 12px",
-        borderRadius: 999,
-        border: tone === "accent" ? "1px solid rgba(255,255,255,0.16)" : "1px solid rgba(255,255,255,0.10)",
-        background: tone === "accent" ? "rgba(255,255,255,0.10)" : "rgba(255,255,255,0.06)",
-        color: "rgba(255,255,255,0.86)",
-        fontWeight: 900,
-        fontSize: 12,
-        letterSpacing: "0.02em",
-      }}
-    >
-      {props.children}
-    </span>
-  );
-}
+const rankNames: Record<Tier, string> = { Bronze: "Бронза", Silver: "Серебро", Crown: "Корона" };
 
-function Card(props: { title: string; right?: React.ReactNode; children: React.ReactNode }) {
+function Preference({ label, value, options, onChange }: {
+  label: string;
+  value: string;
+  options: [string, string][];
+  onChange: (value: string) => void;
+}) {
   return (
-    <div
-      className="glassStrong bc-motion"
-      style={{
-        borderRadius: 22,
-        padding: 16,
-        border: "1px solid rgba(255,255,255,0.08)",
-        background: "rgba(255,255,255,0.06)",
-        boxShadow: "0 34px 120px rgba(0,0,0,0.30)",
-      }}
-    >
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-        <div style={{ fontWeight: 980, fontSize: 16, letterSpacing: "-0.01em" }}>{props.title}</div>
-        {props.right}
-      </div>
-      <div style={{ marginTop: 12 }}>{props.children}</div>
-    </div>
-  );
-}
-
-function LabelRow(props: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div style={{ display: "grid", gap: 8 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "baseline" }}>
-        <div style={{ fontWeight: 950 }}>{props.label}</div>
-        {props.hint ? <div style={{ opacity: 0.72, fontWeight: 850, fontSize: 12 }}>{props.hint}</div> : null}
-      </div>
-      {props.children}
-    </div>
-  );
-}
-
-function Segmented(props: { value: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        gap: 8,
-        flexWrap: "wrap",
-        borderRadius: 16,
-        padding: 8,
-        border: "1px solid rgba(255,255,255,0.10)",
-        background: "rgba(0,0,0,0.16)",
-      }}
-    >
-      {props.options.map((o) => {
-        const active = o.value === props.value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            onClick={() => props.onChange(o.value)}
-            style={{
-              height: 40,
-              padding: "0 12px",
-              borderRadius: 12,
-              border: active ? "1px solid rgba(255,255,255,0.16)" : "1px solid rgba(255,255,255,0.08)",
-              background: active ? "rgba(255,255,255,0.10)" : "rgba(255,255,255,0.06)",
-              color: "var(--text)",
-              fontWeight: 950,
-              cursor: "pointer",
-              outline: "none",
-            }}
-            aria-pressed={active}
-          >
-            {o.label}
+    <div className="bcPreference" role="group" aria-label={label}>
+      <span>{label}</span>
+      <div>
+        {options.map(([id, name]) => (
+          <button key={id} type="button" aria-pressed={id === value} onClick={() => onChange(id)}>
+            {name}
           </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function TierBadge(props: { tier: Tier }) {
-  const { tier } = props;
-  const text = tier === "Crown" ? "Crown" : tier === "Silver" ? "Silver" : "Bronze";
-
-  const glow =
-    tier === "Crown"
-      ? "0 0 18px rgba(255,106,0,0.40)"
-      : tier === "Silver"
-      ? "0 0 18px rgba(180,210,255,0.32)"
-      : "0 0 16px rgba(255,170,90,0.26)";
-
-  return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "8px 12px",
-        borderRadius: 999,
-        border: "1px solid rgba(255,255,255,0.14)",
-        background: "rgba(255,255,255,0.08)",
-        color: "rgba(255,255,255,0.90)",
-        fontWeight: 950,
-        fontSize: 12,
-        letterSpacing: "0.02em",
-        textShadow: glow,
-      }}
-    >
-      {text}
-    </span>
-  );
-}
-
-function ProgressBar(props: { value: number; max: number }) {
-  const ratio = props.max <= 0 ? 0 : Math.max(0, Math.min(1, props.value / props.max));
-  return (
-    <div
-      aria-label="Прогресс уровня"
-      style={{
-        height: 10,
-        borderRadius: 999,
-        border: "1px solid rgba(255,255,255,0.10)",
-        background: "rgba(0,0,0,0.18)",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          height: "100%",
-          width: `${Math.round(ratio * 100)}%`,
-          background: "linear-gradient(90deg, rgba(90,180,255,0.85), rgba(255,106,0,0.70))",
-          borderRadius: 999,
-          transform: "translateZ(0)",
-        }}
-      />
+        ))}
+      </div>
     </div>
   );
 }
@@ -606,433 +468,150 @@ export function Account() {
     [pulseSaved]
   );
 
+  const remaining = Math.max(0, progress.levelNeed - progress.levelXp);
   return (
-    <main className="bcSiteRoot">
-      <section className="bcHero" style={{ minHeight: "auto" }}>
-        <div className="bcHeroBg" aria-hidden="true">
-          <img className="bcHeroAurora" alt="" src={HeroArt.aurora} />
-          <div className="bcHeroVignette" />
-          <div className="bcHeroNoise" style={{ backgroundImage: `url(${HeroArt.noise})` }} />
-        </div>
-
-        <SiteHeader showLobby={true} showStoreButton={false} showAccountPill={true} />
-
-        <div style={{ maxWidth: 980, margin: "0 auto", padding: "18px 14px 14px" }}>
-          <div className="glassStrong" style={{ borderRadius: 22, padding: 18 }}>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-              <Pill tone="accent">Аккаунт</Pill>
-              <Pill>Коллекция</Pill>
-              <Pill>Настройки</Pill>
-              <Pill>
-                <span style={{ opacity: 0.82 }}>Серверная коллекция:</span> {ownedIds.length}
-              </Pill>
-              <Pill tone={entitlementsState === "ready" ? "accent" : undefined}>
-                {entitlementsState === "ready" ? "Синхронизировано" : entitlementsState === "loading" ? "Синхронизация" : "Коллекция офлайн"}
-              </Pill>
-
-              <Pill tone="accent">
-                Level <span style={{ opacity: 0.9 }}>{progress.level}</span>
-              </Pill>
-              <TierBadge tier={progress.tier} />
-              <Pill>
-                <span style={{ opacity: 0.82 }}>XP:</span> {progress.xp}
-              </Pill>
-
-              {equippedSkinItem ? (
-                <Pill tone="accent">
-                  Skin: <span style={{ opacity: 0.9 }}>{equippedSkinItem.title}</span>
-                </Pill>
-              ) : null}
-
-              {equippedBadgeItem ? (
-                <Pill tone="accent">
-                  Badge: <span style={{ opacity: 0.9 }}>{equippedBadgeItem.title}</span>
-                </Pill>
-              ) : null}
+    <div className="bcIdentity">
+      <SiteHeader active="account" />
+      <main className="bcIdentityBody">
+        <section className="bcProfileHead" aria-labelledby="profile-title">
+          <div className="bcProfileNora" aria-hidden="true" />
+          <div className="bcProfileIntro">
+            <div className="bcProfileRank">
+              <svg width="22" height="20" viewBox="0 0 36 30" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M3 7 10 13 18 2 26 13 33 7 29 24H7L3 7ZM8 28H28" />
+              </svg>
+              {rankNames[progress.tier]}
             </div>
-
-            <h1 className="bcH1" style={{ marginTop: 12 }}>
-              Профиль
-            </h1>
-
-            <p className="bcLead" style={{ marginTop: 10 }}>
-              Прогресс в играх, коллекция и настройки этого устройства.
-            </p>
-
-            <div style={{ marginTop: 12, display: "grid", gap: 10 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                <div style={{ opacity: 0.82, fontWeight: 900 }}>
-                  До следующего уровня: {Math.max(0, progress.levelNeed - progress.levelXp)} XP
-                </div>
-                <div style={{ opacity: 0.72, fontWeight: 850, fontSize: 12 }}>Guest ID: {progress.guestId.slice(0, 8)}</div>
-              </div>
-              <ProgressBar value={progress.levelXp} max={progress.levelNeed} />
-            </div>
-
-            <div style={{ marginTop: 14, display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <Button variant="primary" onClick={saveProfile}>
-                Сохранить
-              </Button>
-              <Button variant="secondary" onClick={() => nav("/store")}>
-                Открыть магазин
-              </Button>
-              <Button variant="secondary" onClick={openTelegramBot}>
-                AI-Coach в Telegram
-              </Button>
-              <Button variant="ghost" onClick={() => nav("/support")}>
-                Поддержка
-              </Button>
-
-              {adminUnlocked ? (
-                <Button variant="ghost" onClick={() => nav("/admin")}>
-                  Admin
-                </Button>
-              ) : null}
-            </div>
-
-            <div aria-live="polite" style={{ marginTop: 10, opacity: 0.72, fontWeight: 850, fontSize: 12 }} key={savedPulse}>
-              {savedPulse > 0 ? "Сохранено" : ""}
+            <h1 id="profile-title">Профиль</h1>
+            <div className="bcLevel">
+              <div><span>Уровень {progress.level}</span><span>{progress.xp} XP</span></div>
+              <progress
+                value={progress.levelXp}
+                max={progress.levelNeed}
+                aria-label="Прогресс на текущем уровне"
+                aria-valuetext={`До следующего уровня осталось ${remaining} XP`}
+              />
+              До следующего уровня осталось {remaining} XP
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="bcSection" style={{ paddingTop: 10 }}>
-        <div style={{ maxWidth: 980, margin: "0 auto", padding: "0 14px" }}>
-          <div style={{ display: "grid", gap: 12 }}>
-            <div className="bcAccountGrid">
-              <Card
-                title="Профиль"
-                right={
-                  <Button variant="ghost" onClick={resetProfile}>
-                    Очистить
-                  </Button>
-                }
-              >
-                <div style={{ display: "grid", gap: 14 }}>
-                  <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      aria-label="Аватар"
-                      onClick={onAvatarTap}
-                      onContextMenu={(e) => e.preventDefault()}
-                      style={{
-                        width: 66,
-                        height: 66,
-                        borderRadius: 20,
-                        background: avatarBg,
-                        border: "1px solid rgba(255,255,255,0.12)",
-                        boxShadow: "0 18px 60px rgba(0,0,0,0.35)",
-                        display: "grid",
-                        placeItems: "center",
-                        color: "rgba(255,255,255,0.92)",
-                        fontWeight: 980,
-                        letterSpacing: "0.02em",
-                        cursor: "pointer",
-                        outline: "none",
-                        padding: 0,
-                        WebkitTapHighlightColor: "transparent",
-                        touchAction: "manipulation",
-                      }}
-                    >
-                      {initials.slice(0, 2)}
+        <div className="bcAccountGrid">
+          <div className="bcProfileEdit">
+            <div className="bcIdentityRow">
+              <h2>Мои данные</h2>
+              <button type="button" className="bcQuietAction" onClick={resetProfile}>Очистить</button>
+            </div>
+            <form onSubmit={(event) => { event.preventDefault(); saveProfile(); }}>
+              <div className="bcAlias">
+                <button type="button" className="bcMonogram" aria-label="Аватар" onClick={onAvatarTap}
+                  onContextMenu={(event) => event.preventDefault()} style={{ background: avatarBg }}>
+                  <span>{initials || "ИГ"}</span>
+                </button>
+                <label className="bcEntry">
+                  <span>Никнейм <small>{nick.length} / 18</small></span>
+                  <input autoComplete="nickname" maxLength={18} value={nick} onChange={(e) => setNick(e.target.value)}
+                    placeholder="Введите никнейм" />
+                </label>
+              </div>
+              <label className="bcEntry">
+                <span>Статус <small>{status.length} / 64</small></span>
+                <input maxLength={64} value={status} onChange={(e) => setStatus(e.target.value)}
+                  placeholder="Короткая подпись" />
+              </label>
+              <div className="bcPalette" role="group" aria-label="Цвет аватара">
+                <span>Цвет аватара</span>
+                <div>
+                  {AVATARS.map((a) => (
+                    <button key={a.id} type="button" aria-label={`Аватар ${a.label}`} aria-pressed={a.id === avatarId}
+                      title={a.label}
+                      onClick={() => {
+                        setAvatarId(a.id);
+                        setString(KEY_AVATAR, a.id);
+                        pulseSaved();
+                        awardXp("pick_avatar", 6, 10 * 60 * 1000);
+                      }}>
+                      <span style={{ background: a.bg }} />
                     </button>
-
-                    <div style={{ display: "grid", gap: 6, minWidth: 0, flex: "1 1 260px" }}>
-                      <LabelRow label="Никнейм" hint="до 18 символов">
-                        <input
-                          value={nick}
-                          onChange={(e) => setNick(clampStr(e.target.value, 18))}
-                          placeholder="Введите никнейм"
-                          autoComplete="nickname"
-                          inputMode="text"
-                          style={{
-                            width: "100%",
-                            height: 46,
-                            borderRadius: 14,
-                            border: "1px solid rgba(255,255,255,0.12)",
-                            background: "rgba(255,255,255,0.06)",
-                            color: "var(--text)",
-                            padding: "0 12px",
-                            outline: "none",
-                            fontWeight: 900,
-                          }}
-                        />
-                      </LabelRow>
-
-                      <LabelRow label="Статус" hint="до 64 символов">
-                        <input
-                          value={status}
-                          onChange={(e) => setStatus(clampStr(e.target.value, 64))}
-                          placeholder="Короткая подпись"
-                          inputMode="text"
-                          style={{
-                            width: "100%",
-                            height: 46,
-                            borderRadius: 14,
-                            border: "1px solid rgba(255,255,255,0.12)",
-                            background: "rgba(255,255,255,0.06)",
-                            color: "var(--text)",
-                            padding: "0 12px",
-                            outline: "none",
-                            fontWeight: 900,
-                          }}
-                        />
-                      </LabelRow>
-                    </div>
-                  </div>
-
-                  <LabelRow label="База аватара" hint="локальная палитра">
-                    <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
-                      {AVATARS.map((a) => {
-                        const active = a.id === avatarId;
-                        return (
-                          <button
-                            key={a.id}
-                            type="button"
-                            onClick={() => {
-                              setAvatarId(a.id);
-                              setString(KEY_AVATAR, a.id);
-                              pulseSaved();
-                              awardXp("pick_avatar", 6, 10 * 60 * 1000);
-                            }}
-                            aria-label={`Аватар ${a.label}`}
-                            style={{
-                              height: 46,
-                              borderRadius: 14,
-                              border: active ? "1px solid rgba(255,255,255,0.22)" : "1px solid rgba(255,255,255,0.10)",
-                              background: a.bg,
-                              cursor: "pointer",
-                              boxShadow: active ? "0 16px 44px rgba(0,0,0,0.38)" : "none",
-                              outline: "none",
-                            }}
-                          />
-                        );
-                      })}
-                    </div>
-                  </LabelRow>
-
-                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                    <Button variant="primary" onClick={saveProfile}>
-                      Сохранить профиль
-                    </Button>
-                    <Button variant="secondary" onClick={() => navExternal("/game/")}>
-                      В игру
-                    </Button>
-                    <Button variant="ghost" onClick={() => navExternal("/lobby/")}>
-                      В Lobby
-                    </Button>
-                    {adminUnlocked ? (
-                      <Button variant="ghost" onClick={() => nav("/admin")}>
-                        Admin
-                      </Button>
-                    ) : null}
-                  </div>
+                  ))}
                 </div>
-              </Card>
-
-              <Card title="Настройки">
-                <div style={{ display: "grid", gap: 14 }}>
-                  <LabelRow label="Анимации" hint="комфортный режим">
-                    <Segmented
-                      value={reducedMotion ? "reduce" : "full"}
-                      options={[
-                        { value: "full", label: "Полные" },
-                        { value: "reduce", label: "Мягкие" },
-                      ]}
-                      onChange={(v) => savePrefs({ reducedMotion: v === "reduce" })}
-                    />
-                  </LabelRow>
-
-                  <LabelRow label="FPS counter в игре" hint="по умолчанию выключен">
-                    <Segmented
-                      value={fps ? "on" : "off"}
-                      options={[
-                        { value: "off", label: "Off" },
-                        { value: "on", label: "On" },
-                      ]}
-                      onChange={(v) => savePrefs({ fps: v === "on" })}
-                    />
-                  </LabelRow>
-
-                  <LabelRow label="Качество" hint="для контейнера игры">
-                    <Segmented
-                      value={quality}
-                      options={[
-                        { value: "low", label: "Low" },
-                        { value: "med", label: "Med" },
-                        { value: "high", label: "High" },
-                      ]}
-                      onChange={(v) => savePrefs({ quality: v })}
-                    />
-                  </LabelRow>
-
-                  <LabelRow label="Input mode" hint="для игры">
-                    <Segmented
-                      value={inputMode}
-                      options={[
-                        { value: "auto", label: "Auto" },
-                        { value: "touch", label: "Touch" },
-                        { value: "gamepad", label: "Gamepad" },
-                      ]}
-                      onChange={(v) => savePrefs({ inputMode: v })}
-                    />
-                  </LabelRow>
-                </div>
-              </Card>
-            </div>
-
-            <Card
-              title="Коллекция"
-              right={
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <Button variant="secondary" onClick={() => nav("/store")}>
-                    В магазин
-                  </Button>
-                  <Button variant="ghost" onClick={() => refreshEntitlements()}>
-                    Обновить
-                  </Button>
-                </div>
-              }
-            >
-              {entitlementsState === "error" ? (
-                <div style={{ opacity: 0.86, lineHeight: 1.55, fontWeight: 850 }} role="status">
-                  Серверная коллекция временно недоступна. Локальные покупки не используются как источник владения.
-                </div>
-              ) : ownedItems.length === 0 ? (
-                <div style={{ opacity: 0.86, lineHeight: 1.55, fontWeight: 850 }}>
-                  Коллекция пуста. Открой магазин и получи предметы — они появятся здесь.
-                </div>
-              ) : (
-                <div style={{ display: "grid", gap: 10 }}>
-                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                    <Button variant="secondary" onClick={() => unequip("skin")}>
-                      Снять Skin
-                    </Button>
-                    <Button variant="secondary" onClick={() => unequip("badge")}>
-                      Снять Badge
-                    </Button>
-                    <Button variant="secondary" onClick={openTelegramBot}>
-                      AI-Coach
-                    </Button>
-                    {adminUnlocked ? (
-                      <Button variant="ghost" onClick={() => nav("/admin")}>
-                        Admin
-                      </Button>
-                    ) : null}
-                  </div>
-
-                  <div style={{ display: "grid", gap: 10 }}>
-                    {ownedItems.slice(0, 24).map((it) => {
-                      const isSkin = it.category === "skins";
-                      const isBadge = it.category === "badges";
-                      const isActive = (isSkin && it.id === equipSkin) || (isBadge && it.id === equipBadge);
-
-                      return (
-                        <div
-                          key={it.id}
-                          className="bc-motion"
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            gap: 10,
-                            padding: 12,
-                            borderRadius: 18,
-                            border: "1px solid rgba(255,255,255,0.10)",
-                            background: "rgba(0,0,0,0.16)",
-                            alignItems: "center",
-                            flexWrap: "wrap",
-                          }}
-                        >
-                          <div style={{ display: "flex", gap: 12, alignItems: "center", flex: "1 1 280px" }}>
-                            <div
-                              style={{
-                                width: 46,
-                                height: 46,
-                                borderRadius: 16,
-                                border: "1px solid rgba(255,255,255,0.12)",
-                                backgroundImage: `${it.art.glow}, ${it.art.gradient}`,
-                                boxShadow: "0 18px 52px rgba(0,0,0,0.35)",
-                              }}
-                            />
-
-                            <div style={{ display: "grid", gap: 4 }}>
-                              <div style={{ fontWeight: 980 }}>{it.title}</div>
-
-                              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                                <span style={{ fontWeight: 900, color: rarityAccent(it.rarity) }}>{rarityLabel(it.rarity)}</span>
-                                <span style={{ opacity: 0.78, fontWeight: 850 }}>
-                                  {isSkin ? "Skin" : isBadge ? "Badge" : "Bundle"}
-                                </span>
-                                {isActive ? <Pill tone="accent">Активно</Pill> : null}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                            {isSkin || isBadge ? (
-                              <Button
-                                variant={isActive ? "secondary" : "primary"}
-                                onClick={() => {
-                                  if (!isActive) equip(it);
-                                }}
-                              >
-                                {isActive ? "Активно" : "Применить"}
-                              </Button>
-                            ) : (
-                              <Button variant="secondary" onClick={() => nav("/store")}>
-                                Открыть
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </Card>
-
-            <Card title="Сервисы">
-              <div style={{ display: "grid", gap: 10 }}>
-                <div style={{ opacity: 0.86, lineHeight: 1.55, fontWeight: 850 }}>
-                  AI-Coach в Telegram помогает с прогрессом, механиками и стратегиями.
-                </div>
-
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <Button variant="primary" onClick={openTelegramBot}>
-                    Открыть AI-Coach
-                  </Button>
-                  <Button variant="secondary" onClick={() => nav("/store")}>
-                    Магазин
-                  </Button>
-                  <Button variant="ghost" onClick={() => nav("/about")}>
-                    О платформе
-                  </Button>
-                  {adminUnlocked ? (
-                    <Button variant="ghost" onClick={() => nav("/admin")}>
-                      Admin
-                    </Button>
-                  ) : null}
-                </div>
+                {equippedSkinItem && <small>Чтобы увидеть новый цвет, сними скин в коллекции.</small>}
               </div>
-            </Card>
-
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", opacity: 0.78 }}>
-              <a className="bcLink" href="/privacy">
-                Privacy
-              </a>
-              <a className="bcLink" href="/terms">
-                Terms
-              </a>
-              <a className="bcLink" href="/support">
-                Поддержка
-              </a>
-            </div>
+              <div className="bcProfileSave">
+                <button type="submit" className="bcIdentityAction">Сохранить профиль</button>
+                <span className="bcIdentityMeta">ID {progress.guestId.slice(0, 8)}</span>
+              </div>
+            </form>
+          </div>
+          <div className="bcProfilePrefs">
+            <div className="bcIdentityRow"><h2>Настройки</h2></div>
+            <Preference label="Анимации" value={reducedMotion ? "reduce" : "full"}
+              options={[["full", "Полные"], ["reduce", "Мягкие"]]}
+              onChange={(value) => savePrefs({ reducedMotion: value === "reduce" })} />
+            <Preference label="Счётчик FPS" value={fps ? "on" : "off"}
+              options={[["off", "Выкл."], ["on", "Вкл."]]}
+              onChange={(value) => savePrefs({ fps: value === "on" })} />
+            <Preference label="Качество графики" value={quality}
+              options={[["low", "Низкое"], ["med", "Среднее"], ["high", "Высокое"]]}
+              onChange={(value) => savePrefs({ quality: value })} />
+            <Preference label="Управление" value={inputMode}
+              options={[["auto", "Авто"], ["touch", "Касания"], ["gamepad", "Геймпад"]]}
+              onChange={(value) => savePrefs({ inputMode: value })} />
+            <p className="bcIdentityNote">Настройки сохраняются на этом устройстве.</p>
           </div>
         </div>
-      </section>
-    </main>
+
+        <section className="bcGear" aria-labelledby="gear-title">
+          <div className="bcIdentityRow">
+            <h2 id="gear-title">Коллекция{entitlementsState === "ready" && <sup>{ownedIds.length}</sup>}</h2>
+            <button type="button" className="bcQuietAction" disabled={entitlementsState === "loading"}
+              onClick={() => refreshEntitlements()}>Обновить</button>
+          </div>
+          <div role="status" className="bcIdentityNote">
+            {entitlementsState === "loading" ? "Загружаем предметы…" :
+              entitlementsState === "error" ? "Коллекция временно недоступна. Локальные покупки не используются как источник владения." :
+              ownedItems.length === 0 ? "Здесь появятся твои скины и значки из магазина." : "Коллекция синхронизирована."}
+          </div>
+          {entitlementsState === "ready" && ownedItems.length > 0 && (
+            <ul>
+              {ownedItems.map((item) => {
+                const isSkin = item.category === "skins";
+                const isBadge = item.category === "badges";
+                const active = item === equippedSkinItem || item === equippedBadgeItem;
+                return (
+                  <li key={item.id}>
+                    <div className="bcItemArt" style={{ background: `${item.art.glow}, ${item.art.gradient}` }} />
+                    <div>
+                      <strong>{item.title}</strong>
+                      <small>{isSkin ? "Скин" : isBadge ? "Значок" : "Набор"} · {rarityLabel(item.rarity)}
+                        {active && " · Активно"}</small>
+                    </div>
+                    {isSkin || isBadge ? (
+                      <button type="button" className="bcQuietAction" aria-pressed={active}
+                        onClick={() => active ? unequip(isSkin ? "skin" : "badge") : equip(item)}>
+                        {active ? "Снять" : "Применить"}
+                      </button>
+                    ) : <a href="/store" className="bcQuietAction">Открыть</a>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <a className="bcQuietAction" href="/store">В магазин ↗</a>
+        </section>
+
+        <nav className="bcProfileLinks" aria-label="Игры и сервисы">
+          <a href="/game/">В игру ↗</a>
+          <a href="/lobby/">В лобби ↗</a>
+          <a href="/account/telegram">Привязать Telegram ↗</a>
+          <button type="button" onClick={openTelegramBot}>AI-Coach ↗</button>
+          {adminUnlocked && <a href="/admin">Управление ↗</a>}
+        </nav>
+        <div role="status" className="bcSaved">
+          {savedPulse > 0 && <span key={savedPulse}>Сохранено</span>}
+        </div>
+      </main>
+    </div>
   );
 }
 

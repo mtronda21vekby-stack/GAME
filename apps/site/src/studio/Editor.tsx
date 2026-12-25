@@ -5,6 +5,7 @@ import { isEdition, labels, publicUrl, type Project } from "./model";
 import { ProjectArt, Arrow } from "./ProjectArt";
 import "./showcase.css";
 import "./editor.css";
+import "../styles/profile.css";
 
 const endpoint = "/api/admin/studio";
 const blank = (): Project => ({
@@ -244,9 +245,9 @@ export default function Editor() {
     }
   }
   return (
-    <div className="bcOwner">
+    <div className={session === "ready" ? "bcOwner" : "bcIdentity"}>
       <PlatformHeader />
-      <main className="bcOwnerMain" aria-busy={busy}>
+      <main className={session === "ready" ? "bcOwnerMain" : "bcIdentityBody bcPass"} aria-busy={busy}>
         <div className="bcOwnerTop">
           <a href="/sites/">← Сайты и шаблоны</a>
           {session === "ready" && (
@@ -260,18 +261,19 @@ export default function Editor() {
         </h1>
         <p role="status">{notice || (session === "checking" ? "Проверяю доступ…" : "")}</p>
         {session === "login" && (
-          <form className="bcOwnerLogin" onSubmit={login}>
-            <label>
+          <form className="bcPassForm" onSubmit={login}>
+            <label className="bcEntry">
               Пароль администратора
               <input type="password" name="password" autoComplete="current-password" required />
             </label>
-            <button className="bcSolid" disabled={busy}>
+            <button className="bcIdentityAction" disabled={busy}>
               Войти <Arrow side="right" />
             </button>
           </form>
         )}
+        {session === "failed" && error && <p role="alert">{error}</p>}
         {session === "failed" && (
-          <button type="button" className="bcSolid" disabled={busy} onClick={() => void reload()}>
+          <button type="button" className="bcIdentityAction" disabled={busy} onClick={() => void reload()}>
             Попробовать снова
           </button>
         )}
@@ -457,7 +459,7 @@ export default function Editor() {
             )}
           </form>
         )}
-        {error && (
+        {session !== "failed" && error && (
           <p className="bcOwnerError" role="alert">
             {error}
           </p>

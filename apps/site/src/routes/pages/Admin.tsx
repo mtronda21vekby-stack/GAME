@@ -1,3 +1,5 @@
+import { SiteHeader } from "../../components/SiteHeader";
+import "../../styles/profile.css";
 import React from "react";
 import { adminLogin, adminLogout } from "../../lib/adminSession";
 import { Pressable, SpringGlow } from "@blackcrown/ui";
@@ -335,80 +337,55 @@ export function Admin() {
 
   if (!authed) {
     return (
-      <div className="bcSection">
-        <div className="bcSectionHead">
-          <div className="bcSectionTitle">Admin</div>
-          <a className="bcStudioAdminLink" href="/admin/sites">Сайты и шаблоны ↗</a>
-          <div className="bcSectionSub">Secure access.</div>
-        </div>
-
-        <div className="bcCards">
-          <SpringGlow className="glassStrong bc-motion" style={{ padding: 18 }}>
-            <div style={{ fontWeight: 950 }}>Login</div>
-
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (busy) return;
-
-                const p = password.trim();
-                if (!p) {
-                  setStatus("Введите пароль.");
-                  return;
-                }
-
-                setStatus("");
-                setBusy(true);
-                const r = await adminLogin(p);
-                setBusy(false);
-
-                if (r.ok) {
-                  setAuthed(true);
-                  setPassword("");
-                  return;
-                }
-
-                setAuthed(false);
-                setStatus(r.message);
-              }}
-              style={{ marginTop: 12, display: "grid", gap: 10 }}
-            >
+      <div className="bcIdentity">
+        <SiteHeader />
+        <main className="bcIdentityBody bcPass">
+          <a href="/admin/sites">Сайты и шаблоны ↗</a>
+          <h1>Панель управления</h1>
+          <form
+            className="bcPassForm"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (busy) return;
+              const p = password.trim();
+              if (!p) {
+                setStatus("Введите пароль.");
+                return;
+              }
+              setStatus("");
+              setBusy(true);
+              const r = await adminLogin(p);
+              setBusy(false);
+              if (r.ok) {
+                setAuthed(true);
+                setPassword("");
+                return;
+              }
+              setAuthed(false);
+              setStatus(r.message);
+            }}
+          >
+            <label className="bcEntry">
+              <span>Пароль администратора</span>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password"
+                autoComplete="current-password"
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
-                style={{
-                  height: 44,
-                  borderRadius: 14,
-                  border: "1px solid rgba(255,255,255,0.12)",
-                  background: "rgba(255,255,255,0.06)",
-                  color: "rgba(255,255,255,0.92)",
-                  padding: "0 12px",
-                  fontWeight: 800,
-                  outline: "none",
-                }}
               />
-
-              <button
-                type="submit"
-                className="bcAccountPill"
-                disabled={busy}
-                style={{
-                  opacity: busy ? 0.7 : 1,
-                  cursor: busy ? "default" : "pointer",
-                }}
-              >
-                {busy ? "Signing in…" : "Sign in"}
-              </button>
-
-              {status ? <div style={{ opacity: 0.82, fontWeight: 800 }}>{status}</div> : null}
-            </form>
-          </SpringGlow>
-        </div>
+            </label>
+            <button type="submit" className="bcIdentityAction" disabled={busy}>
+              {busy ? "Проверка…" : "Войти"}
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <path d="M2 12H21M12 3l9 9-9 9" />
+              </svg>
+            </button>
+            {status && <p role="alert">{status}</p>}
+          </form>
+        </main>
       </div>
     );
   }

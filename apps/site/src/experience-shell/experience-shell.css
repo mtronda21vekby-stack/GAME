@@ -59,7 +59,7 @@
   padding: 0 14px;
   color: #021014;
   background: #dffcff;
-  font: 800 10px/1 Inter, system-ui, sans-serif;
+  font: 550 15px/1.1 var(--bc-type);
   transform: translateY(-140%);
 }
 
@@ -88,7 +88,7 @@
   gap: 16px;
 }
 
-.bcExperienceChrome__identity button,
+.bcExperienceChrome__identity a,
 .bcExperienceChrome__menuButton {
   min-height: 44px;
   border: 0;
@@ -97,29 +97,37 @@
   font: 900 13px/1 Inter, system-ui, sans-serif;
 }
 
-.bcExperienceChrome__identity span {
-  overflow: hidden;
-  color: rgba(177, 218, 223, .62);
-  font: 700 9px/1 ui-monospace, monospace;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.bcExperienceChrome__identity a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: .025em;
 }
+.bcExperienceChrome__identity svg { color: var(--bc-shell-cyan); }
+.bcExperienceShell :is(.bcExperienceChrome, .bcExperienceSceneCopy, .bcExperienceMenu__panel) a,
+.bcExperienceContinue { text-decoration: none; }
+.bcExperienceShell :is(.bcExperienceChrome__identity, .bcExperienceMenu__panel footer, .bcExperienceFooter, .bcExperienceWorldIndex) a:hover,
+.bcExperienceContinue:hover { color: var(--bc-shell-cyan); }
 
 .bcExperienceChapterRail { display: none; align-items: center; justify-content: center; gap: 3px; }
 .bcExperienceChapterRail a { width: 38px; height: 44px; display: grid; place-items: center; color: rgba(205, 234, 237, .38); border-bottom: 1px solid transparent; }
-.bcExperienceChapterRail a span { font: 700 9px/1 ui-monospace, monospace; }
+.bcExperienceChapterRail a span { font: 500 12px/1.15 var(--bc-type); }
 .bcExperienceChapterRail a[aria-current="step"] { color: var(--bc-shell-cyan); border-color: var(--bc-shell-cyan); }
 
 .bcExperienceChrome__controls { justify-self: end; display: flex; align-items: center; gap: 4px; }
-.bcExperienceChrome__menuButton { min-width: 58px; font-size: 10px; font-family: ui-monospace, monospace; }
+.bcExperienceChrome__menuButton { min-width: 58px; font-size: 12px; font-family: ui-monospace, monospace; }
 .bcExperienceChrome .bcNexusQuality button,
-.bcExperienceChrome .bcNexusSound { min-height: 44px; }
-.bcExperienceChrome .bcNexusQuality button,
-.bcExperienceChrome .bcNexusSound { color: rgba(220, 241, 248, .72); }
+.bcExperienceChrome .bcNexusSound { min-height: 44px; color: #c2d1d5; font-size: 11px; }
 .bcExperienceChrome .bcNexusQuality button[aria-checked="true"],
 .bcExperienceChrome .bcNexusSound[aria-pressed="true"] { color: var(--bc-shell-cyan); }
 
-.bcExperienceContinue { position: fixed; z-index: 8; bottom: max(20px, env(safe-area-inset-bottom)); left: clamp(24px, 7vw, 112px); min-height: 44px; display: inline-flex; align-items: center; gap: 16px; color: rgba(215, 239, 242, .72); font: 700 10px/1 ui-monospace, monospace; }
+.bcExperienceContinue { position: fixed; z-index: 8; bottom: max(20px, env(safe-area-inset-bottom)); left: clamp(24px, 7vw, 112px); min-height: 44px; display: inline-flex; align-items: center; gap: 16px; color: rgba(215, 239, 242, .72); font: 500 14px/1.15 var(--bc-type); }
+@media (min-width: 721px) and (min-height: 521px) and (pointer: fine) {
+  .bcExperienceShell:has(.bcExperienceSkeletonDebug) .bcExperienceContinue {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
 .bcExperienceContinue::before { content: ""; width: 40px; height: 1px; background: rgba(105, 233, 245, .48); }
 .bcExperienceContinue > span:last-child { color: var(--bc-shell-cyan); font-size: 18px; }
 
@@ -138,15 +146,15 @@
   border-left: 1px solid rgba(105, 233, 245, .2);
   background: #04090d;
 }
-.bcExperienceMenu__panel header { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 18px; color: var(--bc-shell-cyan); font: 700 10px/1 ui-monospace, monospace; }
-.bcExperienceMenu__panel button { min-width: 64px; min-height: 44px; border: 0; color: #effbfc; background: transparent; font: 700 9px/1 ui-monospace, monospace; }
+.bcExperienceMenu__panel header { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 18px; color: var(--bc-shell-cyan); font: 500 14px/1.15 var(--bc-type); }
+.bcExperienceMenu__panel button { min-width: 64px; min-height: 44px; border: 0; color: #effbfc; background: transparent; font: 500 12px/1.15 var(--bc-type); }
 .bcExperienceMenu__panel nav { min-height: 0; display: grid; align-content: safe center; overflow-y: auto; overscroll-behavior: contain; }
-.bcExperienceMenu__panel nav a { min-height: 58px; display: grid; grid-template-columns: 42px 1fr; align-items: center; border-bottom: 1px solid rgba(114, 204, 212, .11); color: rgba(235, 248, 249, .82); font: 800 14px/1 Inter, system-ui, sans-serif; }
-.bcExperienceMenu__panel nav a span { color: rgba(105, 233, 245, .56); font: 700 9px/1 ui-monospace, monospace; }
+.bcExperienceMenu__panel nav a { min-height: 58px; display: grid; grid-template-columns: 42px 1fr; align-items: center; border-bottom: 1px solid rgba(114, 204, 212, .11); color: rgba(235, 248, 249, .82); font: 550 18px/1 var(--bc-type); }
+.bcExperienceMenu__panel nav a span { color: rgba(105, 233, 245, .56); font: 500 12px/1.15 var(--bc-type); }
 .bcExperienceMenu__panel nav a[aria-current="step"] { color: var(--bc-shell-cyan); }
 .bcExperienceMenu__panel nav a:hover { color: #effdff; background: rgba(105, 233, 245, .05); }
 .bcExperienceMenu__panel footer { min-height: 54px; display: flex; align-items: center; gap: 22px; }
-.bcExperienceMenu__panel footer a { min-height: 44px; display: flex; align-items: center; color: rgba(213, 235, 238, .62); font: 700 9px/1 ui-monospace, monospace; }
+.bcExperienceMenu__panel footer a { min-height: 44px; display: flex; align-items: center; color: rgba(213, 235, 238, .62); font: 500 12px/1.15 var(--bc-type); }
 
 .bcExperienceStory { position: relative; z-index: 4; }
 .bcExperienceStoryChapter {
@@ -185,43 +193,45 @@
 .bcExperienceStoryChapter[data-layout="final-center"] .bcExperienceFooter { justify-content: center; }
 
 .bcExperienceSceneCopy > span,
-.bcExperienceSceneCopy > small { color: var(--bc-shell-cyan); font: 700 10px/1.35 ui-monospace, monospace; }
+.bcExperienceSceneCopy > small { color: var(--bc-shell-cyan); font: 520 15px/1.35 var(--bc-type); }
 .bcExperienceStoryChapter[data-tone="tactical"] .bcExperienceSceneCopy > span,
 .bcExperienceStoryChapter[data-tone="tactical"] .bcExperienceSceneCopy > small { color: var(--bc-shell-orange); }
 .bcExperienceSceneCopy h1,
-.bcExperienceSceneCopy h2 { max-width: 11ch; margin: 18px 0 0; font: 900 clamp(3rem, 5.5vw, 5.9rem)/.95 Inter, system-ui, sans-serif; letter-spacing: -.035em; text-wrap: balance; }
+.bcExperienceSceneCopy h2 { max-width: 11ch; margin: 18px 0 0; font: 620 clamp(3rem, 5.5vw, 5.9rem)/1.02 var(--bc-type); letter-spacing: -.035em; text-wrap: balance; }
 .bcExperienceStoryChapter[data-layout="hero-left"] .bcExperienceSceneCopy h1 { font-size: clamp(3.2rem, 5.25vw, 5.7rem); }
 .bcExperienceStoryChapter[data-layout="editorial-low-left"] .bcExperienceSceneCopy h2 { font-size: clamp(3rem, 4.8vw, 5.2rem); }
 .bcExperienceStoryChapter[data-layout="tactical-right"] .bcExperienceSceneCopy h2 { max-width: 10ch; margin-left: auto; font-size: clamp(2.8rem, 4.1vw, 4.7rem); }
 .bcExperienceStoryChapter[data-layout="network-right"] .bcExperienceSceneCopy h2 { font-size: clamp(3rem, 4.7vw, 5.1rem); }
 .bcExperienceStoryChapter[data-layout="vault-left"] .bcExperienceSceneCopy h2 { font-size: clamp(3rem, 4.8vw, 5.2rem); }
 .bcExperienceStoryChapter[data-layout="final-center"] .bcExperienceSceneCopy h2 { max-width: 13ch; font-size: clamp(2.8rem, 4.3vw, 4.8rem); }
-.bcExperienceSceneCopy p { max-width: 43ch; margin: 22px 0 0; color: rgba(218, 237, 239, .7); font: 400 clamp(1rem, 1.35vw, 1.15rem)/1.55 Inter, system-ui, sans-serif; }
+.bcExperienceSceneCopy p { max-width: 43ch; margin: 22px 0 0; color: #c4d0d5; font: 430 clamp(1rem, 1.4vw, 1.27rem)/1.43 var(--bc-type); }
 .bcExperienceSceneCopy > small { display: block; margin-top: 14px; color: rgba(255, 166, 108, .66); }
 
 .bcExperienceSceneActions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 26px; }
-.bcExperienceAction { min-height: 46px; display: inline-flex; align-items: center; padding: 0 17px; border: 1px solid rgba(127, 218, 226, .22); border-radius: 4px; color: #effbfc; background: rgba(2, 9, 13, .66); font: 800 10px/1 Inter, system-ui, sans-serif; }
+.bcExperienceAction { min-height: 46px; display: inline-flex; align-items: center; padding: 0 17px; border: 1px solid rgba(127, 218, 226, .22); border-radius: 4px; color: #effbfc; background: rgba(2, 9, 13, .66); font: 550 15px/1.1 var(--bc-type); }
 .bcExperienceAction[data-kind="primary"] { border-color: transparent; color: #021014; background: #a5f4f8; }
 .bcExperienceAction[data-kind="tactical"] { border-color: rgba(255, 138, 69, .5); color: #ffd6bb; background: rgba(35, 12, 4, .72); }
 .bcExperienceAction:hover { border-color: rgba(127, 218, 226, .62); background: rgba(10, 30, 37, .9); }
 .bcExperienceAction[data-kind="primary"]:hover { background: #d8fcfe; }
 .bcExperienceAction[data-kind="tactical"]:hover { border-color: #ff8a45; background: rgba(60, 22, 8, .9); }
 
-.bcExperienceWorldIndex { display: grid; grid-template-columns: repeat(3, minmax(92px, 1fr)); gap: 5px; margin-top: 24px; }
-.bcExperienceWorldIndex a { min-height: 44px; display: grid; place-items: center; border-bottom: 1px solid rgba(105, 233, 245, .18); color: rgba(224, 242, 244, .64); font: 700 9px/1 ui-monospace, monospace; }
-.bcExperienceWorldIndex a[data-priority="primary"] { color: #effdff; border-color: rgba(105, 233, 245, .42); }
-.bcExperienceWorldIndex a[data-priority="tertiary"] { opacity: .54; }
+.bcExperienceWorldIndex { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 24px; }
+.bcExperienceWorldIndex a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid rgba(105, 233, 245, .32);
+  color: #effdff;
+  font: 500 15px/1 var(--bc-type);
+}
 
 .bcExperienceCollectionIndex { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 22px; }
 .bcExperienceCollectionIndex > span { min-width: 0; padding: 9px 0 8px; border-top: 1px solid rgba(105, 233, 245, .18); color: rgba(226, 243, 245, .76); }
-.bcExperienceCollectionIndex strong,
-.bcExperienceCollectionIndex small { display: block; overflow: hidden; font: 700 9px/1.25 ui-monospace, monospace; text-overflow: ellipsis; white-space: nowrap; }
-.bcExperienceCollectionIndex small { margin-top: 5px; color: rgba(174, 208, 212, .44); font-size: 8px; text-transform: uppercase; }
+.bcExperienceCollectionIndex strong { font: 480 14px/1.25 var(--bc-type); }
 .bcExperienceCollectionIndex > span[data-rarity="legendary"] { border-color: rgba(240, 182, 91, .5); }
 
 .bcExperienceFooter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 24px; padding-top: 14px; border-top: 1px solid rgba(116, 208, 216, .12); }
-.bcExperienceFooter a,
-.bcExperienceFooter span { min-height: 44px; display: inline-flex; align-items: center; color: rgba(198, 222, 225, .64); font: 700 10px/1 ui-monospace, monospace; }
+.bcExperienceFooter a { min-height: 44px; display: inline-flex; align-items: center; color: #c1cdd0; font: 500 14px/1.15 var(--bc-type); }
 
 .bcExperienceBoot {
   position: fixed;
@@ -265,14 +275,14 @@
 @media (max-width: 720px), (pointer: coarse) {
   .bcExperienceChrome { min-height: calc(58px + env(safe-area-inset-top)); grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px; padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 5px max(14px, env(safe-area-inset-left)); }
   .bcExperienceChrome__identity { display: grid; align-content: center; gap: 4px; }
-  .bcExperienceChrome__identity button { min-height: 24px; padding: 0; text-align: left; }
-  .bcExperienceChrome__identity span { color: var(--bc-shell-cyan); }
+  .bcExperienceChrome__identity a { min-height: 44px; gap: 6px; font-size: 12px; }
   .bcExperienceChapterRail,
   .bcExperienceChrome .bcNexusQuality { display: none; }
   .bcExperienceChrome__controls { gap: 0; }
+  .bcExperienceChrome .bcNexusSound { font-size: 10px; }
   .bcExperienceChrome .bcNexusSound { min-width: 62px; }
   .bcExperienceChrome__menuButton { min-width: 52px; }
-  .bcExperienceContinue { bottom: max(8px, env(safe-area-inset-bottom)); left: max(18px, env(safe-area-inset-left)); font-size: 9px; }
+  .bcExperienceContinue { bottom: max(8px, env(safe-area-inset-bottom)); left: max(18px, env(safe-area-inset-left)); }
   .bcExperienceStoryChapter { min-height: calc(var(--bc-chapter-mobile-vh) * 1svh); padding: 88px 18px 92px; }
   .bcExperienceSceneCopy,
   .bcExperienceStoryChapter[data-layout] .bcExperienceSceneCopy {
@@ -289,6 +299,7 @@
     transform: translate3d(0, calc((1 - var(--bc-chapter-progress)) * 12px), 0);
     text-align: left;
   }
+  .bcExperienceStoryChapter[data-layout="entry"] .bcExperienceSceneCopy { bottom: max(80px, calc(env(safe-area-inset-bottom) + 76px)); }
   .bcExperienceStoryChapter[data-layout="system-minimal"] .bcExperienceSceneCopy { bottom: max(70px, calc(env(safe-area-inset-bottom) + 52px)); padding-top: 20px; }
   .bcExperienceStoryChapter[data-layout="system-minimal"] .bcExperienceSceneCopy p,
   .bcExperienceStoryChapter[data-layout="system-minimal"] .bcExperienceSceneActions { display: none; }
@@ -300,9 +311,9 @@
   .bcExperienceSceneCopy p { max-width: 32ch; margin-top: 14px; font-size: .95rem; line-height: 1.45; }
   .bcExperienceSceneCopy p[data-mobile-hide="true"] { display: none; }
   .bcExperienceSceneActions { margin-top: 16px; }
-  .bcExperienceAction { min-height: 44px; }
+  .bcExperienceAction { min-height: 44px; font-size: 14px; padding-inline: 12px; }
   .bcExperienceWorldIndex { grid-template-columns: repeat(2, minmax(98px, 1fr)); margin-top: 16px; }
-  .bcExperienceWorldIndex a[data-mobile-hidden="true"] { display: none; }
+  .bcExperienceWorldIndex a { font-size: 14px; }
   .bcExperienceFooter { margin-top: 14px; }
   .bcExperienceCollectionIndex { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 14px; }
   .bcExperienceCollectionIndex > span:nth-child(3) { display: none; }
@@ -315,22 +326,32 @@
   .bcExperienceSkeletonDebug,
   .bcExperienceShell .bcNexusDebug { display: none; }
   .bcExperienceChrome { min-height: 48px; grid-template-columns: auto 1fr auto; padding: max(3px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 2px max(8px, env(safe-area-inset-left)); }
-  .bcExperienceChrome__identity span { display: none; }
   .bcExperienceChapterRail { display: flex; }
   .bcExperienceChapterRail a { width: 34px; }
   .bcExperienceStoryChapter { min-height: calc(var(--bc-chapter-landscape-vh) * 1svh); }
   .bcExperienceContinue { right: max(16px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); left: auto; }
   .bcExperienceSceneCopy,
-  .bcExperienceStoryChapter[data-layout] .bcExperienceSceneCopy { top: 54px; right: auto; bottom: auto; left: max(24px, env(safe-area-inset-left)); width: min(440px, 54vw); max-height: calc(100svh - 62px); padding: 10px 20px 12px 0; background: linear-gradient(90deg, rgba(1, 4, 7, .94), rgba(1, 4, 7, .54) 78%, transparent); text-align: left; transform: none; }
+  .bcExperienceStoryChapter[data-layout] .bcExperienceSceneCopy { top: 54px; overflow-y: auto; right: auto; bottom: auto; left: max(24px, env(safe-area-inset-left)); width: min(440px, 54vw); max-height: calc(100svh - 62px); padding: 10px 20px 12px 0; background: linear-gradient(90deg, rgba(1, 4, 7, .94), rgba(1, 4, 7, .54) 78%, transparent); text-align: left; transform: none; }
   .bcExperienceStoryChapter[data-layout] .bcExperienceSceneCopy h1,
   .bcExperienceStoryChapter[data-layout] .bcExperienceSceneCopy h2 { margin-top: 8px; font-size: clamp(2rem, 5vw, 2.6rem); line-height: .98; }
   .bcExperienceSceneCopy p { margin-top: 9px; font-size: .84rem; line-height: 1.35; }
   .bcExperienceSceneActions { margin-top: 10px; }
-  .bcExperienceWorldIndex { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; }
+  .bcExperienceWorldIndex { margin-top: 10px; }
   .bcExperienceStoryChapter[data-layout="network-right"] .bcExperienceSceneCopy { padding-bottom: 8px; }
+  .bcExperienceStoryChapter[data-layout="final-center"] .bcExperienceSceneCopy p { display: none; }
   .bcExperienceStoryChapter[data-layout="network-right"] .bcExperienceSceneCopy h2 { font-size: clamp(2rem, 4.5vw, 2.35rem); }
 }
 
+@media (max-width: 720px) and (max-height: 520px) {
+  .bcExperienceChapterRail { display: none; }
+  .bcExperienceChrome { grid-template-columns: 1fr auto; }
+}
+@media (max-width: 374px) {
+  .bcExperienceFooter { gap: 12px; padding-top: 6px; }
+  .bcExperienceFooter a { font-size: 13px; }
+  .bcExperienceSceneActions { gap: 6px; }
+  .bcExperienceAction { padding-inline: 9px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .bcExperienceStoryChapter { min-height: calc(var(--bc-chapter-reduced-vh) * 1svh); }
   .bcExperienceSceneCopy { transition: none; transform: translateY(-50%); }

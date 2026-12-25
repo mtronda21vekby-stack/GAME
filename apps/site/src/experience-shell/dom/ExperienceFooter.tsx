@@ -1,10 +1,9 @@
 export function ExperienceFooter({ active }: { active: boolean }) {
   return (
-    <footer className="bcExperienceFooter" aria-label="BlackCrown information">
-      <a href="/privacy" tabIndex={active ? undefined : -1}>PRIVACY</a>
-      <a href="/terms" tabIndex={active ? undefined : -1}>TERMS</a>
-      <a href="/support" tabIndex={active ? undefined : -1}>SUPPORT</a>
-      <span>BLACKCROWN</span>
+    <footer className="bcExperienceFooter" aria-label="Информация">
+      <a href="/privacy" tabIndex={active ? undefined : -1}>О данных</a>
+      <a href="/terms" tabIndex={active ? undefined : -1}>Условия</a>
+      <a href="/support" tabIndex={active ? undefined : -1}>Поддержка</a>
     </footer>
   );
 }

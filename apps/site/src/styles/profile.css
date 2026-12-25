@@ -1,0 +1,242 @@
+.bcIdentity {
+  background: var(--plat-bg);
+  color: var(--plat-ink);
+  font: 400 16px/1.5 var(--bc-type);
+  min-height: 100svh;
+}
+.bcIdentityBody {
+  --stroke: 1px solid var(--plat-line);
+  --gap: clamp(22px, 3.2vw, 48px);
+  width: min(100%, var(--edition-max, 1560px));
+  padding: 0 var(--edition-gutter, clamp(20px, 5vw, 88px)) var(--gap);
+  margin-inline: auto;
+}
+.bcIdentityBody :is(button, a) {
+  background: none;
+  padding: 0;
+  border: none;
+  color: var(--plat-accent);
+  min-height: 44px;
+  display: inline-flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color .18s, color .18s;
+}
+.bcIdentityBody :is(button,a):hover {color: var(--plat-ink)}
+.bcIdentityBody button:disabled { opacity:.6; cursor:wait }
+.bcIdentityBody :is(button,a,input):focus-visible { outline: 2px solid var(--plat-accent); outline-offset: 3px }
+.bcIdentityBody .bcIdentityAction {
+  min-height: 50px;
+  border-radius: 6px;
+  background: var(--plat-ink);
+  color: var(--plat-bg);
+  padding-inline: 24px;
+  font-weight: 560;
+}
+.bcIdentityBody .bcIdentityAction:hover { background: var(--plat-accent); color: var(--plat-bg) }
+.bcIdentityBody :is(h1, h2) { margin: 0; color: var(--plat-ink); font-weight: 510 }
+.bcIdentityBody h1 { font-size: clamp(48px,8vw,126px); letter-spacing: -.06em; line-height: 1.02 }
+.bcIdentityBody h2 { font-size: clamp(24px,2.8vw,42px); letter-spacing: -.04em; line-height: 1.1 }
+.bcIdentityBody :is(p,small,.bcIdentityNote) { margin: 0; color: var(--plat-muted) }
+.bcIdentityBody :is(.bcIdentityMeta, small) { display:block; color:var(--plat-muted); font-size:13px }
+.bcIdentityBody :is(.bcIdentityRow, .bcProfileSave, .bcEntry span, .bcLevel > div, .bcTelegramHead, .bcTelegramStatus) {
+  display:flex;
+  gap:12px;
+  justify-content:space-between;
+  align-items:center;
+}
+.bcIdentityBody .bcIdentityRow { min-height:44px; margin-bottom: 24px }
+.bcIdentityBody form { display:grid; gap: 22px; align-content:start }
+.bcIdentityBody :is(.bcEntry,.bcPalette,.bcPreference) { display:grid; gap: 9px; font-size: 15px; min-width:0 }
+.bcIdentityBody .bcEntry input {
+  width: 100%;
+  min-width: 0;
+  height: 50px;
+  background: color-mix(in srgb, var(--plat-ink) 4%,transparent);
+  color: var(--plat-ink);
+  border: var(--stroke);
+  border-radius: 6px;
+  padding: 0 15px;
+  font: 400 16px/1.3 var(--bc-type);
+}
+.bcIdentityBody .bcEntry input::placeholder {color: var(--plat-muted);opacity: .85}
+.bcIdentityBody .bcAccountGrid {
+  display:grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: clamp(40px,8vw,118px);
+  padding-block: var(--gap);
+  border-block: var(--stroke);
+}
+.bcIdentityBody .bcProfileHead {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  padding-block:var(--gap);
+}
+.bcIdentityBody .bcProfileNora {
+  position:absolute;
+  inset: 0 0 0 auto;
+  z-index:-1;
+  width:62%;
+  background:center 35%/cover url(/assets/arisa-v5/portrait1440-FCRIWUJ2.webp);
+  mask-image: linear-gradient(90deg,transparent,#000 28%,#000 78%,transparent);
+}
+html[data-bc-theme="day"] .bcIdentityBody .bcProfileNora {
+  background-image:url(/assets/daylight-v1/sun-portrait1440.webp);
+}
+.bcIdentityBody .bcProfileRank {
+  display:flex;
+  align-items:center;
+  gap: 10px;
+  margin-bottom:12px;
+  color: var(--plat-accent);
+}
+.bcIdentityBody .bcLevel { color:var(--plat-muted); font-size:14px; width:min(44%,380px); margin-top:var(--gap) }
+.bcIdentityBody .bcLevel > div { font-size:16px; color:var(--plat-ink) }
+.bcIdentityBody progress {
+  appearance:none;
+  border:0;
+  display:block;
+  width:100%;
+  margin-block:10px;
+  height:4px;
+  border-radius:4px;
+  overflow:hidden;
+  background:var(--plat-line);
+}
+.bcIdentityBody progress::-webkit-progress-bar {background: transparent}
+.bcIdentityBody progress::-webkit-progress-value {background:var(--plat-accent)}
+.bcIdentityBody progress::-moz-progress-bar {background:var(--plat-accent)}
+.bcIdentityBody .bcAlias { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:end; gap:18px }
+.bcIdentityBody .bcMonogram { touch-action:manipulation; width:78px; height:78px; border-radius:50%; color:white; text-shadow:0 1px 3px #0008; font-size:24px; font-weight:580 }
+.bcIdentityBody .bcPalette > div { display:grid; grid-template-columns:repeat(8,44px); justify-content:space-between }
+.bcIdentityBody .bcPalette button span { height:32px; width:32px; border-radius:50% }
+.bcIdentityBody .bcPalette button[aria-pressed="true"] span { outline:2px solid var(--plat-ink); outline-offset:3px }
+.bcIdentityBody .bcPalette button:hover span { outline:2px solid var(--plat-accent); outline-offset:3px }
+.bcIdentityBody .bcProfileSave { flex-wrap:wrap }
+.bcIdentityBody .bcPreference { margin-block: 0 18px }
+.bcIdentityBody .bcPreference > div {
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(0,1fr);
+  padding:3px;
+  border:var(--stroke);
+  border-radius:8px;
+}
+.bcIdentityBody .bcPreference button { color:var(--plat-muted); border-radius:5px }
+.bcIdentityBody .bcPreference button:is(:hover,[aria-pressed="true"]) {
+  color:var(--plat-ink);
+  background:color-mix(in srgb, var(--plat-accent) 16%,transparent);
+}
+.bcIdentityBody .bcIdentityNote {font-size:15px}
+.bcIdentityBody .bcGear { padding-block: var(--gap) }
+.bcIdentityBody .bcGear sup { font-size:.5em; letter-spacing:0; margin-left:10px; color:var(--plat-accent) }
+.bcIdentityBody .bcGear ul { list-style:none; padding:0; margin-block:20px 0 }
+.bcIdentityBody .bcGear li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:14px; padding-block:14px; border-top:var(--stroke) }
+.bcIdentityBody .bcItemArt {width:50px; height:50px; border-radius:50%}
+.bcIdentityBody .bcProfileLinks { border-top:var(--stroke); padding-top:14px; display:flex; gap:0 var(--gap); flex-wrap:wrap }
+.bcIdentityBody .bcSaved {
+  position:fixed;
+  z-index:10;
+  bottom: max(env(safe-area-inset-bottom), 22px);
+  left:0;
+  width:100%;
+  display:flex;
+  justify-content:center;
+  pointer-events:none;
+}
+.bcIdentityBody .bcSaved span {
+  padding:10px 22px;
+  border-radius:6px;
+  background:var(--plat-ink);
+  color:var(--plat-bg);
+  animation:bcIdentitySaved .18s 1.42s both;
+}
+@keyframes bcIdentitySaved {from{opacity:1}100%{opacity:0;visibility:hidden}}
+.bcIdentityBody.bcTelegram { padding-top:var(--gap) }
+.bcIdentityBody .bcTelegramHead { padding-block:14px var(--gap) }
+.bcIdentityBody .bcTelegramHead svg { width: clamp(48px,11vw,155px) }
+.bcIdentityBody .bcTelegramStatus { flex-wrap: wrap; margin-bottom: 12px }
+.bcIdentityBody .bcTelegramInfo { padding-top: var(--gap); max-width: 59ch }
+.bcIdentityBody.bcTelegram h2 { margin-bottom:18px }
+.bcIdentityBody.bcTelegram section p { max-width:44ch }
+.bcIdentityBody.bcPass {
+  position:relative;
+  isolation:isolate;
+  min-height: min(800px,84svh);
+  padding-block:clamp(52px,11vh,128px);
+}
+.bcIdentityBody.bcPass::after {
+  content:"";
+  z-index:-1;
+  position:absolute;
+  top: 48%;
+  transform:translateY(-50%);
+  right:0;
+  width: min(50%, 76svh, 740px);
+  aspect-ratio:1;
+  background:url(/studio/chapters/metal.webp) right center / cover;
+  mask-image:radial-gradient(ellipse at center, #000 33%, transparent 71%);
+}
+html[data-bc-theme="day"] .bcIdentityBody.bcPass::after {
+  filter:invert(1) saturate(.26) hue-rotate(180deg)
+}
+.bcIdentityBody.bcPass h1 {
+  font-size:clamp(42px,5.5vw,86px);
+  margin-block:14px 32px;
+  max-width:7em;
+  text-wrap:balance;
+}
+.bcIdentityBody.bcPass :is(form,p) {width:min(44%,460px)}
+.bcIdentityBody.bcPass p:not(:empty) { margin-block: 0 22px }
+.bcIdentityBody.bcPass form p {width:100%}
+.bcIdentityBody.bcPass form + p[role="alert"] {margin-top:18px}
+.bcIdentityBody [role="alert"] { overflow-wrap:anywhere; color:var(--plat-accent) }
+.bcIdentityBody .bcTelegramInfo { overflow-wrap:anywhere }
+.bcIdentityBody .bcPassForm .bcIdentityAction { justify-self:start; min-width:178px }
+.bcIdentityBody .bcPassForm [role="status"]:empty { display:none }
+@media (max-width:860px) {
+  .bcIdentityBody .bcAccountGrid { grid-template-columns:minmax(0,1fr); gap:0 }
+  .bcIdentityBody .bcProfilePrefs {border-top:var(--stroke); padding-top:var(--gap);margin-top:var(--gap)}
+  .bcIdentityBody.bcTelegram .bcAccountGrid {gap:var(--gap)}
+  .bcIdentityBody.bcPass :is(form,p) { width:min(48%,410px) }
+}
+@media (max-width:620px) {
+  .bcIdentityBody .bcProfileNora { right:-13%; width: 72%; background-position: center; mask-image:linear-gradient(90deg,transparent 5%,#000 30%) }
+  .bcIdentityBody .bcLevel { width:52%; font-size:13px; margin-top:26px }
+  .bcIdentityBody .bcLevel > div {font-size:14px;gap:4px}
+  .bcIdentityBody .bcProfileRank { font-size:14px; margin-bottom:8px }
+  .bcIdentityBody .bcIdentityRow { margin-bottom:18px }
+  .bcIdentityBody .bcAlias { gap:14px }
+  .bcIdentityBody .bcMonogram { width:68px; height:68px }
+  .bcIdentityBody .bcProfileSave .bcIdentityAction { padding-inline:16px }
+  .bcIdentityBody.bcPass { padding-block:22px }
+  .bcIdentityBody.bcPass :is(form,p) {width:100%}
+  .bcIdentityBody.bcPass h1 { font-size: clamp(44px,12vw,60px); margin-block: 8px 26px }
+  .bcIdentityBody.bcPass::after {
+    display:block;
+    position:static;
+    transform:none;
+    width:min(100%,350px);
+    margin:0 auto;
+  }
+  .bcIdentityBody.bcTelegram {padding-top:14px}
+  .bcIdentityBody .bcTelegramStatus {gap:0 10px; font-size:14px}
+  .bcIdentityBody .bcPassForm .bcIdentityAction {justify-self:stretch}
+  .bcIdentityBody.bcPass > .bcIdentityAction {width:100%}
+}
+@media (max-width:395px) {
+  .bcIdentityBody .bcProfileIntro h1 {font-size:clamp(39px,12vw,48px)}
+  .bcIdentityBody .bcPalette > div { grid-template-columns:repeat(4,minmax(44px,1fr)); gap:4px }
+  .bcIdentityBody .bcProfileSave .bcIdentityAction { width:100% }
+  .bcIdentityBody .bcProfileSave {justify-content:center}
+  .bcIdentityBody .bcPreference button { font-size:14px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bcIdentityBody :is(a,button) {transition:none}
+  .bcIdentityBody .bcSaved span {animation-timing-function:steps(1,end)}
+}

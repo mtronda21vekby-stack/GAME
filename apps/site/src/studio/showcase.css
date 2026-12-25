@@ -685,3 +685,166 @@
     gap: 12px;
   }
 }
+
+.bcStudio .bcStudioBody {
+  width: var(--edition-width);
+}
+.bcStudio .bcStudioZoom {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  width: 46px;
+  min-height: 46px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 3;
+  border-radius: 50%;
+  background: #090811ca;
+  color: white;
+  border: 1px solid #ffffff69;
+}
+.bcStudio .bcStudioZoom:hover {
+  background: #f3f1fb;
+  color: #080712;
+}
+html:has(.bcStudioWall[open]) {
+  overflow: hidden;
+}
+.bcStudio .bcStudioWall {
+  --gap: max(16px, 3svh);
+  --art-height: calc(100dvh - 136px - 2 * var(--gap) - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: max(var(--gap), env(safe-area-inset-top)) var(--gap) max(var(--gap), env(safe-area-inset-bottom));
+  margin: 0;
+  border: none;
+  color: var(--white);
+  background: var(--plat-bg);
+  overscroll-behavior: contain;
+}
+.bcStudioWall[open] {
+  display: grid;
+  grid-template-rows: 52px minmax(0, 1fr) 56px;
+  justify-items: center;
+  gap: 14px;
+}
+.bcStudioWall::backdrop {
+  background: var(--plat-bg);
+}
+.bcStudioWall header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 16px;
+}
+.bcStudioWall header a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  min-width: 0;
+  font-size: clamp(17px, 2vw, 34px);
+  font-weight: 520;
+  letter-spacing: -0.032em;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.bcStudioWall header button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule);
+  width: 46px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.bcStudioWall .bcStudioScreen {
+  grid-area: 2 / 1;
+  width: min(100%, 1.6 * var(--art-height));
+  margin: auto;
+}
+.bcStudioWall .bcStudioScreen[data-phone="true"] {
+  width: min(100%, 0.5 * var(--art-height));
+  aspect-ratio: 1/2;
+  background: none;
+  box-shadow: none;
+}
+.bcStudioWall .bcStudioScreen[data-phone="true"]:before {
+  display: none;
+}
+.bcStudioWall .bcStudioScreen[data-phone="true"] .bcStudioExposure {
+  height: 96%;
+  inset: 2% 0;
+}
+.bcStudioWall .bcStudioTrack {
+  width: min(100%, 450px);
+  border: 0;
+  padding: 0;
+  font-size: 15px;
+  justify-content: space-around;
+}
+.bcStudioWall .bcStudioTrack span {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+.bcStudioWall .bcStudioTrack button {
+  cursor: pointer;
+}
+.bcStudioWall :focus-visible,
+.bcStudio .bcStudioZoom:focus-visible {
+  outline: 2px solid var(--plat-accent);
+  outline-offset: 3px;
+}
+@media (max-width: 820px) {
+  .bcStudio .bcStudioZoom {
+    bottom: 10px;
+    left: 10px;
+    width: 44px;
+    min-height: 44px;
+  }
+  .bcStudio .bcStudioWall {
+    --gap: 10px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .bcStudio .bcStudioWall {
+    --gap: 6px;
+    --art-height: calc(100dvh - 66px);
+  }
+  .bcStudioWall[open] {
+    grid-template-rows: 1fr 50px;
+    gap: 4px;
+  }
+  .bcStudioWall header {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    width: 46px;
+    z-index: 4;
+  }
+  .bcStudioWall header a {
+    display: none;
+  }
+  .bcStudioWall header button {
+    color: white;
+    background: #090811dd;
+  }
+  .bcStudioWall .bcStudioScreen {
+    grid-area: 1 / 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduced-motion="1"]) .bcStudioWall[open] > .bcStudioScreen {
+    animation: bcStudioLarge 0.48s var(--edition-ease);
+  }
+}
+@keyframes bcStudioLarge {
+  from {
+    transform: scale(0.94);
+    opacity: 0.58;
+  }
+}

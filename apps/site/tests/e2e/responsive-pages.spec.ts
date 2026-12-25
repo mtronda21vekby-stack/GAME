@@ -36,11 +36,50 @@ test("@off account forms and preferences fit narrow screens and save on re-entry
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByPlaceholder("Введите никнейм").fill("QA Crown");
+  await page.getByPlaceholder("Короткая подпись").fill("Проверка профиля");
+  const motion = page.getByRole("button", { name: "Мягкие", exact: true });
+  await motion.click();
+  await expect(motion).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Сохранить профиль", exact: true }).click();
   await changeRoute(page, "/store");
-  await expect(page.getByRole("heading", { name: "Store", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Магазин", exact: true })).toBeVisible();
   await page.goBack();
   await expect(page.getByPlaceholder("Введите никнейм")).toHaveValue("QA Crown");
+  await expect(page.getByPlaceholder("Короткая подпись")).toHaveValue("Проверка профиля");
+  await expect(motion).toHaveAttribute("aria-pressed", "true");
+});
+
+test("@off profile links and signed-out forms stay usable without sending credentials", async ({ page }) => {
+  await installApiAdapter(page);
+  const submissions: string[] = [];
+  await page.route("**/api/admin/studio", (route) =>
+    route.fulfill({ status: 401, json: { ok: false, reason: "unauthorized" } })
+  );
+  await page.route("**/api/integrations/telegram/status", (route) =>
+    route.fulfill({ json: { ok: true, linked: false, premium: false, entitlements: [] } })
+  );
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() === "POST" && /^\/api\/(admin|integrations\/telegram)\//.test(path)) submissions.push(path);
+  });
+  for (const viewport of [sizes[0], sizes[1], sizes[3]]) {
+    await page.setViewportSize(viewport);
+    for (const [path, label, action] of [
+      ["/account/telegram", "Одноразовый код", "Связать аккаунты"],
+      ["/admin", "Пароль администратора", "Войти"],
+      ["/admin/sites", "Пароль администратора", "Войти"],
+    ]) {
+      await page.goto(path);
+      const field = page.getByLabel(label, { exact: true });
+      await expect(field).toBeVisible();
+      await expect(field).toHaveValue("");
+      await expect(field).toHaveAttribute("autocomplete", path === "/account/telegram" ? "one-time-code" : "current-password");
+      if (path !== "/account/telegram") await expect(field).toHaveAttribute("type", "password");
+      await page.getByRole("button", { name: action, exact: true }).click({ trial: true });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+  }
+  expect(submissions).toEqual([]);
 });
 
 test("@off checkout headings and commerce touch controls stay usable", async ({ page }) => {
@@ -79,23 +118,23 @@ test("@off content pages do not change Home, Store or shared chrome after naviga
     const root = getComputedStyle(document.documentElement);
     const body = getComputedStyle(document.body);
     const shell = getComputedStyle(document.querySelector(".bcAppShell")!);
-    const dock = getComputedStyle(document.querySelector(".bcDockV2__item")!);
-    return { accent: root.getPropertyValue("--bc-accent"), body: body.background, font: body.fontFamily, spacing: body.letterSpacing, shell: shell.background, dock: dock.color };
+    const brand = getComputedStyle(document.querySelector(".platHeader .platBrand")!);
+    return { accent: root.getPropertyValue("--bc-accent"), body: body.background, font: body.fontFamily, spacing: body.letterSpacing, shell: shell.background, brand: brand.color, brandFont: brand.fontFamily };
   });
   await page.goto("/store");
-  await expect(page.getByRole("heading", { name: "Store", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Магазин", exact: true })).toBeVisible();
   const store = await appearance();
   await changeRoute(page, "/");
-  await expect(page.locator(".bcCinematic")).toBeVisible();
+  await expect(page.locator(".spatialPage .spatialJourney")).toBeVisible();
   const home = await appearance();
   for (const path of ["/account", "/support", "/privacy", "/terms", "/about"]) {
     await changeRoute(page, path);
-    await expect(page.locator(".bcSiteRoot")).toBeVisible();
+    await expect(page.locator(".bcRouteView main h1")).toBeVisible();
     await changeRoute(page, "/store");
-    await expect(page.getByRole("heading", { name: "Store", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Магазин", exact: true })).toBeVisible();
     expect(await appearance()).toEqual(store);
     await changeRoute(page, "/");
-    await expect(page.locator(".bcCinematic")).toBeVisible();
+    await expect(page.locator(".spatialPage .spatialJourney")).toBeVisible();
     expect(await appearance()).toEqual(home);
   }
 });
@@ -106,7 +145,7 @@ test("@off content navigation fits small and landscape screens with visible keyb
     await page.setViewportSize(viewport);
     for (const path of ["/about", "/support", "/privacy", "/terms", "/account"]) {
       await page.goto(path);
-      const header = page.locator(".bcTop");
+      const header = page.locator(".platHeader");
       await expect(header).toBeVisible();
       const controls = header.locator("button,a");
       for (const control of await controls.all()) {

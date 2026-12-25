@@ -49,10 +49,10 @@ export function ExperienceMenu({ open, onClose, triggerRef, activeChapter }: Exp
   if (!open) return null;
   return (
     <div className="bcExperienceMenu" role="dialog" aria-modal="true" aria-label="BlackCrown worlds menu">
-      <button className="bcExperienceMenu__backdrop" type="button" aria-label="Close menu" onClick={onClose} />
+      <button className="bcExperienceMenu__backdrop" type="button" aria-label="Закрыть меню" onClick={onClose} />
       <div ref={panelRef} className="bcExperienceMenu__panel">
-        <header><span>BLACKCROWN / WORLDS</span><button type="button" onClick={onClose} aria-label="Close menu">CLOSE</button></header>
-        <nav aria-label="Spatial chapters">
+        <header><span>Главы Nexus</span><button type="button" onClick={onClose} aria-label="Закрыть меню">Закрыть</button></header>
+        <nav aria-label="Главы">
           {EXPERIENCE_CHAPTERS.slice(1).map((chapter) => (
             <a key={chapter.id} data-bc-spatial-chapter="true" href={`#${chapter.hash}`} aria-current={activeChapter === chapter.id ? "step" : undefined} onClick={onClose}>
               <span>{chapter.index}</span>{chapter.label}
@@ -60,9 +60,9 @@ export function ExperienceMenu({ open, onClose, triggerRef, activeChapter }: Exp
           ))}
         </nav>
         <footer>
-          <a href="/store">STORE</a>
-          <a href="/account">PROFILE</a>
-          <a href="/lobby/">LOBBY</a>
+          <a href="/">← На главную</a>
+          <a href="/account">Профиль</a>
+          <a href="/store">Магазин</a>
         </footer>
       </div>
     </div>

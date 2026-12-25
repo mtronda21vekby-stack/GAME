@@ -1,10 +1,7 @@
 import React from "react";
-import { Button } from "@blackcrown/ui";
-import CommerceHeader from "../../components/CommerceHeader";
-import { nav } from "../../lib/nav";
+import { ShopLayout, ShopEmpty } from "../../components/ShopLayout";
 import { formatCoins } from "../../lib/store";
 import { getCommerceOrder, type CommerceOrder } from "../../lib/commerce";
-import "../../styles/commerce.css";
 
 export function CheckoutSuccess() {
   const orderId = React.useMemo(() => new URLSearchParams(window.location.search).get("order")?.trim() ?? "", []);
@@ -26,75 +23,61 @@ export function CheckoutSuccess() {
     return () => controller.abort();
   }, [orderId]);
 
+  const fulfilled = order?.status === "fulfilled";
   return (
-    <main className="bcCommercePage" data-commerce-page="success">
-      <CommerceHeader backHref="/store" backLabel="Вернуться в магазин" hideCart />
-
-      <div className="bcCommerceMain">
-        <section className="bcCommerceHero">
-          <span className="bcCommerceEyebrow">BLACKCROWN / СТАТУС ЗАКАЗА</span>
-          <h1>Заказ принят</h1>
-          <p>Статус читается с сервера, а не из локального состояния браузера.</p>
-        </section>
-
-        {!order && !error ? (
-          <section className="bcCommerceCard">
-            <span className="bcCommerceMeta">LOADING ORDER</span>
-            <h2>Проверяем выполнение…</h2>
-          </section>
-        ) : null}
-
-        {error ? (
-          <section className="bcCommerceEmpty">
-            <h2>Заказ не найден</h2>
-            <p>Сервер не смог подтвердить этот ID заказа: {error}.</p>
-            <div className="bcCommerceActions">
-              <Button variant="primary" onClick={() => nav("/store")}>Открыть магазин</Button>
-              <Button variant="secondary" onClick={() => nav("/support")}>Поддержка</Button>
-            </div>
-          </section>
-        ) : null}
-
-        {order ? (
-          <section className="bcCommerceCard bcCommerceStatus" aria-labelledby="order-success-title">
-            <div className="bcCommerceStatus__icon" aria-hidden="true">✓</div>
-            <div>
-              <span className="bcCommerceMeta">ORDER / {order.id}</span>
-              <h2 id="order-success-title" style={{ marginTop: 8 }}>
-                {order.status === "fulfilled" ? "Предметы выданы" : "Платёж подтверждён"}
-              </h2>
-            </div>
-
-            <div className="bcCommercePills">
-              <span className="bcCommercePill bcCommercePill--accent">{order.status.toUpperCase()}</span>
-              <span className="bcCommercePill">{order.paymentMethod.toUpperCase()}</span>
-              <span className="bcCommercePill">{new Date(order.createdAt).toLocaleString("ru-RU")}</span>
-            </div>
-
-            <div className="bcCommerceLines" style={{ width: "100%" }}>
-              {order.items.map((line) => (
-                <div className="bcCommerceSummary__row" key={line.itemId}>
-                  <span>{line.title} × {line.quantity}</span>
-                  <strong>{formatCoins(line.lineTotal)} BC</strong>
-                </div>
-              ))}
-              <div className="bcCommerceSummary__row bcCommerceSummary__row--total">
-                <span>Итого</span><strong>{formatCoins(order.total)} BC</strong>
+    <ShopLayout step="success" title="Статус заказа">
+      {!order && !error && <p role="status">Проверяем заказ…</p>}
+      {error && (
+        <ShopEmpty
+          title={/order_(id_missing|not_found)/.test(error) ? "Заказ не найден" : "Заказ не подтверждён"}
+          text={orderId ? "Проверь ссылку на заказ или обратись в поддержку." : "В ссылке нет номера заказа."}
+        >
+          <a href="/store" className="bcShopAction">
+            Открыть магазин
+          </a>
+          <a href="/support" className="bcShopBack">
+            Поддержка ↗
+          </a>
+        </ShopEmpty>
+      )}
+      {order && (
+        <div className="bcShopSplit">
+          <section className="bcCommerceLines" aria-labelledby="order-contents">
+            <h2 id="order-contents">Состав заказа</h2>
+            {order.items.map((line) => (
+              <div className="bcCommerceSummary__row" key={line.itemId}>
+                <span>
+                  {line.title} × {line.quantity}
+                </span>
+                <strong>{formatCoins(line.lineTotal)} BC</strong>
               </div>
-            </div>
-
-            <div className="bcCommerceNotice">
-              Серверная выдача завершена для BlackCrown ID: <strong>{order.userId}</strong>.
-            </div>
-
-            <div className="bcCommerceActions">
-              <Button variant="primary" onClick={() => nav("/account")}>Открыть профиль</Button>
-              <Button variant="secondary" onClick={() => nav("/store")}>Продолжить покупки</Button>
+            ))}
+            <div className="bcCommerceSummary__row bcCommerceSummary__row--total">
+              <span>Итого</span>
+              <strong>{formatCoins(order.total)} BC</strong>
             </div>
           </section>
-        ) : null}
-      </div>
-    </main>
+          <aside className="bcShopBill" aria-labelledby="order-success-title">
+            <h2 id="order-success-title">{fulfilled ? "Предметы выданы" : "Платёж подтверждён"}</h2>
+            <p>
+              Оплата тестовая.{" "}
+              {fulfilled ? "Предметы добавлены в коллекцию." : "Выдача предметов ещё не подтверждена."}
+            </p>
+            <dl className="bcShopReceipt">
+              <dt>Заказ</dt>
+              <dd>{order.id}</dd>
+              <dt>Дата</dt>
+              <dd>{new Date(order.createdAt).toLocaleString("ru-RU")}</dd>
+              <dt>BlackCrown ID</dt>
+              <dd>{order.userId}</dd>
+            </dl>
+            <a href="/account" className="bcShopAction">
+              Открыть профиль <span aria-hidden="true">→</span>
+            </a>
+          </aside>
+        </div>
+      )}
+    </ShopLayout>
   );
 }
 

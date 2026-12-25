@@ -100,8 +100,11 @@ test("@off Store, Cart and mock Checkout remain authoritative and idempotent", a
   await seedCart(page);
   const api = await installApiAdapter(page, { entitlements: ["skin_aurora"] });
   await page.goto("/store");
-  await expect(page.getByRole("heading", { name: "Store" })).toBeVisible();
-  await expect(page.getByText("SERVER OWNERSHIP")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Магазин", exact: true })).toBeVisible();
+  await expect(page.locator("[data-entitlements-state]")).toHaveAttribute("data-entitlements-state", "ready");
+  const owned = page.locator("article").filter({ hasText: "Aurora Skin" }).getByRole("button", { name: "В коллекции" });
+  await expect(owned).toBeVisible();
+  await expect(owned).toBeDisabled();
   const category = page.getByLabel("Категория");
   expect(await category.evaluate((control) => {
     const rect = control.getBoundingClientRect();
@@ -138,7 +141,7 @@ test("@off Order ownership states and Account entitlements are explicit", async 
   await page.goto("/checkout/success?order=ord-foreign");
   await expect(page.getByRole("heading", { name: "Заказ не найден" })).toBeVisible();
   await page.goto("/account");
-  await expect(page.getByText("OWNERSHIP SYNCED")).toBeVisible();
+  await expect(page.getByText("Коллекция синхронизирована.", { exact: true })).toBeVisible();
   await expect(page.getByText("Aurora Skin")).toBeVisible();
 
   await page.unroute("**/api/**");

@@ -1,5 +1,4 @@
 import React from "react";
-import { nav } from "../../lib/nav";
 import { useExperience } from "../../experience/ExperienceContext";
 import { QualityControl } from "../../components/nexus/QualityControl";
 import { SoundControl } from "../../components/nexus/SoundControl";
@@ -17,11 +16,15 @@ export function ExperienceChrome() {
 
   return (
     <>
-      <a className="bcExperienceSkip" href="#bc-experience-story">SKIP TO EXPERIENCE</a>
-      <header className="bcExperienceChrome" aria-label="BlackCrown experience navigation">
+      <a className="bcExperienceSkip" href="#bc-experience-story">К главам</a>
+      <header className="bcExperienceChrome" aria-label="Навигация по Nexus">
         <div className="bcExperienceChrome__identity">
-          <button type="button" onClick={() => nav("/")}>BLACKCROWN</button>
-          <span>{chapter.index} / {chapter.label}</span>
+          <a href="/" aria-label="На главную BLACKCROWN">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+              <path d="M21 12H3m8-8-8 8 8 8" />
+            </svg>
+            BLACKCROWN
+          </a>
         </div>
         <ChapterRail />
         <div className="bcExperienceChrome__controls">
@@ -32,9 +35,9 @@ export function ExperienceChrome() {
           </button>
         </div>
       </header>
-      {entered && nextChapter && (chapter.id === "boot" || chapter.id === "crown-chamber") ? (
-        <a className="bcExperienceContinue" href={`#${nextChapter.hash}`} data-bc-spatial-chapter="true" aria-label={`Continue to ${nextChapter.label}`}>
-          <span>SCROLL TO EXPLORE</span><span aria-hidden="true">↓</span>
+      {entered && nextChapter && chapter.id === "boot" ? (
+        <a className="bcExperienceContinue" href={`#${nextChapter.hash}`} data-bc-spatial-chapter="true" aria-label={`Перейти к первой главе`}>
+          <span>Первая глава</span><span aria-hidden="true">↓</span>
         </a>
       ) : null}
       <ExperienceMenu open={menuOpen} onClose={closeMenu} triggerRef={triggerRef} activeChapter={chapter.id} />

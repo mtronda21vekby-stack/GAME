@@ -1,0 +1,292 @@
+:root {
+  --edition-gutter: clamp(20px, 5vw, 88px);
+  --edition-max: 1560px;
+  --edition-width: min(var(--edition-max), 100% - 2 * var(--edition-gutter));
+  --edition-ease: cubic-bezier(0.15, 0.78, 0.18, 1);
+}
+html .bcAppShell .bcRouteView .platHeader.bcPageHeader {
+  width: var(--edition-width);
+  margin-inline: auto;
+  min-height: clamp(82px, 5.4vw, 114px);
+  padding-block: max(10px, env(safe-area-inset-top)) 10px;
+  padding-inline: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: clamp(16px, 2vw, 36px);
+  border: 0;
+  border-bottom: 1px solid var(--plat-line);
+  background: none;
+}
+html .bcPageHeader .platBrand > span,
+.bcFooterBrand,
+.bcMenuHome {
+  font: 670 clamp(16px, 1.23vw, 22px)/1 var(--bc-type);
+  letter-spacing: 0.042em;
+}
+.bcPageHeader .platBrand,
+.bcFooterBrand,
+.bcMenuHome {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--plat-ink);
+  text-decoration: none;
+}
+html .bcPageHeader .platBrand > svg,
+.bcFooterBrand > svg,
+.bcMenuHome > svg {
+  width: clamp(27px, 2.14vw, 38px);
+  height: auto;
+  color: var(--plat-ink);
+}
+html .bcRouteView .platHeader.bcPageHeader > .platNav {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: clamp(24px, 2.45vw, 50px);
+  width: auto;
+}
+html .bcRouteView .platHeader.bcPageHeader > .platNav > a {
+  height: 48px;
+  min-width: 0;
+  font: 460 clamp(15px, 1.08vw, 20px)/1 var(--bc-type);
+  letter-spacing: -0.01em;
+  margin: 0;
+  color: var(--plat-muted);
+}
+html .bcRouteView .platHeader.bcPageHeader > .platNav > a:is([aria-current], :hover, :focus-visible) {
+  color: var(--plat-ink);
+}
+html .bcRouteView .platHeader.bcPageHeader > .platNav > a::before {
+  display: none;
+}
+html .bcRouteView .platHeader.bcPageHeader > .platNav > a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 5px;
+  height: 2px;
+  background: var(--plat-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+html .bcRouteView .platHeader.bcPageHeader > .platNav > a:is([aria-current], :hover)::after {
+  transform: scaleX(1);
+}
+html .bcRouteView .bcPageHeader .bcNavKey {
+  display: none;
+}
+html .bcRouteView .bcPageHeader .bcNavKey,
+.bcPageMenu button,
+.bcColophon button {
+  color: var(--plat-ink);
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  flex: none;
+}
+html .bcRouteView .bcPageHeader .bcDial {
+  margin: 0 auto 0 0;
+}
+html .bcRouteView .bcPageHeader .bcPageMenu {
+  color: var(--plat-ink);
+  background: var(--plat-bg);
+  border: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  max-height: 100dvh;
+  overscroll-behavior: contain;
+  font-family: var(--bc-type);
+}
+html:has(.bcPageMenu[open]) {
+  overflow: hidden;
+}
+.bcPageMenu::backdrop {
+  background: #060510a8;
+}
+.bcPageMenu > div {
+  padding: 0 var(--edition-gutter) max(20px, env(safe-area-inset-bottom));
+}
+.bcMenuBar,
+.bcMenuBottom,
+.bcPageMenu nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bcMenuBar {
+  min-height: 68px;
+  padding-top: env(safe-area-inset-top);
+}
+.bcMenuBar button {
+  display: grid;
+  place-items: center;
+  margin-right: -8px;
+}
+.bcPageMenu a {
+  color: inherit;
+  min-height: 44px;
+  text-decoration: none;
+}
+.bcPageMenu nav a {
+  font-size: clamp(25px, 8vw, 48px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  padding: clamp(7px, 1.7svh, 21px) 0;
+  border-top: 1px solid var(--plat-line);
+}
+.bcPageMenu nav a[aria-current] {
+  color: var(--plat-accent);
+}
+.bcPageMenu nav a[aria-current]::after {
+  content: "";
+  width: 9px;
+  aspect-ratio: 1;
+  border-radius: 100%;
+  background: currentColor;
+}
+.bcMenuBottom {
+  margin-top: 15px;
+  font-size: 17px;
+}
+.bcMenuBottom a {
+  display: flex;
+  align-items: center;
+}
+.bcColophon {
+  background: var(--plat-bg);
+  color: var(--plat-muted);
+  font: 450 14px/1.3 var(--bc-type);
+}
+.bcColophon > div {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.2vw, 40px);
+  width: var(--edition-width);
+  margin: auto;
+  padding: 28px 0 max(28px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--plat-line);
+}
+.bcColophon nav {
+  display: flex;
+  gap: clamp(17px, 2.5vw, 46px);
+  margin-left: auto;
+}
+.bcColophon a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+.bcColophon nav a {
+  color: inherit;
+}
+.bcColophon :is(button, a):hover {
+  color: var(--plat-accent);
+}
+.bcColophon button {
+  display: flex;
+  border: 1px solid var(--plat-line);
+  border-radius: 100%;
+}
+.bcColophon :focus-visible,
+.bcPageHeader :focus-visible {
+  outline: 2px solid var(--plat-accent);
+  outline-offset: 3px;
+}
+@media (max-width: 880px) {
+  html .bcAppShell .bcRouteView .platHeader.bcPageHeader {
+    min-height: 68px;
+    gap: 14px;
+    padding-block: max(9px, env(safe-area-inset-top)) 9px;
+  }
+  html .bcRouteView .platHeader.bcPageHeader > .platNav {
+    display: none;
+  }
+  html .bcRouteView .bcPageHeader .bcNavKey {
+    display: flex;
+    margin-right: -9px;
+  }
+  html .bcRouteView .bcPageHeader .bcDial {
+    --dial-size: 66px;
+    margin-left: auto;
+    margin-right: 0;
+  }
+  html .bcRouteView .bcPageHeader .platBrand {
+    gap: 8px;
+    margin: 0;
+  }
+  html .bcRouteView .bcPageHeader .platBrand > span,
+  .bcMenuHome,
+  .bcFooterBrand {
+    font-size: 15px;
+    letter-spacing: 0.032em;
+  }
+  html .bcRouteView .bcPageHeader .platBrand > svg {
+    width: 25px;
+  }
+  .bcColophon > div {
+    flex-wrap: wrap;
+    gap: 8px 13px;
+    padding-top: 20px;
+  }
+  .bcColophon button {
+    margin-left: auto;
+  }
+  .bcColophon nav {
+    margin: 0;
+    width: 100%;
+    order: 2;
+    flex-wrap: wrap;
+    gap: 0 24px;
+  }
+}
+@media (max-width: 480px) {
+  .bcColophon nav {
+    display: grid;
+    gap: 0;
+  }
+  .bcColophon nav a {
+    width: fit-content;
+  }
+}
+@media (max-width: 365px) {
+  html .bcAppShell .bcRouteView .platHeader.bcPageHeader {
+    gap: 9px;
+  }
+  html .bcRouteView .bcPageHeader .platBrand > span,
+  .bcMenuHome,
+  .bcFooterBrand {
+    font-size: 13px;
+  }
+  html .bcRouteView .bcPageHeader .bcDial {
+    --dial-size: 58px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduced-motion="1"]) .bcPageHeader > .platNav > a::after {
+    transition: transform 0.35s var(--edition-ease);
+  }
+  html:not([data-reduced-motion="1"]) .bcPageMenu[open] {
+    animation: bcMenuDown 0.34s var(--edition-ease);
+  }
+}
+@keyframes bcMenuDown {
+  from {
+    transform: translateY(-38px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

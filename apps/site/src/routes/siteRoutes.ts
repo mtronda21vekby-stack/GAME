@@ -1,7 +1,8 @@
 import React from "react";
-import { GamesCatalog } from "./PlatformHome";
+
 import { SITE_ROUTE_METADATA, type SitePath } from "./routeMetadata";
 
+const GamesCatalog = React.lazy(() => import("./GamesCatalog"));
 const About = React.lazy(() => import("./pages/About").then((module) => ({ default: module.About })));
 const Support = React.lazy(() => import("./pages/Support").then((module) => ({ default: module.Support })));
 const Privacy = React.lazy(() => import("./pages/Privacy").then((module) => ({ default: module.Privacy })));

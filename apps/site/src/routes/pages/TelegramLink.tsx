@@ -1,8 +1,5 @@
 import React from "react";
-import { Button } from "@blackcrown/ui";
-import { HeroArt } from "@blackcrown/assets";
 import { SiteHeader } from "../../components/SiteHeader";
-import { nav } from "../../lib/nav";
 import { openTelegramBot } from "../../lib/telegram";
 import {
   clearTelegramLinkFragment,
@@ -12,7 +9,7 @@ import {
   telegramLinkCodeFromLocation,
   type TelegramLinkStatus,
 } from "../../lib/telegramLink";
-import "../../styles/content-pages.css";
+import "../../styles/profile.css";
 
 const EMPTY_STATUS: TelegramLinkStatus = {
   linked: false,
@@ -40,12 +37,11 @@ function errorText(reason: string) {
   }
 }
 
-function StatusBadge(props: { status: TelegramLinkStatus; state: LoadState }) {
-  if (props.state === "loading") return <span style={{ opacity: 0.72 }}>Проверка статуса…</span>;
-  if (props.state === "error") return <span style={{ color: "rgba(251,146,60,0.96)" }}>STATUS OFFLINE</span>;
-  if (props.status.premium) return <span style={{ color: "rgba(110,231,183,0.96)" }}>PREMIUM ACTIVE</span>;
-  if (props.status.linked) return <span style={{ color: "rgba(125,211,252,0.96)" }}>TELEGRAM LINKED</span>;
-  return <span style={{ opacity: 0.82 }}>NOT LINKED</span>;
+function linkLabel(status: TelegramLinkStatus, state: LoadState) {
+  if (state === "loading") return "Проверяем статус…";
+  if (state === "error") return "Статус недоступен";
+  if (status.premium) return "Premium активен";
+  return status.linked ? "Аккаунты связаны" : "Аккаунты не связаны";
 }
 
 export function TelegramLink() {
@@ -89,8 +85,8 @@ export function TelegramLink() {
       setSubmitState("success");
       setMessage(
         next.premium
-          ? "Telegram связан. Premium подтверждён серверным entitlement."
-          : "Telegram связан. Premium пока не активирован: привязка аккаунта сама по себе не является оплатой.",
+          ? "Telegram связан. Подписка Premium активна."
+          : "Telegram связан. Подписка Premium пока не активна.",
       );
       setCode("");
       clearTelegramLinkFragment();
@@ -101,150 +97,71 @@ export function TelegramLink() {
     }
   }, [code]);
 
+  const extras = status.entitlements.filter((item) => item !== "bco_premium");
+
   return (
-    <main className="bcSiteRoot">
-      <section className="bcHero" style={{ minHeight: "100vh" }}>
-        <div className="bcHeroBg" aria-hidden="true">
-          <img className="bcHeroAurora" alt="" src={HeroArt.aurora} />
-          <div className="bcHeroVignette" />
-          <div className="bcHeroNoise" style={{ backgroundImage: `url(${HeroArt.noise})` }} />
+    <div className="bcIdentity">
+      <SiteHeader active="telegram" />
+      <main className="bcIdentityBody bcTelegram">
+        <a href="/account">← Профиль</a>
+        <div className="bcTelegramHead">
+          <h1>Telegram</h1>
+          <svg viewBox="0 0 142 128" aria-hidden="true">
+            <defs>
+              <linearGradient id="bcTelegramFold" x2="0.95" y2="1">
+                <stop stopColor="#f7f7ff" />
+                <stop offset=".4" stopColor="#d9cfff" />
+                <stop offset=".7" stopColor="#a598d3" />
+                <stop offset="1" stopColor="#8c79d0" />
+              </linearGradient>
+            </defs>
+            <path d="M2 58 140 2 46 76Z" fill="url(#bcTelegramFold)" />
+            <path d="m46 76 94-74-78 104Z" fill="#7562ab" />
+            <path d="m62 106 2-33 21 16Z" fill="#57478a" />
+            <path d="M64 73 140 2l-24 116Z" fill="url(#bcTelegramFold)" />
+          </svg>
         </div>
-
-        <SiteHeader active="account" showLobby={true} showStoreButton={false} showAccountPill={true} />
-
-        <div style={{ width: "min(760px, calc(100% - 28px))", margin: "0 auto", padding: "22px 0 70px" }}>
-          <div
-            className="glassStrong"
-            style={{
-              borderRadius: 26,
-              padding: "clamp(18px, 4vw, 32px)",
-              border: "1px solid rgba(255,255,255,0.10)",
-              boxShadow: "0 38px 140px rgba(0,0,0,0.42)",
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
-              <div
-                style={{
-                  display: "inline-flex",
-                  padding: "8px 12px",
-                  borderRadius: 999,
-                  border: "1px solid rgba(255,255,255,0.14)",
-                  background: "rgba(255,255,255,0.08)",
-                  fontWeight: 950,
-                  fontSize: 12,
-                  letterSpacing: "0.04em",
-                }}
-              >
-                ACCOUNT BRIDGE
-              </div>
-              <div style={{ fontWeight: 950, fontSize: 12, letterSpacing: "0.04em" }}>
-                <StatusBadge status={status} state={loadState} />
-              </div>
-            </div>
-
-            <h1 className="bcH1" style={{ marginTop: 18 }}>
-              Telegram
-              <br />
-              + BlackCrown
-            </h1>
-
-            <p className="bcLead" style={{ marginTop: 12 }}>
-              Свяжи Telegram-бота с текущим аккаунтом сайта. После этого бот сможет читать только серверно подтверждённый Premium-статус из общего Supabase GAME.
-            </p>
-
-            <div
-              style={{
-                marginTop: 22,
-                display: "grid",
-                gap: 14,
-                padding: 16,
-                borderRadius: 20,
-                border: "1px solid rgba(255,255,255,0.10)",
-                background: "rgba(0,0,0,0.18)",
-              }}
-            >
-              <label htmlFor="telegram-link-code" style={{ fontWeight: 950 }}>
-                Одноразовый код из Telegram
-              </label>
+        <div className="bcTelegramStatus">
+          <span role="status">{linkLabel(status, loadState)}</span>
+          <button className="bcQuietAction" type="button" onClick={() => void refresh()} disabled={loadState === "loading"}>
+            Обновить статус
+          </button>
+        </div>
+        <div className="bcAccountGrid">
+          <section>
+            <h2>Привязка аккаунта</h2>
+            <p id="code-instructions">В меню бота выбери «Premium» → «Связать с сайтом». Скопируй одноразовый код и вставь его сюда.</p>
+            <button className="bcQuietAction" type="button" onClick={openTelegramBot}>Открыть Telegram-бота ↗</button>
+          </section>
+          <form className="bcPassForm" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+            <label className="bcEntry">
+              <span>Одноразовый код</span>
               <input
                 id="telegram-link-code"
+                aria-describedby="code-instructions"
                 value={code}
                 onChange={(event) => setCode(sanitizeTelegramLinkCode(event.target.value) || event.target.value.trim().slice(0, 128))}
-                placeholder="Открой Premium → Связать с сайтом"
+                placeholder="Вставь код из Telegram"
                 autoComplete="one-time-code"
+                autoCapitalize="none"
                 spellCheck={false}
                 inputMode="text"
-                style={{
-                  width: "100%",
-                  height: 52,
-                  borderRadius: 15,
-                  border: "1px solid rgba(255,255,255,0.14)",
-                  background: "rgba(255,255,255,0.07)",
-                  color: "var(--text)",
-                  padding: "0 14px",
-                  outline: "none",
-                  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-                  fontWeight: 850,
-                }}
               />
-
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                <Button variant="primary" onClick={submit} disabled={submitState === "submitting"}>
-                  {submitState === "submitting" ? "Проверка…" : "Связать аккаунты"}
-                </Button>
-                <Button variant="secondary" onClick={openTelegramBot}>
-                  Открыть Telegram-бота
-                </Button>
-                <Button variant="ghost" onClick={() => void refresh()}>
-                  Обновить статус
-                </Button>
-              </div>
-
-              <div
-                aria-live="polite"
-                style={{
-                  minHeight: 22,
-                  fontWeight: 850,
-                  color: submitState === "error" ? "rgba(251,146,60,0.96)" : "rgba(226,232,240,0.90)",
-                }}
-              >
-                {message}
-              </div>
-            </div>
-
-            <div style={{ marginTop: 18, display: "grid", gap: 10, opacity: 0.82, fontWeight: 760, lineHeight: 1.55 }}>
-              <div>• Код создаётся ботом, действует недолго и хранится в базе только как SHA‑256.</div>
-              <div>• Привязка не выдаёт Premium и не создаёт покупку.</div>
-              <div>• Premium станет активным только после появления серверного entitlement <code>bco_premium</code>.</div>
-              <div>• Старые локальные или mock-покупки не могут активировать Premium в Telegram.</div>
-            </div>
-
-            {status.linked ? (
-              <div
-                style={{
-                  marginTop: 18,
-                  padding: 14,
-                  borderRadius: 16,
-                  border: "1px solid rgba(125,211,252,0.18)",
-                  background: "rgba(14,116,144,0.10)",
-                  fontWeight: 850,
-                }}
-              >
-                Связка активна. Entitlements: {status.entitlements.length ? status.entitlements.join(", ") : "нет активных"}.
-              </div>
-            ) : null}
-
-            <div style={{ marginTop: 22, display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <Button variant="secondary" onClick={() => nav("/account")}>
-                Назад в аккаунт
-              </Button>
-              <Button variant="ghost" onClick={() => nav("/support")}>
-                Поддержка
-              </Button>
-            </div>
-          </div>
+            </label>
+            <button type="submit" className="bcIdentityAction" disabled={submitState === "submitting"}>
+              {submitState === "submitting" ? "Проверка…" : "Связать аккаунты"}
+            </button>
+            <div role="status">{message}</div>
+          </form>
         </div>
-      </section>
-    </main>
+        <div className="bcTelegramInfo">
+          <p>Привязка не выдаёт Premium и не списывает деньги. Бот проверит подписку, которую ты уже оформил на сайте.</p>
+          {status.linked && extras.length > 0 && (
+            <p>Доступно в боте — {extras.join(", ")}</p>
+          )}
+          <a href="/support">Поддержка ↗</a>
+        </div>
+      </main>
+    </div>
   );
 }

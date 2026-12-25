@@ -186,9 +186,9 @@ export function CrownVisual({ className = "" }: { className?: string }) {
         scene.add(new HemisphereLight(0xf4f7fa, 0x111a22, 1.3));
         const key = new DirectionalLight(0xf6f6f2, 3.4);
         key.position.set(-3, 4, 5);
-        const fill = new DirectionalLight(0xd4e0e8, 1.1);
+        const fill = new DirectionalLight(0xe4dcfb, 1.1);
         fill.position.set(4, 1, 2);
-        const rim = new DirectionalLight(0x68b7c6, 2.2);
+        const rim = new DirectionalLight(0xb193ec, 2.2);
         rim.position.set(3, 2, -4);
         scene.add(key, fill, rim);
 

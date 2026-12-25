@@ -1,120 +1,30 @@
 import React from "react";
-import { Button } from "@blackcrown/ui";
-import { SiteHeader } from "../../components/SiteHeader";
-import { nav } from "../../lib/nav";
-import "../../styles/content-pages.css";
-
-function Pill(props: { children: React.ReactNode }) {
-  return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "8px 12px",
-        borderRadius: 999,
-        border: "1px solid rgba(255,255,255,0.10)",
-        background: "rgba(255,255,255,0.06)",
-        color: "rgba(255,255,255,0.82)",
-        fontWeight: 850,
-        fontSize: 12,
-        letterSpacing: "0.02em",
-      }}
-    >
-      {props.children}
-    </span>
-  );
-}
-
-function Card(props: { title: string; children: React.ReactNode }) {
-  return (
-    <div
-      className="glassStrong bc-motion"
-      style={{
-        borderRadius: 22,
-        padding: 16,
-        border: "1px solid rgba(255,255,255,0.08)",
-        background: "rgba(255,255,255,0.06)",
-        boxShadow: "0 34px 120px rgba(0,0,0,0.30)",
-      }}
-    >
-      <div style={{ fontWeight: 980, fontSize: 16, letterSpacing: "-0.01em" }}>{props.title}</div>
-      <div style={{ marginTop: 10, opacity: 0.86, lineHeight: 1.65, fontWeight: 850 }}>{props.children}</div>
-    </div>
-  );
-}
+import { PolicyPage } from "./PolicyPage";
 
 export function Privacy() {
   return (
-    <main className="bcSiteRoot">
-      <section className="bcHero" style={{ minHeight: "auto" }}>
-        <SiteHeader />
-
-        <div style={{ maxWidth: 980, margin: "0 auto", padding: "18px 14px 14px" }}>
-          <div className="glassStrong" style={{ borderRadius: 22, padding: 18 }}>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-              <Pill>Privacy</Pill>
-              <Pill>Local storage</Pill>
-              <Pill>Telegram</Pill>
-            </div>
-
-            <h1 className="bcH1" style={{ marginTop: 12 }}>
-              Privacy Policy
-            </h1>
-
-            <p className="bcLead" style={{ marginTop: 10 }}>
-              Мы минимизируем сбор данных. Профиль и настройки по умолчанию хранятся локально в браузере.
-            </p>
-
-            <div style={{ marginTop: 14, display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <Button variant="secondary" onClick={() => nav("/support")}>
-                Поддержка
-              </Button>
-              <Button variant="ghost" onClick={() => nav("/terms")}>
-                Terms
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="bcSection" style={{ paddingTop: 10 }}>
-        <div style={{ maxWidth: 980, margin: "0 auto", padding: "0 14px" }}>
-          <div style={{ display: "grid", gap: 12 }}>
-            <Card title="Что мы храним локально">
-              Мы сохраняем в браузере на устройстве: никнейм, статус, выбранный аватар, настройки интерфейса и некоторые параметры
-              контейнера игры. Эти данные нужны, чтобы сайт и сервисы работали одинаково на всех страницах.
-            </Card>
-
-            <Card title="Telegram">
-              Если ты переходишь к AI-Coach или в поддержку через Telegram, данные обрабатываются по правилам Telegram. Мы не
-              получаем доступ к твоим сообщениям в Telegram вне контекста бота и его сценариев.
-            </Card>
-
-            <Card title="Cookies и аналитика">
-              Сайт ориентирован на быстрый UX и минимальный сбор данных. Если в будущем появится аналитика, она будет оформлена
-              в соответствии с этой политикой и не будет вмешиваться в игровой процесс.
-            </Card>
-
-            <Card title="Удаление данных">
-              Чтобы удалить локальные данные профиля и настроек — открой страницу аккаунта и нажми «Очистить» и/или «Сбросить всё».
-              Также можно очистить данные сайта в настройках браузера.
-            </Card>
-
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", opacity: 0.78 }}>
-              <a className="bcLink" href="/terms">
-                Terms
-              </a>
-              <a className="bcLink" href="/support">
-                Поддержка
-              </a>
-              <a className="bcLink" href="/about">
-                О проекте
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+    <PolicyPage
+      name="privacy"
+      title="Политика конфиденциальности"
+      introduction="Мы минимизируем сбор данных. Профиль и настройки по умолчанию хранятся локально в браузере."
+      sections={[
+        {
+          title: "Что мы храним локально",
+          body: "Мы сохраняем в браузере на устройстве: никнейм, статус, выбранный аватар, настройки интерфейса и некоторые параметры контейнера игры. Эти данные нужны, чтобы сайт и сервисы работали одинаково на всех страницах.",
+        },
+        {
+          title: "Telegram",
+          body: "Если ты переходишь к AI-Coach или в поддержку через Telegram, данные обрабатываются по правилам Telegram. Мы не получаем доступ к твоим сообщениям в Telegram вне контекста бота и его сценариев.",
+        },
+        {
+          title: "Cookies и аналитика",
+          body: "Сайт ориентирован на быстрый UX и минимальный сбор данных. Если в будущем появится аналитика, она будет оформлена в соответствии с этой политикой и не будет вмешиваться в игровой процесс.",
+        },
+        {
+          title: "Удаление данных",
+          body: <>На <a href="/account">странице аккаунта</a> в разделе «Мои данные» нажми «Очистить». Это удалит никнейм и статус, вернёт исходный цвет аватара и снимет скин и значок. Чтобы удалить и локальные настройки, очисти данные сайта в браузере.</>,
+        },
+      ]}
+    />
   );
 }

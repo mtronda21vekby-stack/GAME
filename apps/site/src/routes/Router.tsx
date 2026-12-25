@@ -47,6 +47,10 @@ function updateRouteHead(title: string, description: string, noIndex: boolean) {
 
 export function Router() {
   const [locationKey, setLocationKey] = React.useState(() => getLocationKey(window.location));
+  // The URL changes before a native View Transition runs its update callback.
+  // Back can therefore return to the displayed URL while another page is queued.
+  const pendingRoute = React.useRef(false);
+  const [historyRevision, refreshRoute] = React.useReducer((revision: number) => revision + 1, 0);
   const path = normalizePath(locationKey);
 
   React.useEffect(() => {
@@ -55,6 +59,7 @@ export function Router() {
       if((path!=="/sites/" && path!=="/games/")||!document.querySelector("bc-breach"))return;
       event.preventDefault();
       sceneChange(()=>{
+        pendingRoute.current = false;
         release();
         window.history.pushState(null,"",path);
         window.scrollTo({top:0,behavior:"instant"});
@@ -62,9 +67,18 @@ export function Router() {
       });
     }
     const onPop = () => {
-      const key=getLocationKey(window.location);
-      if(normalizePath(key)===path && (key===locationKey || path==="/sites"))return;
-      sceneChange(()=>flushSync(()=>setLocationKey(key)),true);
+      const key = getLocationKey(window.location);
+      const interrupted = pendingRoute.current;
+      if (!interrupted && normalizePath(key) === path && (key === locationKey || path === "/sites")) return;
+      pendingRoute.current = true;
+      sceneChange(() => {
+        pendingRoute.current = false;
+        flushSync(() => {
+          // Re-read the destination's data, including a cart cleared by checkout.
+          if (interrupted && key === locationKey) refreshRoute();
+          setLocationKey(key);
+        });
+      }, true);
     };
     window.addEventListener("popstate", onPop);
     window.addEventListener(INTRO_DESTINATION,openFromIntro);
@@ -98,7 +112,9 @@ export function Router() {
       }
       const matchPrint=Boolean(anchor.closest(".bcPortalBrowser"));
       window.history.pushState(null, "", url.pathname + url.search + url.hash);
+      pendingRoute.current = true;
       sceneChange(()=>{
+        pendingRoute.current = false;
         window.scrollTo({ top:0,left:0,behavior:"instant" });
         flushSync(()=>setLocationKey(key));
         if (anchor.dataset.replay === "intro" && key === "/") startNoraIntro(true);
@@ -122,8 +138,8 @@ export function Router() {
 
   const route = getRouteDefinition(path);
   const metadata = route?.metadata ?? {
-    title: "Страница не найдена — BlackCrown",
-    description: `Маршрут ${path} не существует в BlackCrown.`,
+    title: "Страница не найдена — BLACKCROWN",
+    description: "Игры, сайты и поддержка BLACKCROWN.",
     chrome: { dock: false, footer: true, music: false },
     noIndex: true,
   };
@@ -141,7 +157,7 @@ export function Router() {
     <>
       {metadata.chrome.music ? <SiteMusic /> : null}
 
-      <div key={locationKey} className="bcRouteView" data-route={route?.path ?? "not-found"}>
+      <div key={historyRevision + ":" + locationKey} className="bcRouteView" data-route={route?.path ?? "not-found"}>
         <React.Suspense fallback={<RouteFallback />}>
           {RouteComponent ? <RouteComponent /> : <NotFound requestedPath={path} />}
         </React.Suspense>

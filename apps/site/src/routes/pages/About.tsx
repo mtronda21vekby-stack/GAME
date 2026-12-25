@@ -1,68 +1,102 @@
-import React from "react";
+import React, { lazy, Suspense, useState } from "react";
+import { usePlatformParallax } from "../../components/platform/usePlatformParallax";
 import { SiteHeader } from "../../components/SiteHeader";
-import { platformGames } from "../../lib/platformGames";
 import { ProjectArt } from "../../studio/ProjectArt";
 import { editions } from "../../studio/model";
+import "./about.css";
 
-function Mirror() {
-  const [split,setSplit]=React.useState(50);
-  return <figure className="bcAboutMirror" style={{"--split":split+"%"} as React.CSSProperties}>
-    <div>
-      <ProjectArt project={editions[0]}/>
-      <input aria-label="Граница между Норой и короной" aria-valuetext={"Нора "+split+" процентов"} type="range"
-        value={split} min={0} max={100} onChange={event=>setSplit(+event.target.value)}/>
-      <span aria-hidden="true">↔</span>
-    </div>
-    <figcaption><a href="/" data-replay="intro">Нора ↗</a><a href="/#spatial-start">Корона ↗</a></figcaption>
-  </figure>;
-}
+const CrownVisual = lazy(() => import("../../components/platform/CrownVisual"));
+const chapters = [
+  { name: "Нора", copy: "Потяни за границу кадра. По одну сторону стекла — Нора, по другую — корона." },
+  {
+    name: "Корона",
+    copy: "Объёмная корона собрана из металлических граней. Открой 3D-сцену, чтобы увидеть её в движении."
+  },
+  {
+    name: "Металл",
+    copy: "Логотип нанесён на гибкое полотно. Потяни за край в лаборатории и посмотри, как волна меняет отражение."
+  }
+];
 
 export function About() {
+  const [split, setSplit] = useState(50);
+  const [chapter, setChapter] = useState(0);
+  const scene = React.useRef<HTMLDivElement>(null);
+  usePlatformParallax(scene, String(chapter), chapter !== 1);
   return (
-    <main className="platAbout">
+    <div className="bcStory" ref={scene}>
+      <a className="platSkip" href="#story">
+        К содержимому
+      </a>
       <SiteHeader active="about" />
-      <div className="platContainer">
-        <section className="platAboutHero" aria-labelledby="about-title">
-          <div>
-            <p className="platEyebrow">О проекте / BLACKCROWN</p>
-            <h1 id="about-title" className="platAboutTitle">Игры и сайты.<br/><span>Один мир.</span></h1>
-            <p className="platAboutLead">BLACKCROWN объединяет браузерные игры, авторские сайты и эксперименты с 3D. На входе тебя встречает Нора. За разбитым стеклом начинается путь к короне.</p>
-            <div className="bcAboutActions">
-              <a className="platButton platButtonPrimary" href="/games/">Выбрать игру <span aria-hidden="true">↗</span></a>
-              <a className="platTextLink" href="/sites/">Сайты и шаблоны <span aria-hidden="true">↗</span></a>
-            </div>
+      <main id="story">
+        <header>
+          <h1>О проекте</h1>
+          <p>
+            BLACKCROWN — авторская студия браузерных игр и сайтов. Здесь можно увидеть, как устроены три сцены на
+            главной.
+          </p>
+        </header>
+        <div className="bcStoryPicker" role="group" aria-label="Сцены BLACKCROWN">
+          {chapters.map(({ name }, i) => (
+            <button key={name} type="button" aria-pressed={chapter === i} onClick={() => setChapter(i)}>
+              <span aria-hidden="true">0{i + 1}</span>
+              {name}
+              <span aria-hidden="true">→</span>
+            </button>
+          ))}
+        </div>
+        <p aria-live="polite">{chapters[chapter].copy}</p>
+        <figure
+          className="bcAboutMirror"
+          key={chapter}
+          style={
+            { "--split": split + "%", "--tilt": Math.min(split, 100 - split, 8) + "%" } as React.CSSProperties
+          }
+        >
+          <div data-parallax-scene={chapter === 1 ? "hero" : undefined}>
+            {chapter === 0 ? (
+              <React.Fragment>
+                <ProjectArt project={editions[0]} />
+                <input
+                  aria-label="Граница между Норой и короной"
+                  aria-valuetext={"Нора " + split + " процентов"}
+                  type="range"
+                  value={split}
+                  min={0}
+                  max={100}
+                  onChange={(event) => setSplit(+event.target.value)}
+                />
+                <span aria-hidden="true">↔</span>
+              </React.Fragment>
+            ) : chapter === 1 ? (
+              <Suspense fallback={null}>
+                <CrownVisual />
+              </Suspense>
+            ) : (
+              <img
+                className="bcStoryMetal"
+                src="/studio/chapters/metal.webp"
+                alt="Серебристая корона на волне металлической ткани"
+              />
+            )}
           </div>
-          <Mirror/>
-        </section>
-        <section className="platAboutGrid" aria-label="Платформа BLACKCROWN">
-          <div className="platAboutBlock">
-            <p className="platEyebrow">01 / Лаборатория</p>
-            <h2 className="platSectionTitle">Жидкий металл</h2>
-            <p>Проведи по полотну, чтобы поднять волну. Прокрути страницу дальше, и на месте короны появится первая работа из витрины.</p>
-            <a className="platTextLink" href="/#spatial-lab">К полотну <span aria-hidden="true">↗</span></a>
-          </div>
-          <div className="platAboutBlock">
-            <p className="platEyebrow">02 / Студия</p>
-            <h2 className="platSectionTitle">Сайты и шаблоны</h2>
-            <p>Рассмотри проект на большом экране и в мобильном формате. Открой сам сайт в новой вкладке, чтобы попробовать его в действии.</p>
-            <a className="platTextLink" href="/sites/">Смотреть работы <span aria-hidden="true">↗</span></a>
-          </div>
-        </section>
-        <section className="platAboutGames" aria-labelledby="about-games-title">
-          <p className="platEyebrow">Найти свой мир</p>
-          <h2 id="about-games-title" className="platSectionTitle">Игры BLACKCROWN</h2>
-          <div className="platAboutGameList">
-            {platformGames.map((game) => (
-              <a key={game.id} href={game.href}>
-                <span>{game.title}</span>
-                <span className="platAboutGameDetail">{game.genre} · {game.status}</span>
-                <span aria-hidden="true">↗</span>
-              </a>
-            ))}
-          </div>
-          <a className="platAboutSupport" href="/support">Обратиться в поддержку <span aria-hidden="true">↗</span></a>
-        </section>
-      </div>
-    </main>
+          <figcaption>
+            {chapter === 0 ? (
+              <>
+                <a href="/" data-replay="intro">
+                  Нора ↗
+                </a>
+                <a href="/#spatial-start">Корона ↗</a>
+              </>
+            ) : chapter === 1 ? (
+              <a href="/nexus-lab">Открыть 3D-сцену ↗</a>
+            ) : (
+              <a href="/#spatial-lab">В лабораторию ↗</a>
+            )}
+          </figcaption>
+        </figure>
+      </main>
+    </div>
   );
 }

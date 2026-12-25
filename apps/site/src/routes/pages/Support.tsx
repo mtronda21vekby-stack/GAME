@@ -1,244 +1,137 @@
 import React from "react";
-import { Button } from "@blackcrown/ui";
 import { SiteHeader } from "../../components/SiteHeader";
-import { nav, navExternal } from "../../lib/nav";
-import { openTelegramBot } from "../../lib/telegram";
-import "../../styles/content-pages.css";
+import { openTelegramBot, TELEGRAM_BOT_URL } from "../../lib/telegram";
+import "./information.css";
 
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // ignore
-  }
+const answers = [
+  {
+    title: "Где хранится профиль?",
+    text: "Ник, статус, аватар и настройки сохраняются в браузере на этом устройстве. В другом браузере локальный профиль нужно настроить заново.",
+    links: [["Открыть профиль", "/account"]],
+  },
+  {
+    title: "Почему не открывается игра или лобби?",
+    text: "Обнови страницу. На iPhone проверь, что для сайта разрешены всплывающие окна и выключен режим энергосбережения. Если проблема осталась, напиши в поддержку и укажи модель устройства и браузер.",
+    links: [["Каталог игр", "/games/"], ["Лобби", "/lobby/"]],
+  },
+  {
+    title: "Как открыть AI-Coach?",
+    text: "Нажми «Написать в Telegram». AI-Coach и поддержка работают в одном боте. Если Telegram не установлен, можно воспользоваться веб-версией.",
+  },
+  {
+    title: "Где найти купленный предмет?",
+    text: "Открой «Коллекцию» в профиле и нажми «Обновить». Если заказ оформлен, а предмета нет, отправь номер заказа в поддержку. Оплата пока тестовая, деньги не списываются.",
+    links: [["Моя коллекция", "/account#gear-title"], ["Корзина", "/cart"], ["Магазин", "/store"]],
+  },
+];
 
-  try {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "true");
-    ta.style.position = "fixed";
-    ta.style.left = "-9999px";
-    ta.style.top = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand("copy");
-    document.body.removeChild(ta);
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
-function Pill(props: { children: React.ReactNode }) {
-  return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "8px 12px",
-        borderRadius: 999,
-        border: "1px solid rgba(255,255,255,0.10)",
-        background: "rgba(255,255,255,0.06)",
-        color: "rgba(255,255,255,0.82)",
-        fontWeight: 850,
-        fontSize: 12,
-        letterSpacing: "0.02em",
-      }}
-    >
-      {props.children}
-    </span>
-  );
-}
-
-function Card(props: { title: string; desc: string; right?: React.ReactNode; children?: React.ReactNode }) {
-  return (
-    <div
-      className="glassStrong bc-motion"
-      style={{
-        borderRadius: 22,
-        padding: 16,
-        border: "1px solid rgba(255,255,255,0.08)",
-        background: "rgba(255,255,255,0.06)",
-        boxShadow: "0 34px 120px rgba(0,0,0,0.30)",
-      }}
-    >
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-        <div style={{ fontWeight: 980, fontSize: 16, letterSpacing: "-0.01em" }}>{props.title}</div>
-        {props.right}
-      </div>
-      <div style={{ marginTop: 10, opacity: 0.86, lineHeight: 1.55, fontWeight: 850 }}>{props.desc}</div>
-      {props.children ? <div style={{ marginTop: 12 }}>{props.children}</div> : null}
-    </div>
-  );
-}
-
-function QA(props: { q: string; a: string }) {
+function Question({ answer, index }: { answer: typeof answers[number]; index: number }) {
   const [open, setOpen] = React.useState(false);
+  const id = React.useId();
   return (
-    <div
-      style={{
-        borderRadius: 18,
-        border: "1px solid rgba(255,255,255,0.10)",
-        background: "rgba(0,0,0,0.14)",
-        overflow: "hidden",
-      }}
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        style={{
-          width: "100%",
-          textAlign: "left",
-          display: "flex",
-          justifyContent: "space-between",
-          gap: 10,
-          padding: 12,
-          background: "transparent",
-          border: "none",
-          color: "var(--text)",
-          cursor: "pointer",
-          fontWeight: 950,
-          outline: "none",
-        }}
-        aria-expanded={open}
-      >
-        <span>{props.q}</span>
-        <span style={{ opacity: 0.7 }}>{open ? "—" : "+"}</span>
-      </button>
-
-      {open ? (
-        <div style={{ padding: "0 12px 12px", opacity: 0.86, fontWeight: 850, lineHeight: 1.55 }}>{props.a}</div>
-      ) : null}
+    <div className="bcQuestion">
+      <h3>
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+          <span className="bcInfoIndex" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+          {answer.title}
+          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+            <path d="M2 11h18" />
+            <path d="M11 2v18" />
+          </svg>
+        </button>
+      </h3>
+      <div className="bcAnswer" id={id} hidden={!open}>
+        <p>{answer.text}</p>
+        {answer.links && (
+          <div className="bcInfoActions">
+            {answer.links.map(([name, href]) => (
+              <a key={href} href={href}>{name} <span aria-hidden="true">↗</span></a>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
+  );
+}
+
+// A single folded sheet. Each facet catches the same light at a different angle.
+function PaperPlane() {
+  return (
+    <svg className="bcLetter" viewBox="0 0 380 300" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="bcWing" x1="58" y1="108" x2="290" y2="141" gradientUnits="userSpaceOnUse">
+          <stop stopColor="var(--wing-edge)" />
+          <stop offset=".61" stopColor="#af9be2" />
+          <stop offset="1" stopColor="#574398" />
+        </linearGradient>
+        <linearGradient id="bcWingNear" x1="279" y1="37" x2="219" y2="220" gradientUnits="userSpaceOnUse">
+          <stop stopColor="var(--wing-edge)" />
+          <stop offset=".47" stopColor="#d4c4ff" />
+          <stop offset=".94" stopColor="#8169ca" />
+          <stop offset="1" stopColor="#675396" />
+        </linearGradient>
+        <linearGradient id="bcPleat" x1="184" y1="105" x2="240" y2="183" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#1c142e" />
+          <stop offset="1" stopColor="#9572f4" />
+        </linearGradient>
+      </defs>
+      <path fill="url(#bcWing)" d="M20 133 355 24 137 166Z" />
+      <path fill="url(#bcPleat)" d="M137 166 355 24 168 268Z" />
+      <path fill="#4d3679" d="m168 268 9-89 58 33Z" />
+      <path fill="url(#bcWingNear)" d="M177 179 355 24 292 246Z" />
+      <path stroke="var(--wing-edge)" strokeWidth="1.1" d="m20 133 335-109-178 155 115 67" />
+    </svg>
   );
 }
 
 export function Support() {
-  const [toast, setToast] = React.useState("");
-  const toastTimer = React.useRef<number | null>(null);
+  const [copy, setCopy] = React.useState<"idle" | "copied" | "manual">("idle");
+  React.useEffect(() => {
+    if (copy !== "copied") return;
+    const id = window.setTimeout(() => setCopy("idle"), 2500);
+    return () => window.clearTimeout(id);
+  }, [copy]);
 
-  function showToast(msg: string) {
-    setToast(msg);
-    if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(""), 2200);
+  async function copyAddress() {
+    try {
+      await navigator.clipboard.writeText(TELEGRAM_BOT_URL);
+      setCopy("copied");
+    } catch {
+      setCopy("manual");
+    }
   }
 
-  React.useEffect(() => {
-    return () => {
-      if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    };
-  }, []);
-
   return (
-    <main className="bcSiteRoot">
-      <section className="bcHero" style={{ minHeight: "auto" }}>
-        <SiteHeader />
-
-        <div style={{ maxWidth: 980, margin: "0 auto", padding: "18px 14px 14px" }}>
-          <div className="glassStrong" style={{ borderRadius: 22, padding: 18 }}>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-              <Pill>Support</Pill>
-              <Pill>Telegram</Pill>
-              <Pill>FAQ</Pill>
-            </div>
-
-            <h1 className="bcH1" style={{ marginTop: 12 }}>
-              Поддержка
-            </h1>
-
-            <p className="bcLead" style={{ marginTop: 10 }}>
-              Напиши в Telegram, если нужна помощь с аккаунтом, игрой, лобби или покупкой.
-            </p>
-
-            <div style={{ marginTop: 14, display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <Button variant="primary" onClick={openTelegramBot}>
-                Открыть поддержку в Telegram
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={async () => {
-                  const ok = await copyText("https://t.me/GGBF6_WARZON_BOT");
-                  showToast(ok ? "Ссылка скопирована" : "Не удалось скопировать");
-                }}
-              >
-                Скопировать ссылку
-              </Button>
-              <Button variant="ghost" onClick={() => nav("/privacy")}>
-                Privacy
-              </Button>
-            </div>
-
-            {toast ? (
-              <div style={{ marginTop: 10, opacity: 0.78, fontWeight: 850, fontSize: 12 }} aria-live="polite">
-                {toast}
-              </div>
-            ) : null}
+    <div className="bcInfo">
+      <SiteHeader active="support" />
+      <main className="bcInfoSheet">
+        <section className="bcHelp" aria-labelledby="bcHelpTitle">
+          <h1 id="bcHelpTitle">Поддержка</h1>
+          <p>Опиши, что произошло, в какой игре или разделе и на каком устройстве. Если есть снимок экрана, приложи его к сообщению.</p>
+          <div className="bcInfoActions">
+            <button type="button" className="bcInfoPriority" onClick={openTelegramBot}>
+              Написать в Telegram <span aria-hidden="true">↗</span>
+            </button>
+            <button type="button" className="bcInfoCopy" onClick={copyAddress} title="Скопировать ссылку на бота">
+              <svg viewBox="0 0 20 20" height="18" width="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                {copy === "copied" ? <path d="m2 10 5 5L18 4" /> : <path d="M7 7h10v10H7zM3 14V3h11" />}
+              </svg>
+              <span aria-live="polite">{copy === "copied" ? "Ссылка скопирована" : "Скопировать ссылку"}</span>
+            </button>
           </div>
-        </div>
-      </section>
-
-      <section className="bcSection" style={{ paddingTop: 10 }}>
-        <div style={{ maxWidth: 980, margin: "0 auto", padding: "0 14px" }}>
-          <div style={{ display: "grid", gap: 12 }}>
-            <Card
-              title="Быстрые действия"
-              desc="Открывай нужный модуль и прикладывай детали: никнейм, устройство, что нажал, что ожидал."
-            >
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                <Button variant="secondary" onClick={() => nav("/account")}>
-                  Аккаунт
-                </Button>
-                <Button variant="secondary" onClick={() => navExternal("/lobby/")}>
-                  Lobby
-                </Button>
-                <Button variant="secondary" onClick={() => navExternal("/game/")}>
-                  Игра
-                </Button>
-                <Button variant="ghost" onClick={() => nav("/store")}>
-                  Store
-                </Button>
-              </div>
-            </Card>
-
-            <Card title="FAQ" desc="Коротко и по делу. Если вопрос не решился — пиши в Telegram.">
-              <div style={{ display: "grid", gap: 10 }}>
-                <QA
-                  q="Где хранится профиль?"
-                  a="Ник, статус, аватар и настройки сохраняются в этом браузере на этом устройстве. В другом браузере локальный профиль нужно настроить заново."
-                />
-                <QA
-                  q="Почему не открывается игра или лобби?"
-                  a="Попробуй обновить страницу. На iOS проверь, что режим “Low Power” выключен, а также разрешены всплывающие окна/переходы. Если проблема повторяется — напиши в Telegram и укажи устройство и браузер."
-                />
-                <QA
-                  q="AI-Coach в Telegram — как попасть?"
-                  a="Открой бота через кнопку на сайте. На телефоне откроется Telegram, на ПК/Xbox — веб-версия. Если нужна помощь по сценариям — напиши в боте."
-                />
-                <QA
-                  q="Покупки и доступ"
-                  a="Предметы выбираются в Store и оформляются через корзину. Сейчас checkout работает в тестовом режиме без списания денег. Если предмет не появился в коллекции — напиши в Telegram и укажи ID заказа."
-                />
-              </div>
-            </Card>
-
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", opacity: 0.78 }}>
-              <a className="bcLink" href="/privacy">
-                Privacy
-              </a>
-              <a className="bcLink" href="/terms">
-                Terms
-              </a>
-              <a className="bcLink" href="/about">
-                О проекте
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+          {copy === "manual" && (
+            <label className="bcManualCopy">
+              Скопируй ссылку вручную
+              <input value={TELEGRAM_BOT_URL} readOnly onFocus={e => e.currentTarget.select()} />
+            </label>
+          )}
+          <PaperPlane />
+        </section>
+        <section className="bcInfoColumns" aria-labelledby="bcQuestionsTitle">
+          <h2 id="bcQuestionsTitle">Частые вопросы</h2>
+          <div>{answers.map((answer, index) => <Question key={answer.title} answer={answer} index={index} />)}</div>
+        </section>
+      </main>
+    </div>
   );
 }

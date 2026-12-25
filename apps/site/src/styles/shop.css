@@ -1,0 +1,544 @@
+.bcShop {
+  --shop-wash: color-mix(in srgb, var(--plat-accent) 8%, transparent);
+  --shop-rule: color-mix(in srgb, var(--plat-muted) 36%, transparent);
+  min-height: 82svh;
+}
+.bcShopContent {
+  margin-inline: auto;
+  width: min(calc(100% - 2 * var(--edition-gutter, 5vw)), var(--edition-max, 1560px));
+  padding-block: clamp(30px, 5vw, 80px) clamp(72px, 9vw, 150px);
+}
+.bcShopContent :is(a, button, input, select) {
+  background: none;
+  border: 0;
+  color: inherit;
+  min-height: 44px;
+  padding: 0;
+  text-decoration: none;
+  transition:
+    color 0.18s,
+    background-color 0.18s;
+}
+.bcShopContent :is(a, button):not(:disabled):hover {
+  color: var(--plat-accent);
+}
+.bcShopContent :is(button, a, input, select):focus-visible {
+  outline: 2px solid var(--plat-accent);
+  outline-offset: 3px;
+}
+.bcShopContent button:disabled {
+  color: var(--plat-muted);
+  cursor: default;
+}
+.bcShopHead {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: clamp(22px, 2.7vw, 45px);
+  border-bottom: 1px solid var(--plat-line);
+}
+.bcShopHead h1 {
+  font: 490 clamp(34px, 7.3vw, 116px)/1.04 var(--bc-type);
+  margin: 0;
+  letter-spacing: -0.055em;
+}
+.bcShopContent .bcShopBag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  font: 520 clamp(15px, 1.35vw, 22px)/1 var(--bc-type);
+}
+.bcShopBag span {
+  color: var(--plat-accent);
+  font-variant-numeric: tabular-nums;
+}
+.bcShopContent .bcShopBack {
+  flex-basis: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--plat-muted);
+  font-size: 16px;
+}
+.bcShopHead .bcShopBack {
+  margin: -1.2em 0 0.8em;
+}
+.bcShopBack span {
+  font-size: 20px;
+}
+.bcShopFilters {
+  display: grid;
+  grid-template-columns: 1fr minmax(164px, 24%) auto;
+  gap: clamp(12px, 2.5vw, 44px);
+  align-items: center;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--plat-line);
+}
+.bcShopViews {
+  display: flex;
+  gap: clamp(20px, 2.6vw, 44px);
+  align-items: center;
+}
+.bcShopViews button {
+  font: 490 clamp(16px, 1.35vw, 22px)/1 var(--bc-type);
+  color: var(--plat-muted);
+  min-width: 44px;
+  text-align: left;
+  position: relative;
+}
+.bcShopViews button[aria-pressed="true"] {
+  color: var(--plat-ink);
+}
+.bcShopViews button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -14px;
+  height: 2px;
+  background: var(--plat-accent);
+}
+.bcShopViews sup {
+  font-size: 0.65em;
+  color: var(--plat-accent);
+}
+.bcShopSearch {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-width: 0;
+  padding-left: clamp(0px, 2vw, 40px);
+  border-left: 1px solid var(--plat-line);
+}
+.bcShopSearch svg {
+  flex-shrink: 0;
+  color: var(--plat-muted);
+}
+.bcShopSearch input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  font-size: 16px;
+}
+.bcShopSearch input::placeholder {
+  color: var(--plat-muted);
+  opacity: 1;
+}
+.bcShopCategory {
+  position: relative;
+}
+.bcShopCategory::after {
+  content: "";
+  position: absolute;
+  top: 43%;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.bcShopFilters select {
+  font-size: 16px;
+  cursor: pointer;
+  height: 44px;
+  padding-right: 20px;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.bcShopFilters option {
+  background: var(--plat-bg);
+  color: var(--plat-ink);
+}
+.bcShopList {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(36px, 4vw, 64px) clamp(16px, 2vw, 36px);
+  margin-top: clamp(24px, 2.5vw, 44px);
+}
+.bcShopItem {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.bcSample {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  background-color: #101022;
+  border-radius: 5px;
+  overflow: hidden;
+  aspect-ratio: 400/254;
+  transition: filter 0.35s;
+}
+.bcSample:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(155deg, #0304114f 8%, #07032211 45%, #0a0529bd 100%);
+}
+.bcSample svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+.bcShopItem .bcShopWish {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 44px;
+  color: white;
+  filter: drop-shadow(0 1px 3px #161024b8);
+}
+.bcShopContent .bcShopWish:not(:disabled):hover {
+  color: white;
+}
+.bcShopWish[aria-pressed="true"] svg {
+  fill: white;
+}
+.bcShopDetails {
+  display: flex;
+  gap: 0.65em;
+  align-items: center;
+  color: var(--plat-accent);
+  font-size: 14px;
+  margin: 18px 0 7px;
+}
+.bcShopDetails i {
+  background: currentColor;
+  opacity: 0.7;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+}
+.bcShop .bcShopContent h2 {
+  margin: 0;
+  font: 500 clamp(24px, 2.25vw, 38px)/1.12 var(--bc-type);
+  letter-spacing: -0.036em;
+}
+.bcShopContent p {
+  font-size: clamp(16px, 1.18vw, 19px);
+  line-height: 1.45;
+  max-width: 46ch;
+  margin: 0.7em 0 1.3em;
+  color: var(--plat-muted);
+  text-wrap: pretty;
+}
+.bcShopBuy {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  border-block: 1px solid var(--plat-line);
+  padding: 5px 0;
+}
+.bcShopContent strong {
+  font-weight: 540;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bcShopBuy strong,
+.bcShopLine > strong {
+  font-size: clamp(17px, 1.4vw, 23px);
+}
+.bcShopBuy .bcShopAdd {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  font-size: 16px;
+  color: var(--plat-accent);
+}
+.bcShopAdd span {
+  font-size: 22px;
+}
+.bcShopContent .bcShopToast {
+  position: fixed;
+  z-index: 91;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  right: 5vw;
+  width: fit-content;
+  max-width: min(90vw, 480px);
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  background: var(--plat-ink);
+  color: var(--plat-bg);
+  padding: 8px 20px;
+  border-radius: 6px;
+  box-shadow: 0 7px 24px #04021344;
+}
+.bcShopToast a {
+  display: inline-flex;
+  align-items: center;
+  min-width: max-content;
+  font-weight: 570;
+}
+.bcShopContent .bcShopToast a:hover {
+  color: inherit;
+  text-decoration: underline;
+}
+.bcShopEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(44px, 7.4vw, 120px) 0;
+  border-bottom: 1px solid var(--plat-line);
+}
+.bcShopActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+}
+.bcShopActions .bcShopBack {
+  flex-basis: auto;
+}
+.bcShopContent .bcShopAction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em;
+  font-size: 17px;
+  font-weight: 540;
+  min-height: 52px;
+  padding: 0 22px;
+  background: var(--plat-ink);
+  color: var(--plat-bg);
+  border-radius: 5px;
+}
+.bcShopContent .bcShopAction:not(:disabled):hover {
+  background: var(--plat-accent);
+  color: var(--plat-bg);
+}
+.bcShopContent .bcShopAction:disabled {
+  background: var(--shop-wash);
+}
+.bcShopSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(342px, 1fr);
+  gap: clamp(25px, 6vw, 112px);
+  align-items: start;
+  margin-top: clamp(24px, 3.8vw, 64px);
+}
+.bcShopBill {
+  padding: clamp(22px, 2.6vw, 44px);
+  background: var(--shop-wash);
+  border-top: 2px solid var(--plat-accent);
+}
+.bcShopBill .bcShopAction {
+  width: 100%;
+}
+.bcShopLine {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(116px, 1.1fr) minmax(132px, 1.5fr) auto minmax(90px, 0.7fr);
+  grid-template-areas: "plate info qty sum";
+  gap: clamp(14px, 1.4vw, 24px);
+  padding: 24px 0;
+  border-bottom: 1px solid var(--plat-line);
+}
+.bcShopLine:first-child {
+  padding-top: 0;
+}
+.bcShopLine .bcSample {
+  grid-area: plate;
+}
+.bcShopLine .bcShopDetails {
+  margin-top: 0;
+}
+.bcShop .bcShopLine h2 {
+  font-size: clamp(22px, 1.84vw, 30px);
+}
+.bcShopLine .bcCommerceLine__copy {
+  grid-area: info;
+}
+.bcShopLine .bcShopRemove {
+  color: var(--plat-muted);
+  font-size: 14px;
+}
+.bcShopLine > strong {
+  grid-area: sum;
+  justify-self: end;
+}
+.bcShopLine .bcCommerceQuantity {
+  grid-area: qty;
+  display: flex;
+  gap: 3px;
+  justify-self: start;
+  align-items: center;
+  border: 1px solid var(--shop-rule);
+  border-radius: 4px;
+}
+.bcShopLine .bcCommerceQuantity button {
+  width: 44px;
+  font-size: 22px;
+}
+.bcShopLine .bcCommerceQuantity output {
+  min-width: 24px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.bcShopContent .bcCommerceSummary__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--plat-line);
+  font-size: clamp(16px, 1.4vw, 22px);
+}
+.bcShop .bcCommerceSummary__row span {
+  color: var(--plat-muted);
+}
+.bcShop .bcCommerceSummary__row--total strong {
+  font-size: clamp(23px, 2.2vw, 38px);
+  letter-spacing: -0.028em;
+}
+.bcShopGateway {
+  display: flex;
+  gap: 0.65em;
+  align-items: center;
+  margin: 0 0 24px;
+}
+.bcShopGateway input {
+  margin: 0;
+  width: 19px;
+  accent-color: var(--plat-accent);
+}
+.bcShopNotice {
+  margin: 16px 0;
+  color: var(--plat-accent);
+  overflow-wrap: anywhere;
+}
+.bcShopNotice small {
+  display: block;
+  color: var(--plat-muted);
+  margin-top: 0.5em;
+}
+.bcShopNotice .bcShopRetry {
+  color: var(--plat-accent);
+  margin-inline-start: 0.8em;
+  text-decoration: underline;
+}
+.bcShopReceipt {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  margin: 24px 0;
+  padding-block: 18px;
+  border-block: 1px solid var(--plat-line);
+}
+.bcShopReceipt dt {
+  color: var(--plat-muted);
+}
+.bcShopReceipt dd {
+  text-align: right;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-reduced-motion="1"]) .bcShopItem .bcSample svg {
+    transition: transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  html:not([data-reduced-motion="1"]) .bcShopItem:hover .bcSample svg {
+    transform: scale(1.09);
+  }
+  html:not([data-reduced-motion="1"]) .bcShopItem:hover .bcSample {
+    filter: brightness(1.09);
+  }
+}
+@media (max-width: 1120px) {
+  .bcShopList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 648px), (min-width: 881px) and (max-width: 1120px) {
+  .bcShopLine {
+    grid-template-columns: minmax(126px, 1fr) minmax(134px, 1fr);
+    grid-template-areas: "plate info" "qty sum";
+  }
+}
+@media (max-width: 880px) {
+  .bcShopList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bcShopSplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .bcShopFilters {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0;
+    gap: 4px 12px;
+  }
+  .bcShopViews {
+    grid-column: 1/-1;
+    align-items: center;
+    gap: 24px;
+    border-bottom: 1px solid var(--plat-line);
+    padding-block: 4px;
+  }
+  .bcShopViews button[aria-pressed="true"]:after {
+    bottom: -5px;
+  }
+  .bcShopSearch {
+    padding: 0;
+    border: 0;
+  }
+  .bcShopFilters select {
+    max-width: 46vw;
+  }
+  .bcShopHead h1 {
+    font-size: clamp(34px, 11.7vw, 72px);
+  }
+  .bcShopBill {
+    padding: 22px 18px;
+  }
+  .bcShopLine .bcShopDetails {
+    font-size: 13px;
+    gap: 0.45em;
+  }
+  .bcShopDetails {
+    margin-top: 14px;
+  }
+  .bcShopContent p {
+    margin: 0.5em 0 1em;
+  }
+}
+@media (max-width: 560px) {
+  .bcShopList {
+    grid-template-columns: 1fr;
+  }
+  .bcShopViews {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .bcShopBag svg {
+    width: 18px;
+  }
+  .bcShopContent .bcShopBag {
+    gap: 0.35em;
+  }
+}
+@media (max-width: 360px) {
+  .bcShopHead h1 {
+    font-size: 10.9vw;
+  }
+  .bcShopLine {
+    grid-template-columns: minmax(112px, 0.95fr) minmax(127px, 1.05fr);
+  }
+  .bcShopLine .bcShopDetails {
+    font-size: 12px;
+  }
+  .bcShopContent .bcShopAction {
+    font-size: 15px;
+    padding: 0 16px;
+  }
+}

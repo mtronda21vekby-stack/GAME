@@ -27,8 +27,7 @@
 .bcAppShell .bcRouteView {
   padding-bottom: 0;
 }
-html .bcRouteView :is(.platHeader, .platPage, .bcCommercePage, .platAbout, .bcSiteRoot),
-html .platFooter {
+html .bcRouteView :is(.platHeader, .platPage, .bcCommercePage, .bcSiteRoot) {
   font-family: var(--bc-type);
   color: var(--plat-ink);
 }
@@ -55,8 +54,7 @@ html .bcRouteView .spatialPage {
 .bcRouteView .spatialPage .artifactTouch svg {
   color: #cfbcff;
 }
-.bcRouteView .spatialPage .spatialAbout,
-.bcAppShell .platFooter {
+.bcRouteView .spatialPage .spatialAbout {
   background: #09080e;
 }
 .bcRouteView .spatialPage .spatialAbout::before {
@@ -107,40 +105,6 @@ html .platNav > a:hover::before {
   transform: translateY(-2px) rotate(-6deg);
   color: var(--plat-accent);
 }
-.bcAppShell .platFooter {
-  padding-block: 52px max(24px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--plat-line);
-}
-.bcAppShell .platFooterBrand > p,
-.bcAppShell .platFooterHelp > p,
-.bcAppShell .platFooterBottom,
-.bcAppShell .platFooterGroup nav > a,
-.bcAppShell .platFooterBottom > nav > a {
-  color: #b5b2c2;
-}
-.bcAppShell .platFooterHelp > a span,
-.bcAppShell .platFooterGroup nav > a:hover,
-.bcAppShell .platFooterBottom a:hover {
-  color: var(--plat-accent);
-}
-.bcAppShell .platFooterLogo img {
-  filter: brightness(2.8) grayscale(0.95);
-}
-.bcAppShell .platFooterGroup nav > a {
-  transition:
-    color 0.25s,
-    transform 0.25s;
-  width: fit-content;
-}
-.bcAppShell .platFooterGroup nav > a:hover {
-  transform: translateX(4px);
-}
-.bcAppShell .platFooterMain {
-  gap: 32px;
-}
-.bcAppShell .platFooterBottom {
-  padding-bottom: env(safe-area-inset-bottom);
-}
 .bcRouteView:not([data-route="/"]):not([data-route="/spatial-preview"]) .platHeader {
   min-height: 92px;
   background: none;
@@ -168,108 +132,6 @@ html .platNav > a:hover::before {
   align-items: center;
   color: var(--plat-accent);
   min-height: 44px;
-}
-.bcRouteView .platFilters button[aria-pressed="true"] {
-  color: #e6dfff;
-  background: #b196ff17;
-  border-color: #bdaeec;
-}
-.bcRouteView .platSearch input {
-  background: #13111c;
-  color: #f4f2fa;
-  border-color: #363242;
-}
-.bcRouteView .platFilters button:not([aria-pressed="true"]),
-.bcRouteView .platSearch {
-  color: var(--plat-muted);
-}
-.bcRouteView .platEyebrow {
-  color: #c6badf;
-}
-.bcRouteView .spatialCatalogPage,
-.bcRouteView .platAbout {
-  background: radial-gradient(ellipse at 34% 0, #171326, transparent 48rem), var(--plat-bg);
-}
-.bcRouteView .platCatalogPage {
-  padding-top: 0;
-}
-.bcWorldsHead {
-  min-height: clamp(310px, 38svh, 530px);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 18px;
-  isolation: isolate;
-  overflow: hidden;
-  background: #0d0b14;
-}
-.bcWorldsHead:before,
-.bcWorldsHead:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-}
-.bcWorldsHead:before {
-  background: url("/studio/chapters/horizon.webp") no-repeat 112% 30% / 78% auto;
-}
-.bcWorldsHead:after {
-  background:
-    linear-gradient(90deg, #0d0b14 2%, #0d0b14e8 27%, #0d0b1497 49%, transparent 73%),
-    linear-gradient(180deg, #09080e22 50%, #09080edf);
-}
-.bcWorldsHead > * {
-  margin: 0;
-  padding-left: 3%;
-}
-.bcWorldsHead .platCatalogTitle h1,
-.bcRouteView .platAboutTitle {
-  font-size: clamp(47px, 6.35vw, 96px);
-  font-weight: 480;
-  letter-spacing: -0.043em;
-  line-height: 1.02;
-}
-.bcWorldsHead h1 span,
-.bcRouteView .platAboutTitle span {
-  color: var(--plat-accent);
-}
-.bcRouteView .platGameStatus {
-  background: #100e19e6;
-  color: #e4defb;
-}
-.bcRouteView .platGame .platImageArrow {
-  background: #100d1ba8;
-  color: #e9e5fc;
-  border-color: #dbcbff6b;
-}
-.bcRouteView .platGame .platGameMeta {
-  color: #c3b4e2;
-}
-.bcRouteView .platAboutHero {
-  grid-template-columns: 1fr 1.1fr;
-  gap: 4.2vw;
-}
-.bcRouteView .platAboutLead {
-  font-size: clamp(17px, 1.43vw, 22px);
-  line-height: 1.55;
-  color: #c5c1cf;
-}
-.bcRouteView .platAboutBlock p:not(.platEyebrow) {
-  color: #c1bdca;
-  line-height: 1.6;
-  font-size: 18px;
-}
-.bcRouteView .platAboutBlock h2 {
-  font-weight: 480;
-}
-.bcRouteView .platAboutBlock .platTextLink {
-  color: var(--plat-accent);
-}
-.bcAboutActions {
-  display: flex;
-  gap: 16px 28px;
-  flex-wrap: wrap;
 }
 .bcAboutMirror {
   margin: 0;
@@ -497,33 +359,16 @@ html .bcRouteView :is(.bcSiteRoot, .bcCommercePage) [data-bc-variant]:hover {
   filter: brightness(1.11);
 }
 @media (min-width: 761px) and (max-width: 1030px) {
-  .bcRouteView .platHeader:has(.platHeaderActions) {
-    flex-wrap: wrap;
-  }
-  .bcRouteView .platHeader:has(.platHeaderActions) .platHeaderActions {
-    flex-basis: 100%;
-  }
   .bcRouteView .platHeader .platNav {
     gap: 20px;
   }
   .bcRouteView:not([data-route="/"]) .platHeader .platNav > a:last-child {
     margin-left: 0;
   }
-  .bcRouteView .platCommerceActions {
-    justify-content: flex-end;
-  }
 }
 @media (max-width: 900px) {
-  .bcRouteView .platAboutHero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 30px;
-  }
   .bcAboutMirror > div {
     aspect-ratio: 1.65;
-  }
-  .bcWorldsHead:before {
-    background-size: auto 125%;
-    background-position: 130% 36%;
   }
   .bcRouteView .bcCommercePage .bcCommerceHero:before {
     background-size: cover;
@@ -548,61 +393,6 @@ html .bcRouteView :is(.bcSiteRoot, .bcCommercePage) [data-bc-variant]:hover {
   }
   .bcRouteView:not([data-route="/"]) .platNav > a:first-child {
     justify-content: start;
-  }
-  .bcRouteView .platHeaderActions {
-    padding: 7px 0 10px;
-    border-top: 1px solid var(--plat-line);
-  }
-  .bcRouteView .platHeaderActions .platCommerceActions {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .bcRouteView .platHeaderActions [data-bc-variant] {
-    padding: 0 17px;
-  }
-  .bcWorldsHead {
-    min-height: clamp(235px, 31svh, 340px);
-    gap: 14px;
-    margin-inline: -22px;
-    padding-left: 22px;
-  }
-  .bcWorldsHead > * {
-    padding: 0;
-  }
-  .bcWorldsHead:before {
-    background-position: calc(100% + 133px) center;
-    background-size: auto 122%;
-  }
-  .bcWorldsHead:after {
-    background:
-      linear-gradient(90deg, #09080eee, #09080ea8 44%, #09080e27 94%),
-      linear-gradient(180deg, #09080e5e, transparent, #09080ef7);
-  }
-  .bcWorldsHead .platCatalogTitle h1 {
-    font-size: clamp(37px, 9.83vw, 62px);
-  }
-  .bcRouteView .platAboutTitle {
-    font-size: clamp(42px, 11.2vw, 72px);
-  }
-  .bcRouteView .platAboutHero {
-    padding-top: 14px;
-  }
-  .bcRouteView .platAboutLead {
-    font-size: 17px;
-  }
-  .bcRouteView .platAboutBlock p:not(.platEyebrow) {
-    font-size: 16px;
-  }
-  .bcAboutActions {
-    gap: 10px 19px;
-  }
-  .bcRouteView .platFilters button {
-    font-size: clamp(11px, 3.1vw, 15px);
-    padding-inline: clamp(4px, 1.65vw, 11px);
-  }
-  .bcRouteView .platFilters > div {
-    width: 100%;
-    justify-content: space-between;
   }
   .bcRouteView .bcCommercePage .bcCommerceMain {
     padding-block: 12px 52px;
@@ -635,15 +425,6 @@ html .bcRouteView :is(.bcSiteRoot, .bcCommercePage) [data-bc-variant]:hover {
       url("/assets/arisa-v5/portrait390-FY5IQQPB.webp") right center / auto 100% no-repeat,
       #0c0913 !important;
   }
-  .bcAppShell .platFooter {
-    padding-block: 28px 22px;
-  }
-  .bcAppShell .platFooterMain {
-    gap: 24px 15px;
-  }
-  .bcAppShell .platFooterGroup nav > a {
-    min-height: 44px;
-  }
 }
 @media (max-width: 380px) {
   .bcRouteView:not([data-route="/"]) .platNav > a > span {
@@ -651,9 +432,6 @@ html .bcRouteView :is(.bcSiteRoot, .bcCommercePage) [data-bc-variant]:hover {
   }
   .bcRouteView .platNav > a:last-child {
     margin: 0;
-  }
-  .bcRouteView .platFilters button {
-    padding-inline: 4px;
   }
   .bcRouteView .spatialPage .spatialAbout .spatialActions {
     justify-content: start;
@@ -756,26 +534,23 @@ html .bcRouteView :is(.bcSiteRoot, .bcCommercePage) [data-bc-variant]:hover {
     isolation: isolate;
     overflow: hidden;
   }
-  html:not([data-reduced-motion="1"]) :is(.bcWorldsHead, .bcCommerceHero):before {
+  html:not([data-reduced-motion="1"]) .bcCommerceHero:before {
     animation: bcChapterFocus 2.1s cubic-bezier(0.23, 0.78, 0.29, 1) backwards;
   }
   html:not([data-reduced-motion="1"])
-    :is(.bcWorldsHead h1, .bcCommerceHero h1, .platAboutHero h1, .bcStudioHead h1, .bcSiteRoot .bcHero h1) {
+    :is(.bcCommerceHero h1, .bcStudioHead h1, .bcSiteRoot .bcHero h1) {
     animation: bcMountTitle 0.68s cubic-bezier(0.16, 0.82, 0.25, 1) backwards;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bcAppShell :is(.platBrand, .platFooter, .bcStudio, .spatialPage, .bcOwner) * {
+  .bcAppShell :is(.platBrand, .bcColophon, .bcStudio, .spatialPage, .bcOwner) * {
     transition: none !important;
     animation: none !important;
   }
 }
-html[data-reduced-motion="1"] .bcAppShell :is(.platBrand, .platFooter, .bcStudio, .spatialPage, .bcOwner) * {
+html[data-reduced-motion="1"] .bcAppShell :is(.platBrand, .bcColophon, .bcStudio, .spatialPage, .bcOwner) * {
   transition: none !important;
   animation: none !important;
-}
-.bcRouteView .spatialCatalogPage .platCatalogPage {
-  padding-top: 26px;
 }
 .bcRouteView .spatialPage .spatialMaterial h2 {
   letter-spacing: -0.04em;
@@ -798,9 +573,6 @@ html[data-reduced-motion="1"] .bcAppShell :is(.platBrand, .platFooter, .bcStudio
   font-weight: 570 !important;
 }
 @media (max-width: 760px) {
-  .bcRouteView .spatialCatalogPage .platCatalogPage {
-    padding-top: 0;
-  }
   .bcRouteView .bcSiteRoot .bcHero .glassStrong > :is(.bcLead, div:not(.bcHeroCopy)) {
     max-width: 100%;
   }
