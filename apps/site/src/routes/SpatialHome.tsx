@@ -285,7 +285,7 @@ export default function SpatialHome() {
           <nav className="spatialActions" aria-label="Другие разделы">
             <a className="platTextLink" href="/sites/">Сайты <span aria-hidden="true">↗</span></a>
             <a className="platTextLink" href="/about">О проекте <span aria-hidden="true">↗</span></a>
-            <a className="platTextLink" href="/support">Помощь <span aria-hidden="true">↗</span></a>
+            <a className="platTextLink" href="/games/">Игры <span aria-hidden="true">↗</span></a>
             <a className="platTextLink" href="/nexus-lab">Сцена короны <span aria-hidden="true">↗</span></a>
           </nav>
         </section>

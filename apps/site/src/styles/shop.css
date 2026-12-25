@@ -1,7 +1,7 @@
 .bcShop {
   --shop-wash: color-mix(in srgb, var(--plat-accent) 8%, transparent);
   --shop-rule: color-mix(in srgb, var(--plat-muted) 36%, transparent);
-  min-height: 82svh;
+  min-height: 100svh;
 }
 .bcShopContent {
   margin-inline: auto;

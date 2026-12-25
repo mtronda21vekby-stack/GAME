@@ -10,8 +10,26 @@ export function SpatialNavigator({category,onCategory,onGame,disabled,openSignal
   const [chapter,setChapter]=useState("Начало");
   useEffect(()=>{
     let raf=0;const sections=["spatial-start","spatial-games","spatial-transition","spatial-lab","spatial-sites","spatial-outro"],names=["Начало","Игры","Переход","Лаборатория","Сайты","Продолжение"];
-    const read=()=>{raf=0;let index=0;sections.forEach((id,i)=>{if((document.getElementById(id)?.getBoundingClientRect().top??Infinity)<innerHeight*.42)index=i;});setChapter(names[index]);};
-    const scroll=()=>{if(!raf)raf=requestAnimationFrame(read);};read();window.addEventListener("scroll",scroll,{passive:true});return()=>{window.removeEventListener("scroll",scroll);cancelAnimationFrame(raf);};
+    const read=()=>{
+      raf=0;
+      // With the short footer the final section cannot always reach the chapter marker.
+      const bottom=document.documentElement.scrollHeight-innerHeight;
+      const atEnd=bottom>0 && window.scrollY>=bottom-2;
+      let index=0;
+      sections.forEach((id,i)=>{
+        if((document.getElementById(id)?.getBoundingClientRect().top??Infinity)<innerHeight*.42)index=i;
+      });
+      setChapter(atEnd?names[names.length-1]:names[index]);
+    };
+    const scroll=()=>{if(!raf)raf=requestAnimationFrame(read);};
+    read();
+    window.addEventListener("scroll",scroll,{passive:true});
+    window.addEventListener("resize",scroll);
+    return()=>{
+      window.removeEventListener("scroll",scroll);
+      window.removeEventListener("resize",scroll);
+      cancelAnimationFrame(raf);
+    };
   },[]);
   function close(){setOpen(false);dialog.current?.close();opener.current?.focus({preventScroll:true});}
   useEffect(()=>{if(disabled&&open)close();},[disabled]);

@@ -162,6 +162,9 @@ html:has(.bcPageMenu[open]) {
   display: flex;
   align-items: center;
 }
+.bcRouteView:is([data-route="/"], [data-route="/spatial-preview"]) + .bcColophon button {
+  display: none;
+}
 .bcColophon {
   background: var(--plat-bg);
   color: var(--plat-muted);
