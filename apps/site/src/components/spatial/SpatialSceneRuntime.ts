@@ -31,7 +31,7 @@ import { SpatialRefraction, SPATIAL_NATIVE_WARMUP_SIZE } from "./SpatialRefracti
 import { exposureAt } from "../../studio/transfer";
 import { labGesture, labSurface } from "./labSurface";
 import { ScrollJourney, SurfaceMotion, SPATIAL_TIMING } from "./spatialMotion";
-import { WORLD_ACCENTS, spatialProgress } from "./spatialState";
+import { ALL_WORLD_INDICES, WORLD_ACCENTS, spatialProgress } from "./spatialState";
 
 const COMPACT_PRESET = { ...QUALITY_PRESETS.low, dprCap:SPATIAL_ATMOSPHERE_QUALITY.mobile.dpr, antialias:true };
 const DESKTOP_PRESET = { ...QUALITY_PRESETS.high, dprCap:SPATIAL_ATMOSPHERE_QUALITY.desktop.dpr };
@@ -61,7 +61,7 @@ export class SpatialSceneRuntime {
   private readonly anatomyLight = new THREE.SpotLight(0xe4daf9,55,11,.34,.8,2);
   private readonly spineLight = new THREE.SpotLight(0xcab5ff,0,14,.32,.85,2);
   private readonly lightAim = new THREE.Vector3();
-  private readonly gallery:SpatialGalleryStage;
+  private readonly gallery?:SpatialGalleryStage;
   private axisHeight=1;
   private readonly flight=new SpatialFlight();
   private readonly exhibits=new THREE.Group();
@@ -115,11 +115,14 @@ export class SpatialSceneRuntime {
   private paused=false; private inView=true; private disposed=false;
 
   constructor(private readonly options:SceneOptions, initial?:SculptureDownload) {
-    this.gallery=new SpatialGalleryStage(options.stage,this.exhibits,this.requestFrame);
+    if(options.stage.querySelector(".spatialGameGrid")){
+      this.gallery=new SpatialGalleryStage(options.stage,this.exhibits,this.requestFrame);
+    }
     this.atmosphere=new SpatialAtmosphere(this.compact);
     this.atmosphere.setQuality(this.compact,this.reduced);
     this.cloth=new SpatialCloth(this.compact);this.cloth.setQuality(this.compact,this.reduced);
-    this.scene.add(this.brand,this.atmosphere,this.cloth,this.flight,this.exhibits);
+    this.scene.add(this.brand,this.atmosphere,this.cloth,this.flight);
+    if(this.gallery)this.scene.add(this.exhibits);
     try {
       const preset=this.compact?COMPACT_PRESET:DESKTOP_PRESET;
       this.bufferCap=Math.min(this.constrained?1:Infinity,preset.dprCap);
@@ -396,7 +399,7 @@ export class SpatialSceneRuntime {
       // the old framebuffer handles in the new context is INVALID_OPERATION.
       this.scene.environment=null;this.environment?.dispose();this.environment=undefined;
       this.bloom?.dispose();this.bloom=undefined;
-      this.gallery.clear();this.markWarm=false;
+      this.gallery?.clear();this.markWarm=false;
       this.options.stage.dataset.contextState="lost";this.options.onStatus("fallback");
     }else if(this.contextLost&&!this.restoring){void this.restoreContext();}
   };
@@ -443,7 +446,7 @@ export class SpatialSceneRuntime {
     // ResizeObserver cannot see that swap, so rebind the actual article nodes.
     const replaced=visibleGames.length!==this.worldIndices.length||visibleGames.some((id,i)=>id!==this.worldIndices[i]);
     this.worldIndices=visibleGames;
-    if(replaced)this.resize();
+    if(replaced&&this.gallery)this.resize();
     this.desiredAccent.set(WORLD_ACCENTS[selected]??WORLD_ACCENTS[0]);this.requestFrame();
   }
   setDetailOpen(open:boolean){
@@ -455,7 +458,7 @@ export class SpatialSceneRuntime {
       this.cancelGrab();this.clearPointer();this.releaseOptics();
     }
     this.budget.suspend(this.budgetInactive(),frameLoop.now());
-    this.gallery.invalidate();
+    this.gallery?.invalidate();
     if(!open)this.onScroll();
     this.requestFrame();
   }
@@ -492,7 +495,7 @@ export class SpatialSceneRuntime {
     if(paused){this.cancelGrab();this.struckAt=-Infinity;}
     this.paused=paused;
     this.updateMotionHold();this.budget.suspend(this.budgetInactive(),frameLoop.now());
-    this.gallery.invalidate();
+    this.gallery?.invalidate();
     if(paused)this.cloth.resetInteraction();else this.onScroll();
     this.stop();this.requestFrame();
   }
@@ -500,7 +503,7 @@ export class SpatialSceneRuntime {
   private installObservers(){
     this.resizeObserver=new ResizeObserver(()=>this.resize());
     this.resizeObserver.observe(this.options.host);this.resizeObserver.observe(this.options.stage);
-    for(const selector of [".spatialBrandSlot",".spatialClothControl",".spatialGameGrid"]){
+    for(const selector of [".spatialBrandSlot",".spatialClothControl",".spatialGameGrid",".spatialOcean"]){
       const element=this.options.stage.querySelector(selector);if(element)this.resizeObserver.observe(element);
     }
     this.intersectionObserver=new IntersectionObserver(([entry])=>{this.inView=entry.isIntersecting;this.updateMotionHold();this.budget.suspend(this.budgetInactive(),frameLoop.now());if(this.inView)this.requestFrame();else{this.cancelGrab();this.releaseOptics();this.stop();}});
@@ -515,7 +518,7 @@ export class SpatialSceneRuntime {
     window.addEventListener("blur",this.onBlur);
     this.pointerQuery.addEventListener("change",this.clearPointer);
     window.addEventListener("pointermove",this.onPointer,{passive:false});document.addEventListener("visibilitychange",this.onVisibility);
-    window.addEventListener("spatialcasehandoff",this.onCaseHandoff);
+    if(this.gallery)window.addEventListener("spatialcasehandoff",this.onCaseHandoff);
     window.addEventListener(DAYLIGHT_FRAME,this.refreshExposure);
   }
   // iOS changes innerHeight repeatedly when the toolbar moves. Geometry is
@@ -533,7 +536,7 @@ export class SpatialSceneRuntime {
     // Otherwise the first visible work links a new program and forces a
     // synchronous GPU round trip in the middle of the steel passage.
     // Uploads and projection still wait for brandReady and proximity.
-    this.gallery.layout(this.viewportWidth,this.viewportHeight,this.compact,this.reduced);
+    this.gallery?.layout(this.viewportWidth,this.viewportHeight,this.compact,this.reduced);
     const box=this.options.stage.getBoundingClientRect();
     this.stageTop=box.top+window.scrollY;
     // Duration of the camera rail is independent of the static links below LAB.
@@ -553,20 +556,28 @@ export class SpatialSceneRuntime {
     this.clothSlot=this.options.stage.querySelector<HTMLElement>(".spatialClothControl")??undefined;
     const hero=this.options.stage.querySelector(".spatialHero")?.getBoundingClientRect();
     if(hero)this.heroHeight=hero.height;
-    const heading=this.options.stage.querySelector(".spatialGalleryHead")?.getBoundingClientRect();
+    const heading=this.options.stage.querySelector("#spatial-worlds")?.getBoundingClientRect();
     const about=this.options.stage.querySelector(".spatialIntro")?.getBoundingClientRect();
-    const panels=[...this.options.stage.querySelectorAll<HTMLElement>(".spatialGamePanel")].map(element=>element.getBoundingClientRect());
     const material=this.options.stage.querySelector(".spatialMaterial")?.getBoundingClientRect();
     const transition=this.options.stage.querySelector(".spatialTransition")?.getBoundingClientRect();
     const cloth=this.clothSlot?.getBoundingClientRect();
     this.clothAfter=cloth?cloth.top-pinOffset+window.scrollY-this.viewportHeight-1:0;
     const span=Math.max(1,this.stageHeight-this.viewportHeight);
     const at=(y:number)=>Math.max(0,Math.min(.98,(y+window.scrollY-this.stageTop)/span));
-    if(hero&&heading&&panels.length&&material)this.journeyStops={
+    // The first sea pose stays at the gate. Keep three reversible wave
+    // intervals and reserve the last third for the dive into LAB, even when
+    // search filters change or the catalog grows.
+    const crossings = this.gallery
+      ? [...this.options.stage.querySelectorAll<HTMLElement>(".spatialGamePanel")].map(element => {
+          const panel = element.getBoundingClientRect();
+          return at(panel.top + (panel.height - this.viewportHeight) * .5);
+        })
+      : heading ? [0, .22, .44, .66].map(t => at(heading.top + heading.height * t)) : [];
+    if(hero&&heading&&crossings.length&&material)this.journeyStops={
       about:about?at(about.top+about.height*.5-this.viewportHeight*.5):undefined,
       inspectionEnd:at(heading.top-hero.height),
       intro:at(heading.top-this.viewportHeight*.35),
-      projects:panels.map(panel=>at(panel.top+panel.height*.5-this.viewportHeight*.5)),
+      projects:crossings,
       exit:at((transition??material).top-this.viewportHeight*.18),
       lab:at(cloth?cloth.top-pinOffset+cloth.height*.5-this.viewportHeight*.5:material.top-this.viewportHeight*.18),
     };
@@ -620,7 +631,7 @@ export class SpatialSceneRuntime {
     this.clearPointer();
   };
   private clearPointer=()=>{
-    this.gallery.clearPointer();
+    this.gallery?.clearPointer();
     this.desiredPointer.x=this.desiredPointer.y=0;
     this.cloth.setHover(.5,.5,0);
     this.requestFrame();
@@ -659,7 +670,7 @@ export class SpatialSceneRuntime {
       this.desiredPointer.x=this.desiredPointer.y=0;this.requestFrame();return;
     }
     this.cloth.setHover(.5,.5,0);
-    if(event.target instanceof Element)this.gallery.pointer(event);
+    if(event.target instanceof Element)this.gallery?.pointer(event);
     if(this.compact||!this.viewportWidth||!this.viewportHeight)return;
     this.desiredPointer.x=(THREE.MathUtils.clamp(event.clientX/this.viewportWidth,0,1)-.5)*.85;
     this.desiredPointer.y=(THREE.MathUtils.clamp(event.clientY/this.viewportHeight,0,1)-.5)*.65;this.requestFrame();
@@ -713,7 +724,7 @@ export class SpatialSceneRuntime {
     if(this.paused&&amount>0&&amount<1&&this.options.host.closest("[inert]"))return;
     this.requestFrame();
   };
-  private onCaseHandoff=()=>{this.gallery.invalidate();this.requestFrame();};
+  private onCaseHandoff=()=>{this.gallery?.invalidate();this.requestFrame();};
   private onVisibility=()=>{
     this.budget.suspend(this.budgetInactive(),frameLoop.now());
     if(document.hidden){this.clearPointer();this.cancelGrab();this.releaseOptics();this.stop();}else this.requestFrame();
@@ -762,7 +773,7 @@ export class SpatialSceneRuntime {
       this.pointer.y=Math.abs(dy)<1e-5?this.desiredPointer.y:this.pointer.y+dy*pointerBlend;
     }
     if(!this.detailOpen){
-      const palette=spatialWorldBlend(this.progress,this.journeyStops,this.worldIndices);
+      const palette=spatialWorldBlend(this.progress,this.journeyStops,this.gallery ? this.worldIndices : ALL_WORLD_INDICES);
       this.desiredAccent.set(WORLD_ACCENTS[palette.from]??WORLD_ACCENTS[0]);
       this.paletteTarget.set(WORLD_ACCENTS[palette.to]??WORLD_ACCENTS[0]);
       this.desiredAccent.lerp(this.paletteTarget,palette.mix);
@@ -814,15 +825,16 @@ export class SpatialSceneRuntime {
         if(!this.markWarm&&scroll>=this.clothAfter-this.viewportHeight*.74){
           renderer.initTexture(this.cloth.mark.value);
           this.markWarm=true;
-        }else this.gallery.prepareNext(scroll,renderer);
+        }else this.gallery?.prepareNext(scroll,renderer);
       }
-      this.gallery.update(this.camera,this.paused?scroll:this.stageTop+this.progress*(this.stageHeight-this.viewportHeight),scroll,this.reduced,this.brandReady);
+      this.gallery?.update(this.camera,this.paused?scroll:this.stageTop+this.progress*(this.stageHeight-this.viewportHeight),scroll,this.reduced,this.brandReady);
     }
-    // Scale about the optical centre, preserving every homogeneous XY/W
-    // coordinate. The projected covers stay in front of the waves.
-    this.exhibits.scale.setScalar(.06);
-    this.exhibits.position.copy(this.camera.position).multiplyScalar(.94);
-    this.gallery.syncHandoff();
+    if(this.gallery){
+      // Scale about the optical centre to keep preview covers in front of the waves.
+      this.exhibits.scale.setScalar(.06);
+      this.exhibits.position.copy(this.camera.position).multiplyScalar(.94);
+      this.gallery.syncHandoff();
+    }
     const opticsTarget=!this.reduced&&!this.constrained&&!this.detailOpen&&this.budget.level===0&&!this.refraction?.snapshot().failed?1:0;
     if(this.reduced||this.constrained)this.opticsWeight=0;
     else this.opticsWeight+=(opticsTarget-this.opticsWeight)*-Math.expm1(-Math.max(0,delta)/180);
@@ -1018,7 +1030,7 @@ export class SpatialSceneRuntime {
     delete this.options.stage.dataset.runtimeQuality;delete this.options.stage.dataset.contextState;
     this.cloth.setOptics(null,1,1,0);this.cloth.setDepthOptics(null,this.camera.near,this.camera.far);this.refraction?.dispose();
     this.outro?.style.removeProperty("--settle");
-    this.options.stage.style.removeProperty("--spatial-hero-ui-opacity");this.gallery.dispose();this.atmosphere.dispose();this.cloth.dispose();this.bloom?.dispose();
+    this.options.stage.style.removeProperty("--spatial-hero-ui-opacity");this.gallery?.dispose();this.atmosphere.dispose();this.cloth.dispose();this.bloom?.dispose();
 
     this.options.stage.removeAttribute("data-open-sea");
     this.crown.dispose();this.flight.dispose();

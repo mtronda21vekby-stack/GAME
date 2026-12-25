@@ -52,7 +52,7 @@ export const SITE_ROUTES = [
   ...coreRoutes,
   {
     path: "/spatial-preview" as const,
-    component: SpatialHome,
+    component: () => React.createElement(SpatialHome, { exhibition: true }),
     metadata: {
       title: "BLACKCROWN — Пространство игровых миров",
       description: "Корона BLACKCROWN и реальные игры платформы в пространственной сцене.",

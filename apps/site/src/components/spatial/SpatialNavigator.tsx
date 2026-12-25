@@ -4,12 +4,12 @@ import { platformGames } from "../../lib/platformGames";
 import { SPATIAL_CATEGORIES } from "./spatialNavigation";
 import { DecodedText } from "./DecodedText";
 
-type Props={category:string;onCategory:(category:string)=>void;onGame:(index:number)=>void;disabled:boolean;openSignal:number};
-export function SpatialNavigator({category,onCategory,onGame,disabled,openSignal}:Props){
+type Props={chapterName:"Океан"|"Игры"|null;category:string;onCategory:(category:string)=>void;onGame:(index:number)=>void;disabled:boolean;openSignal:number};
+export function SpatialNavigator({chapterName,category,onCategory,onGame,disabled,openSignal}:Props){
   const [open,setOpen]=useState(false),[query,setQuery]=useState("");const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLInputElement>(null),opener=useRef<HTMLButtonElement>(null);
   const [chapter,setChapter]=useState("Начало");
   useEffect(()=>{
-    let raf=0;const sections=["spatial-start","spatial-games","spatial-transition","spatial-lab","spatial-sites","spatial-outro"],names=["Начало","Игры","Переход","Лаборатория","Сайты","Продолжение"];
+    let raf=0;const sections=["spatial-start","spatial-worlds","spatial-transition","spatial-lab","spatial-sites","spatial-outro"],names=["Начало",chapterName ?? "Лаборатория","Переход","Лаборатория","Сайты","Продолжение"];
     // Chapter anchors are in document space. Remeasure them only when
     // layout changes, leaving the scroll handler free of layout reads.
     const anchors=sections.map(id=>document.getElementById(id));
@@ -24,7 +24,7 @@ export function SpatialNavigator({category,onCategory,onGame,disabled,openSignal
     };
     const measure=()=>{
       const y=window.scrollY;
-      positions=anchors.map(node=>node?node.getBoundingClientRect().top+y:Infinity);
+      positions=anchors.map(node=>node?.getClientRects().length ? node.getBoundingClientRect().top+y : Infinity);
       height=innerHeight;
       bottom=document.documentElement.scrollHeight-height;
       if(raf)cancelAnimationFrame(raf);
@@ -43,7 +43,7 @@ export function SpatialNavigator({category,onCategory,onGame,disabled,openSignal
       window.removeEventListener("resize",measure);
       cancelAnimationFrame(raf);
     };
-  },[]);
+  },[chapterName]);
   function close(){setOpen(false);dialog.current?.close();opener.current?.focus({preventScroll:true});}
   useEffect(()=>{if(disabled&&open)close();},[disabled]);
   useEffect(()=>{if(openSignal)setOpen(true);},[openSignal]);
@@ -55,7 +55,7 @@ export function SpatialNavigator({category,onCategory,onGame,disabled,openSignal
     <nav className="spatialSceneNav" aria-label="Навигация по сцене" hidden={disabled}><button ref={opener} type="button" onClick={()=>setOpen(true)} aria-label="Открыть навигатор и поиск игр"><span className="spatialNavLabel">Меню</span><svg viewBox="0 0 24 14" width="24" height="14" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M0 3H24M0 11H24"/></svg><span className="spatialNavChapter">/ {chapter}</span></button><a href="#spatial-lab">LAB</a></nav>
     <dialog ref={dialog} className="spatialIndex" aria-label="Навигатор BLACKCROWN" onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===dialog.current)close();}}>
       <div className="spatialIndexFrame"><header><span>BLACKCROWN / НАВИГАЦИЯ</span><button type="button" onClick={close} aria-label="Закрыть навигатор">×</button></header>
-        <nav aria-label="Главы сайта"><button type="button" onClick={()=>jump("spatial-start")}>Начало</button><button type="button" onClick={()=>jump("spatial-games")}>Игры</button><button type="button" onClick={()=>jump("spatial-lab")}>Лаборатория</button><button type="button" onClick={()=>jump("spatial-sites")}>Сайты</button></nav>
+        <nav aria-label="Главы сайта"><button type="button" onClick={()=>jump("spatial-start")}>Начало</button>{chapterName && <button type="button" onClick={()=>jump("spatial-worlds")}>{chapterName}</button>}<button type="button" onClick={()=>jump("spatial-lab")}>Лаборатория</button><button type="button" onClick={()=>jump("spatial-sites")}>Сайты</button></nav>
         <nav aria-label="Разделы BLACKCROWN"><a href="/games/">Каталог игр</a><a href="/sites/">Все сайты</a><a href="/store">Магазин</a><a href="/about">О проекте</a><a href="/account">Профиль ↗</a></nav>
         <label className="spatialSearchLabel">Какой мир ищешь?<input ref={input} type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Игра, жанр или настроение" autoComplete="off"/></label>
         <div className="spatialIndexCategories" role="group" aria-label="Категории навигатора">{SPATIAL_CATEGORIES.map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>onCategory(c)}>{c==="Все игры"?"Все":c}</button>)}</div>

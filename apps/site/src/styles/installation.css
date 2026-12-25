@@ -42,10 +42,18 @@
 }
 .spatialHeroDock a { display:flex; align-items:center; gap:14px; min-height:48px; text-decoration:none; color:inherit; }
 .spatialHeroDock .enterWorlds { font-size:clamp(18px,4.6vw,26px); letter-spacing:-.04em; }
+.spatialHeroDock .installationPlay { min-width:44px; justify-content:flex-end; }
 .enterWorlds svg { width:26px; transition:transform .25s; }
 .enterWorlds:hover svg { transform:translateY(5px); }
 .installationPlay,.spatialLoad { font:11px var(--spatial-mono); letter-spacing:.04em; text-transform:uppercase; }
 .spatialLoad { display:flex; align-items:center; min-height:48px; }
+/* One short, unobstructed sea crossing. Only the separate exhibition needs
+   the original sequence of four long card slots. */
+.spatialOcean { position:relative; height:148svh; }
+@media (prefers-reduced-motion:reduce) { .spatialOcean { height:100svh; } }
+html[data-reduced-motion="1"] .spatialOcean { height:100svh; }
+[data-scene-state=fallback] .spatialOcean,
+[data-scene-state=fallback] .spatialOcean + .spatialTransition { display:none; }
 .spatialGallerySection { position:relative; }
 .spatialGalleryHead, #spatial-games, #spatial-intro { position:absolute; top:0; left:0; }
 .spatialGameGrid { padding-block:14svh; }

@@ -18,7 +18,7 @@ import { SpatialNavigator } from "../components/spatial/SpatialNavigator";
 const SpatialScene = React.lazy(() => import("../components/spatial/SpatialScene"));
 
 
-export default function SpatialHome() {
+export default function SpatialHome({ exhibition = false }: { exhibition?: boolean }) {
   const stageRef = React.useRef<HTMLElement>(null);
   const sceneRef = React.useRef<SpatialSceneHandle>(null);
   const [initialView] = React.useState(() => (spatialCaseIndex(window.location.hash)!==undefined?spatialCaseOrigin(window.history.state):undefined)??readSpatialReturn(window.history.state, window.location.pathname));
@@ -61,6 +61,9 @@ export default function SpatialHome() {
   const [navigatorSignal,setNavigatorSignal]=React.useState(0);
   const panelOrigin = React.useRef<PanelOrigin | null>(null);
   const [sceneStatus, setSceneStatus] = React.useState<"loading" | "ready" | "fallback">("loading");
+  const seaUnavailable = !exhibition && sceneStatus === "fallback";
+  // Keep the closing animation mounted, but don't download a game cover on entry.
+  const [detailLoaded, setDetailLoaded] = React.useState(exhibition || detailIndex !== null);
   const [load,setLoad]=React.useState({complete:0,total:0,phase:"download"});
   const onProgress = React.useCallback((complete:number,total:number,phase="download") => setLoad({complete,total,phase}), []);
   const closeDetail = React.useCallback(() => {
@@ -93,9 +96,10 @@ export default function SpatialHome() {
     const {hash,top}=linkedChapter.current;
     linkedChapter.current=null;
     if(sceneStatus==="fallback" && location.hash===hash && Math.abs(scrollY-top)<2){
-      document.getElementById(hash.slice(1))?.scrollIntoView({behavior:"instant"});
+      const target = hash === "#spatial-worlds" && !exhibition ? "spatial-lab" : hash.slice(1);
+      document.getElementById(target)?.scrollIntoView({behavior:"instant"});
     }
-  },[sceneStatus]);
+  },[sceneStatus,exhibition]);
   React.useLayoutEffect(() => {
     let timer = 0;
     const restoration=window.history.scrollRestoration;window.history.scrollRestoration="manual";
@@ -157,7 +161,7 @@ export default function SpatialHome() {
     const originIndex=saved?.worldIndex??index;
     if(recordHistory){const root=saved??{...view.current,worldIndex:index,scrollY:window.scrollY};pageScroll.current=root.scrollY;if(!replacing)rememberSpatialReturn(window.history,entryPath.current,root);writeSpatialCase(window.history,window.location,index,root,replacing);}
     detailCommand.current={open:true,index};detailIndexRef.current=index;
-    setWorldIndex(originIndex);setDetailIndex(index);
+    setDetailLoaded(true);setWorldIndex(originIndex);setDetailIndex(index);
     const panel = [...document.querySelectorAll<HTMLElement>(`.spatialGamePanel[data-game-id="${platformGames[originIndex].id}"]`)].find(element => element.getClientRects().length && getComputedStyle(element).visibility !== "hidden");
     const box = (panel?.querySelector(".spatialPanelMedia") ?? panel)?.getBoundingClientRect();
     panelOrigin.current = box ? { gameId: platformGames[originIndex].id, left: box.left, top: box.top, width: box.width, height: box.height, viewportWidth: window.innerWidth, viewportHeight: window.innerHeight } : null;
@@ -171,6 +175,7 @@ export default function SpatialHome() {
     else{clearSpatialCase(window.history,window.location);setDetailOpen(false);}
   }
   function navigateGame(index:number){
+    if (!exhibition) return openDetail(index);
     setWorldIndex(index);requestAnimationFrame(()=>{const el=document.querySelector<HTMLElement>(`[data-game-id="${platformGames[index].id}"]`);el?.scrollIntoView({block:"center",behavior:"instant"});});
   }
 
@@ -202,7 +207,7 @@ export default function SpatialHome() {
       <PlatformHeader />
       <a className="bcMobileSites" href="/sites/">Сайты</a>
       <main id="spatial-main">
-        <section className="spatialJourney" ref={stageRef} aria-label="Игровые миры BLACKCROWN">
+        <section className="spatialJourney" ref={stageRef} aria-label={exhibition ? "Игровые миры BLACKCROWN" : "BLACKCROWN"}>
           <div className="spatialCanvasSticky">
             <SpatialPoster />
             {sceneStarted && <React.Suspense fallback={null}><SpatialScene crownMetal={crownMetal} ref={sceneRef} stageRef={stageRef} worldIndex={detailIndex??worldIndex} visibleGames={visibleGames} detailOpen={detailOpen} detailFocus={detailFocus} paused={paused || behindIntro} onStatus={setSceneStatus} onProgress={onProgress} /></React.Suspense>}
@@ -231,9 +236,9 @@ export default function SpatialHome() {
               )}
               <div className="spatialBrandSlot" aria-hidden="true"><SculpturePlate priority={sceneStarted} /></div>
               <div className="spatialHeroDock">
-                <a href="#spatial-worlds" className="enterWorlds">
+                <a href={seaUnavailable ? "#spatial-lab" : "#spatial-worlds"} className="enterWorlds">
                   <svg viewBox="0 0 32 54" width="32" height="54" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M16 1V50M2 36L16 51L30 36"/></svg>
-                  Коллекция игр
+                  {exhibition ? "Коллекция игр" : seaUnavailable ? "К лаборатории" : "К океану"}
                 </a>
                 <button className="bcReplayIntro" type="button" onClick={replay} aria-label="Повторить сцену с Норой">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.2 7.1M3 4v7h7"/><path d="M10 8.5v7l5-3.5z" fill="currentColor" stroke="none"/></svg>
@@ -241,18 +246,25 @@ export default function SpatialHome() {
                 </button>
                 {sceneStatus!=="fallback"&&load.phase!=="complete"
                   ? <div className="spatialLoad" role="status"><span className="installationText">Загрузка скульптуры</span>{load.total?Math.min(99,Math.round(load.complete/load.total*100))+"%":"···"}</div>
-                  : <a className="installationPlay" href={platformGames[0].href}>Ballcrown ↗</a>}
+                  : exhibition ? <a className="installationPlay" href={platformGames[0].href}>Ballcrown ↗</a>
+                  : <a className="installationPlay" href="/games/">Игры ↗</a>}
               </div>
             </section>
-            <section className="spatialGallerySection" id="spatial-worlds" aria-labelledby="spatial-world-title">
-              <span id="spatial-games"/><span id="spatial-intro"/>
-              <div className="spatialGalleryHead"><h2 className="installationText" id="spatial-world-title">Игры BLACKCROWN</h2></div>
-              <GamePanelGrid loadCovers={sceneStarted} selected={worldIndex} visible={visibleGames} onOpen={openDetail}/>
-              <div className="spatialGalleryFoot">
-                {category!=="Все игры"&&<button type="button" onClick={()=>changeCategory("Все игры")}>{category} ×</button>}
-                <a href="/games/">Весь каталог ↗</a>
-              </div>
-            </section>
+            {exhibition ? (
+              <section className="spatialGallerySection" id="spatial-worlds" aria-labelledby="spatial-world-title">
+                <span id="spatial-games"/><span id="spatial-intro"/>
+                <div className="spatialGalleryHead"><h2 className="installationText" id="spatial-world-title">Игры BLACKCROWN</h2></div>
+                <GamePanelGrid loadCovers={sceneStarted} selected={worldIndex} visible={visibleGames} onOpen={openDetail}/>
+                <div className="spatialGalleryFoot">
+                  {category!=="Все игры"&&<button type="button" onClick={()=>changeCategory("Все игры")}>{category} ×</button>}
+                  <a href="/games/">Весь каталог ↗</a>
+                </div>
+              </section>
+            ) : (
+              <section className="spatialOcean" id="spatial-worlds" aria-label="Океан">
+                <span id="spatial-games" /><span id="spatial-intro" />
+              </section>
+            )}
             <section className="spatialTransition" id="spatial-transition" aria-labelledby="spatial-transition-title">
               <div><h2 id="spatial-transition-title" className="spatialEyebrow">03 &nbsp; / &nbsp; Погружение</h2>
               </div>
@@ -299,9 +311,9 @@ export default function SpatialHome() {
           </nav>
         </section>
       </main>
-      <SpatialNavigator category={category} onCategory={changeCategory} onGame={navigateGame} disabled={detailOpen} openSignal={navigatorSignal}/>
+      <SpatialNavigator chapterName={exhibition ? "Игры" : seaUnavailable ? null : "Океан"} category={category} onCategory={changeCategory} onGame={navigateGame} disabled={detailOpen} openSignal={navigatorSignal}/>
       <button className="spatialMotionToggle" type="button" aria-pressed={paused} aria-label={paused ? "Продолжить движение сцены" : "Пауза движения сцены"} onClick={togglePause}><span aria-hidden="true">{paused ? "▷" : "Ⅱ"}</span><span>{paused ? "Продолжить" : "Пауза"}</span></button>
-      {sceneStarted && <GameDetail open={detailOpen} origin={panelOrigin.current} game={detailGame} canCycle={visibleGames.length > 1} paused={paused} onTogglePause={togglePause} onClosing={startClosingDetail} onClose={closeDetail} onRequestClose={requestCloseDetail} onSearch={()=>{searchAfterClose.current=true;requestCloseDetail();}} onPrevious={() => step(-1)} onNext={() => step(1)}/>}
+      {sceneStarted && detailLoaded && <GameDetail exhibition={exhibition} open={detailOpen} origin={panelOrigin.current} game={detailGame} canCycle={visibleGames.length > 1} paused={paused} onTogglePause={togglePause} onClosing={startClosingDetail} onClose={closeDetail} onRequestClose={requestCloseDetail} onSearch={()=>{searchAfterClose.current=true;requestCloseDetail();}} onPrevious={() => step(-1)} onNext={() => step(1)}/>}
     </div>
   );
 }

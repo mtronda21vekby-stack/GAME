@@ -10,14 +10,14 @@ import { spatialCaseIndex } from "./spatialHistory";
 import "./spatialDetail.css";
 
 export type { PanelOrigin } from "./detailTransition";
-type Props = { open: boolean; origin?: PanelOrigin | null; game: PlatformGame; canCycle: boolean; paused: boolean; onTogglePause: () => void; onClosing?: () => void; onClose: () => void; onRequestClose:()=>void;onSearch:()=>void;onPrevious: () => void; onNext: () => void };
+type Props = { exhibition?: boolean; open: boolean; origin?: PanelOrigin | null; game: PlatformGame; canCycle: boolean; paused: boolean; onTogglePause: () => void; onClosing?: () => void; onClose: () => void; onRequestClose:()=>void;onSearch:()=>void;onPrevious: () => void; onNext: () => void };
 type ReturnProjection = { element:HTMLElement; local:MediaRect; anchor:{left:number;top:number}; scrollX:number;scrollY:number; viewportWidth:number;viewportHeight:number;gameId:string };
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 // Crop/reveal and four projective corners share one interruptible clock.
 const rest = DETAIL_REST;
 
 /** Native modal, with one interruptible poster/crop/reveal clock. */
-export function GameDetail({ open, origin, game, canCycle, paused, onTogglePause, onClosing, onClose, onRequestClose,onSearch,onPrevious, onNext }: Props) {
+export function GameDetail({ exhibition = true, open, origin, game, canCycle, paused, onTogglePause, onClosing, onClose, onRequestClose,onSearch,onPrevious, onNext }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const mediaRef = useRef<HTMLElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
@@ -300,9 +300,9 @@ export function GameDetail({ open, origin, game, canCycle, paused, onTogglePause
 
   return <dialog id="spatial-game-detail" ref={dialogRef} className="spatialDetail" data-game-id={visualGame.id} data-paused={paused} data-media-arrived={arrived} data-phase={closingVisual ? "closing" : undefined} aria-hidden={closingVisual || undefined} aria-labelledby="spatial-detail-title" aria-describedby="spatial-detail-description" onCancel={event => { event.preventDefault(); onRequestClose(); }} onClick={event=>{if(event.target===dialogRef.current)onRequestClose();}} onKeyDown={event=>{if(!canCycle||event.target instanceof HTMLInputElement)return;if(event.key==="ArrowLeft"){event.preventDefault();onPrevious();}if(event.key==="ArrowRight"){event.preventDefault();onNext();}}}>
     <div className="spatialCaseOptics" aria-hidden="true"><i/><i/></div>
-    <nav className="spatialCaseNav" aria-label="Навигация BLACKCROWN в кейсе"><button type="button" onClick={onRequestClose}>Игры</button><a href="/store">Магазин</a><a href="/about">О проекте</a><a href="/account">Профиль ↗</a></nav>
+    <nav className="spatialCaseNav" aria-label="Навигация BLACKCROWN в кейсе">{exhibition ? <button type="button" onClick={onRequestClose}>Игры</button> : <a href="/games/">Игры</a>}<a href="/store">Магазин</a><a href="/about">О проекте</a><a href="/account">Профиль ↗</a></nav>
     <div className="spatialDetailFrame">
-    <div className="spatialDetailTop"><span>BLACKCROWN / <DecodedText text={visualGame.genre} token={visualGame.id}/></span><div className="spatialDetailTools"><button className="spatialDetailPause" type="button" aria-pressed={paused} aria-label={paused ? "Продолжить сцену" : "Пауза сцены"} onClick={onTogglePause}>{paused ? "▷" : "Ⅱ"}</button><button ref={closeRef} type="button" onClick={onRequestClose} aria-label="Закрыть панель и вернуться к выбранной игре"><span aria-hidden="true">×</span></button></div></div>
+    <div className="spatialDetailTop"><span>BLACKCROWN / <DecodedText text={visualGame.genre} token={visualGame.id}/></span><div className="spatialDetailTools"><button className="spatialDetailPause" type="button" aria-pressed={paused} aria-label={paused ? "Продолжить сцену" : "Пауза сцены"} onClick={onTogglePause}>{paused ? "▷" : "Ⅱ"}</button><button ref={closeRef} type="button" onClick={onRequestClose} aria-label={exhibition ? "Закрыть панель и вернуться к выбранной игре" : "Закрыть панель и вернуться к сцене"}><span aria-hidden="true">×</span></button></div></div>
     <div className="spatialDetailInner">
       <figure className="spatialDetailMedia" ref={mediaRef} onPointerDown={e=>{if(e.pointerType==="touch")swipe.current={x:e.clientX,y:e.clientY};}} onPointerCancel={()=>swipe.current=null} onPointerUp={e=>{const start=swipe.current;swipe.current=null;if(!start||!canCycle)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.abs(dx)>55&&Math.abs(dy)<35){if(dx<0)onNext();else onPrevious();}}}><CaseMedia game={visualGame} open={open && arrived} paused={paused} onPosterLoad={paintSurface}/><div className="spatialHandoffTitle" aria-hidden="true"><span>{visualGame.status}</span><strong>{visualGame.title}</strong></div></figure>
       <div className="spatialDetailBody">
@@ -312,7 +312,7 @@ export function GameDetail({ open, origin, game, canCycle, paused, onTogglePause
       </div>
       <div className="spatialDetailInformation" ref={informationRef}>
         <div className="spatialDetailDescription"><p id="spatial-detail-description"><DecodedText text={visualGame.description} token={visualGame.id}/></p><dl className="spatialCaseFacts"><div><dt>Жанр</dt><dd>{visualGame.genre}</dd></div><div><dt>Доступ</dt><dd>{visualGame.status}</dd></div><div><dt>Об игре</dt><dd>{visualGame.detail}</dd></div></dl></div>
-        <div className="spatialDetailLinks"><a href={visualGame.href}>{visualGame.id === "crown-front" ? "Открыть альфу" : "Играть в " + visualGame.title}<span aria-hidden="true">↗</span></a><a className="spatialCaseHelp" href="/support">Помощь с игрой <span aria-hidden="true">↗</span></a><button type="button" onClick={onRequestClose}>← К галерее</button></div>
+        <div className="spatialDetailLinks"><a href={visualGame.href}>{visualGame.id === "crown-front" ? "Открыть альфу" : "Играть в " + visualGame.title}<span aria-hidden="true">↗</span></a><a className="spatialCaseHelp" href="/support">Помощь с игрой <span aria-hidden="true">↗</span></a><button type="button" onClick={onRequestClose}>← {exhibition ? "К галерее" : "К сцене"}</button></div>
       </div>
       <div className="spatialDetailBottom"><button type="button" aria-label="← Предыдущая игра" disabled={!canCycle} onClick={() => { if (phase.current === "open" || phase.current === "opening") onPrevious(); }}>← Предыдущая</button><span aria-hidden="true">/</span><button type="button" aria-label="Следующая игра →" disabled={!canCycle} onClick={() => { if (phase.current === "open" || phase.current === "opening") onNext(); }}>Следующая →</button></div>
       <button className="spatialCaseSearch" type="button" onClick={onSearch}>Найти другой мир <span aria-hidden="true">⌕</span></button>

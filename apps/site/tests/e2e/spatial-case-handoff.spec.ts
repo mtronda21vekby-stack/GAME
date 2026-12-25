@@ -4,7 +4,7 @@ import {installApiAdapter} from "./apiAdapter";
 test("@off case poster arrives before preview; failed preview recovers on healthy Next",async({page})=>{
   await installApiAdapter(page);
   await page.route("**/media/game-previews/ballcrown.webm",route=>route.fulfill({status:404,body:"missing preview"}));
-  await page.goto("/");
+  await page.goto("/spatial-preview");
   await page.getByRole("button",{name:"Об игре Ballcrown",exact:true}).click();
   const detail=page.locator("#spatial-game-detail");
   await expect(detail).toHaveAttribute("data-media-arrived","false");
@@ -21,7 +21,7 @@ test("@off case poster arrives before preview; failed preview recovers on health
 
 test("@off rapid Back/Forward retargets one case and reduced motion restores its source",async({page})=>{
   await installApiAdapter(page);
-  await page.goto("/");
+  await page.goto("/spatial-preview");
   const opener=page.getByRole("button",{name:"Об игре Quiet Valley",exact:true});
   await opener.click();
   await expect(page).toHaveURL(/#game\/quiet-valley$/);
@@ -40,7 +40,7 @@ test("@off rapid Back/Forward retargets one case and reduced motion restores its
 });
 
 test("@off rapid pointer Next retargets during its related-case fade",async({page})=>{
-  await installApiAdapter(page);await page.goto("/");
+  await installApiAdapter(page);await page.goto("/spatial-preview");
   await page.getByRole("button",{name:"Об игре Ballcrown",exact:true}).click();
   const detail=page.locator("#spatial-game-detail");
   await expect(detail).toHaveAttribute("data-media-arrived","true");
@@ -52,7 +52,7 @@ test("@off rapid pointer Next retargets during its related-case fade",async({pag
 });
 
 test("@off closing case holds native chrome and copy through the outgoing ghost",async({page})=>{
-  await installApiAdapter(page);await page.goto("/");
+  await installApiAdapter(page);await page.goto("/spatial-preview");
   const opener=page.getByRole("button",{name:"Об игре Quiet Valley",exact:true});
   await opener.click();
   const detail=page.locator("#spatial-game-detail"),root=page.locator(".spatialPage");
@@ -74,7 +74,7 @@ test("@off closing case holds native chrome and copy through the outgoing ghost"
 
 test("@off closing a preview releases its media even if the old node is retained",async({page})=>{
   await installApiAdapter(page);
-  await page.goto("/");
+  await page.goto("/spatial-preview");
   expect(await page.locator("video").count()).toBe(0);
   await page.getByRole("button",{name:"Об игре Ballcrown",exact:true}).click();
   const preview=page.locator("#spatial-game-detail video");
@@ -91,7 +91,7 @@ test("@off closing a preview releases its media even if the old node is retained
 
 test("@off focus restoration must not centre a partly visible neighbour",async({page})=>{
   await installApiAdapter(page);
-  await page.goto("/");
+  await page.goto("/spatial-preview");
   const neighbour=page.locator('[data-game-id="evofish"] .spatialPanelPrimary');
   await neighbour.evaluate(()=>{
     document.querySelector(".spatialGamePanel")!.scrollIntoView({block:"center",behavior:"instant"});
