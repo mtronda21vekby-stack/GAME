@@ -1,4 +1,5 @@
 import React from "react";
+import { MotionStudio } from "../motion/MotionStudio";
 import { mountOrbitControl } from "../motion/orbitControl";
 import { mountTiltControl } from "../motion/tiltControl";
 import "../motion/tilt.css";
@@ -72,7 +73,7 @@ export default function SpatialHome({ exhibition = false }: { exhibition?: boole
   const [navigatorSignal,setNavigatorSignal]=React.useState(0);
   const panelOrigin = React.useRef<PanelOrigin | null>(null);
   const [sceneStatus, setSceneStatus] = React.useState<"loading" | "ready" | "fallback">("loading");
-  const seaUnavailable = !exhibition && sceneStatus === "fallback";
+  const [studioOpen, setStudioOpen] = React.useState(false);
   // Keep the closing animation mounted, but don't download a game cover on entry.
   const [detailLoaded, setDetailLoaded] = React.useState(exhibition || detailIndex !== null);
   const [load,setLoad]=React.useState({complete:0,total:0,phase:"download"});
@@ -107,7 +108,7 @@ export default function SpatialHome({ exhibition = false }: { exhibition?: boole
     const {hash,top}=linkedChapter.current;
     linkedChapter.current=null;
     if(sceneStatus==="fallback" && location.hash===hash && Math.abs(scrollY-top)<2){
-      const target = hash === "#spatial-worlds" && !exhibition ? "spatial-lab" : hash.slice(1);
+      const target = hash.slice(1);
       document.getElementById(target)?.scrollIntoView({behavior:"instant"});
     }
   },[sceneStatus,exhibition]);
@@ -213,7 +214,7 @@ export default function SpatialHome({ exhibition = false }: { exhibition?: boole
   }
 
   return (
-    <div className="spatialPage platPage" data-scene-state={sceneStatus} data-tilt-paused={paused || detailOpen || undefined} data-detail-open={detailOpen} data-site-build={import.meta.env.VITE_APP_COMMIT} onClickCapture={releaseBeforeGame}>
+    <div className="spatialPage platPage" data-scene-state={sceneStatus} data-tilt-paused={paused || detailOpen || studioOpen || undefined} data-detail-open={detailOpen} data-site-build={import.meta.env.VITE_APP_COMMIT} onClickCapture={releaseBeforeGame}>
       <a className="platSkip" href="#spatial-main">К содержимому</a>
       <PlatformHeader />
       <div ref={tiltRef} className="bcTilt" hidden />
@@ -222,7 +223,7 @@ export default function SpatialHome({ exhibition = false }: { exhibition?: boole
         <section className="spatialJourney" ref={stageRef} aria-label={exhibition ? "Игровые миры BLACKCROWN" : "BLACKCROWN"}>
           <div className="spatialCanvasSticky">
             <SpatialPoster />
-            {sceneStarted && <React.Suspense fallback={null}><SpatialScene crownMetal={crownMetal} ref={sceneRef} stageRef={stageRef} worldIndex={detailIndex??worldIndex} visibleGames={visibleGames} detailOpen={detailOpen} detailFocus={detailFocus} paused={paused || behindIntro} onStatus={setSceneStatus} onProgress={onProgress} /></React.Suspense>}
+            {sceneStarted && <React.Suspense fallback={null}><SpatialScene crownMetal={crownMetal} ref={sceneRef} stageRef={stageRef} worldIndex={detailIndex??worldIndex} visibleGames={visibleGames} detailOpen={detailOpen} detailFocus={detailFocus} paused={paused || behindIntro || studioOpen} onStatus={setSceneStatus} onProgress={onProgress} /></React.Suspense>}
             <div className="spatialVignette" aria-hidden="true" />
           </div>
           <div className="spatialJourneyContent">
@@ -248,9 +249,9 @@ export default function SpatialHome({ exhibition = false }: { exhibition?: boole
               )}
               <div className="spatialBrandSlot" aria-hidden="true"><SculpturePlate priority={sceneStarted} /></div>
               <div className="spatialHeroDock">
-                <a href={seaUnavailable ? "#spatial-lab" : "#spatial-worlds"} className="enterWorlds">
+                <a href="#spatial-worlds" className="enterWorlds">
                   <svg viewBox="0 0 32 54" width="32" height="54" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M16 1V50M2 36L16 51L30 36"/></svg>
-                  {exhibition ? "Коллекция игр" : seaUnavailable ? "К лаборатории" : "К океану"}
+                  {exhibition ? "Коллекция игр" : "К океану"}
                 </a>
                 <button className="bcReplayIntro" type="button" onClick={replay} aria-label="Повторить сцену с Норой">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.2 7.1M3 4v7h7"/><path d="M10 8.5v7l5-3.5z" fill="currentColor" stroke="none"/></svg>
@@ -273,7 +274,8 @@ export default function SpatialHome({ exhibition = false }: { exhibition?: boole
                 </div>
               </section>
             ) : (
-              <section className="spatialOcean" id="spatial-worlds" aria-label="Океан">
+              <section className="spatialOcean bcOceanHost" id="spatial-worlds" aria-label="Океан">
+                <MotionStudio onBusy={setStudioOpen} />
                 <span id="spatial-games" /><span id="spatial-intro" />
               </section>
             )}
@@ -281,7 +283,7 @@ export default function SpatialHome({ exhibition = false }: { exhibition?: boole
               <div><h2 id="spatial-transition-title" className="spatialEyebrow">03 &nbsp; / &nbsp; Погружение</h2>
               </div>
             </section>
-            <StudioPortal paused={paused}>
+            <StudioPortal paused={paused || studioOpen}>
             <section className="spatialMaterial" aria-labelledby="spatial-material-title">
               <div className="spatialMaterialCopy">
                 <p className="spatialEyebrow">04 / BLACKCROWN LAB</p>
@@ -323,7 +325,7 @@ export default function SpatialHome({ exhibition = false }: { exhibition?: boole
           </nav>
         </section>
       </main>
-      <SpatialNavigator chapterName={exhibition ? "Игры" : seaUnavailable ? null : "Океан"} category={category} onCategory={changeCategory} onGame={navigateGame} disabled={detailOpen} openSignal={navigatorSignal}/>
+      <SpatialNavigator chapterName={exhibition ? "Игры" : "Океан"} category={category} onCategory={changeCategory} onGame={navigateGame} disabled={detailOpen || studioOpen} openSignal={navigatorSignal}/>
       <button className="spatialMotionToggle" type="button" aria-pressed={paused} aria-label={paused ? "Продолжить движение сцены" : "Пауза движения сцены"} onClick={togglePause}><span aria-hidden="true">{paused ? "▷" : "Ⅱ"}</span><span>{paused ? "Продолжить" : "Пауза"}</span></button>
       {sceneStarted && detailLoaded && <GameDetail exhibition={exhibition} open={detailOpen} origin={panelOrigin.current} game={detailGame} canCycle={visibleGames.length > 1} paused={paused} onTogglePause={togglePause} onClosing={startClosingDetail} onClose={closeDetail} onRequestClose={requestCloseDetail} onSearch={()=>{searchAfterClose.current=true;requestCloseDetail();}} onPrevious={() => step(-1)} onNext={() => step(1)}/>}
     </div>

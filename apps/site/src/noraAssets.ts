@@ -1,6 +1,6 @@
 // Content-addressed files from the Nora player build. The HTML preloader
 // and the interactive player must request the same module and cover.
-export const playerURL = "/assets/arisa-v5/intro-JR32UEI2.js";
+export const playerURL = "/assets/arisa-v5/intro-glass-99e580d13d6c.js";
 export const noraPosters = {
   night: [
     "/assets/arisa-v5/cover390-HPLUTBSM.webp",

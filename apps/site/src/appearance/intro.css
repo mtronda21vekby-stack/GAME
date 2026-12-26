@@ -1,12 +1,19 @@
 @import "../motion/tilt.css";
 @import "./switch.css";
 
+:host .still { background-size: cover; }
+@supports (height: 100lvh) and (height: 100dvh) {
+  :host { min-height: 100lvh; }
+  section { bottom: max(0px, calc(100lvh - 100dvh)); }
+}
+
 /* Keep Nora's controls in the visible window while letting the camera
    cover the space below Safari's moving address bar. */
 @supports (-webkit-touch-callout: none) {
   @media (display-mode: browser) and (any-pointer: coarse) and (orientation: portrait) {
     :host {
       position: absolute;
+      min-height: 0;
       inset: 0 0 auto;
       height: min(100lvh, calc(100svh + 44px));
       --intro-edge: #09080e;

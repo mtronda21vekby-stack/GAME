@@ -1,0 +1,854 @@
+@font-face {
+  font-family: BCMotion;
+  src: url(/motion/BarlowCondensed_700Bold_Italic.ttf);
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: BCDigits;
+  src: url(/motion/type.ttf);
+  font-display: swap;
+}
+.spatialPage .spatialOcean.bcOceanHost {
+  display: block;
+  position: relative;
+  height: auto;
+  min-height: 148svh;
+  pointer-events: none;
+}
+.spatialPage[data-scene-state="fallback"] .spatialOcean.bcOceanHost {
+  background: radial-gradient(100% 90% at 72% 38%, #103440, #071017 64%, #050a0d);
+  min-height: 100svh;
+}
+.bcMotionStage,
+.bcMaker {
+  --aqua: #80f5ef;
+  --ink: #f4fbff;
+  color: var(--ink);
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    sans-serif;
+  box-sizing: border-box;
+}
+.bcMotionStage:not([data-near])
+  :is(.bcMotionLabel, .bcTime, .bcMixTags, .bcPhotoRow span),
+.bcMotionStage:not([data-near]) .bcMotionText h2 {
+  font-family: system-ui, sans-serif;
+}
+.bcMotionStage:not([data-near]) img {
+  visibility: hidden;
+}
+.bcMotionStage button,
+.bcMaker button {
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.bcMaker :focus-visible {
+  outline: 2px solid var(--aqua);
+  outline-offset: 3px;
+}
+.bcMotionStage *,
+.bcMaker * {
+  box-sizing: border-box;
+}
+.bcMotionStage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  min-height: var(--scene-view, 100svh);
+  place-items: center;
+  padding: clamp(80px, 11svh, 138px) 7vw clamp(50px, 6svh, 92px);
+  isolation: isolate;
+}
+/* Extend the wash across the same camera overscan as the waves. Its
+   feathered edges move with the studio when scrolling into the dive. */
+.bcMotionStage::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: calc(-1 * var(--scene-above, 0px)) 0
+    min(
+      0px,
+      calc(
+        var(--scene-view, 100svh) + var(--scene-above, 0px) - var(--scene-height, 100lvh)
+      )
+    );
+  background:
+    linear-gradient(90deg, #020911d6, #040b13a1 44%, #04101b62),
+    linear-gradient(180deg, transparent 0%, #04101f28 80%, transparent);
+  mask-image: linear-gradient(transparent, #000 13%, #000 87%, transparent);
+}
+.bcMotionStage :is(.bcPhotoRow p, .bcTime, .bcMotionLabel) {
+  text-shadow:
+    0 1px 4px #020910,
+    0 0 13px #020910d9;
+}
+.bcMotionStage .bcPhotoRow small,
+.bcMotionStage .bcTime {
+  color: #dfedf3;
+}
+@media (max-width: 810px) {
+  .bcMotionStage::before {
+    background: linear-gradient(180deg, #030c1691 4%, #040d1961 51%, #020914b0 90%);
+    mask-image: linear-gradient(transparent, #000 15%, #000 93%, transparent);
+  }
+}
+.bcMotionGrid {
+  display: grid;
+  grid-template-columns: 1fr 0.86fr;
+  gap: 5vw;
+  align-items: center;
+  width: min(1240px, 100%);
+  margin: auto;
+  pointer-events: auto;
+}
+.bcMotionText {
+  max-width: 100%;
+  min-width: 0;
+}
+.bcMotionLabel,
+.bcTime,
+.bcMixTags {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font:
+    14px/1.4 BCDigits,
+    monospace;
+  letter-spacing: 0.125em;
+  color: var(--aqua);
+}
+.bcMotionLabel i {
+  width: 35px;
+  height: 15px;
+  display: inline-block;
+  background: repeating-linear-gradient(90deg, var(--aqua) 0 5px, transparent 5px 9px);
+  transform: skew(-20deg);
+}
+.bcMotionStage .bcMotionText h2 {
+  color: var(--ink);
+  font:
+    700 clamp(62px, 7.6vw, 113px)/0.91 BCMotion,
+    sans-serif;
+  letter-spacing: -0.018em;
+  margin: 24px 0 24px -1px;
+  padding: 0;
+  text-shadow: 0 3px 27px #0003;
+}
+.bcMotionText h2 em {
+  font: inherit;
+  color: var(--aqua);
+}
+.bcMotionStage .bcMotionText p,
+.bcBuild p {
+  max-width: 456px;
+  margin: 0;
+  color: #d3e0e8;
+  font-size: clamp(16px, 1.2vw, 19px);
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+}
+.bcButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 11px;
+  margin: 31px 0 20px;
+}
+.bcMotionStage .bcButtons button,
+.bcMaker .bcMake,
+.bcMaker .bcPick {
+  font:
+    600 16px/1.2 Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.018em;
+  min-height: 54px;
+  padding: 0 23px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  border-radius: 7px;
+  text-decoration: none;
+  transition:
+    background 0.2s,
+    transform 0.2s,
+    color 0.2s;
+}
+.bcMotionStage .bcButtons .bcMake,
+.bcMaker .bcMake {
+  background: var(--aqua);
+  color: #041618;
+  border: 1px solid var(--aqua);
+}
+.bcMotionStage .bcButtons .bcPick,
+.bcMaker .bcPick {
+  background: #05131c91;
+  color: var(--ink);
+  border: 1px solid #bdd9e182;
+}
+.bcMotionStage .bcButtons button:hover,
+.bcMaker .bcMake:hover,
+.bcMaker .bcPick:hover {
+  transform: translateY(-2px);
+  background: #f6ffff;
+  color: #041419;
+}
+.bcTime {
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  color: #c0d1dd;
+  gap: 14px;
+}
+.bcTime b {
+  width: 3px;
+  height: 3px;
+  background: #acc1ca;
+  border-radius: 100%;
+}
+.bcProof {
+  justify-self: center;
+  width: min(100%, 56svh);
+  min-width: 0;
+}
+.bcMix {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 1.018;
+  background: #010913;
+  border-radius: 12px;
+  box-shadow:
+    0 18px 56px #01061077,
+    0 0 0 1px #c2f5ff3b;
+}
+.bcMix .bcMixPhoto {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 56%;
+  pointer-events: none;
+}
+.bcMixLeft {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc(100% - var(--cut)) 0 0);
+}
+.bcMixLeft .bcMixPhoto {
+  object-position: 50% 56.5%;
+}
+.bcMix > .bcMixPhoto {
+  transform-origin: 50% 46%;
+  transform: translateY(1.45%) scale(1.06);
+}
+.bcMixTags {
+  position: absolute;
+  inset: 0 0 auto;
+  justify-content: space-between;
+  font-size: 12px;
+  letter-spacing: 0.094em;
+  text-shadow: 0 1px 4px #000;
+  padding: 4% 5% 13%;
+  background: linear-gradient(#01070add, transparent);
+}
+.bcMixTags span + span {
+  color: #f6fbff;
+}
+.bcMixBar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--cut);
+  width: 2px;
+  transform: translate(-50%);
+  background: #eaffff;
+  box-shadow: 0 0 16px #52edfb;
+}
+.bcMixBar span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  background: #f1fffe;
+  box-shadow: 0 5px 19px #03060b55;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+}
+.bcMixBar i {
+  width: 2px;
+  height: 13px;
+  background: #09161b;
+}
+.bcMix input {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  pointer-events: auto;
+}
+.bcMix:focus-within {
+  outline: 2px solid var(--aqua);
+  outline-offset: 4px;
+}
+.bcPhotoRow {
+  display: flex;
+  align-items: center;
+  margin-top: 19px;
+  gap: 18px;
+  justify-content: space-between;
+  color: var(--ink);
+}
+.bcPhotoRow > div {
+  display: flex;
+  flex-shrink: 0;
+}
+.bcPhotoRow img,
+.bcPhotoRow span {
+  width: clamp(32px, 3.8vw, 52px);
+  height: clamp(36px, 3.8vw, 52px);
+  border-radius: 6px;
+  object-fit: cover;
+  margin-left: -17px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 1px #12242d;
+  background: #20303b;
+  color: #fff;
+  font:
+    14px BCDigits,
+    monospace;
+}
+.bcPhotoRow img:first-child {
+  margin-left: 0;
+}
+.bcPhotoRow p {
+  font-size: 16px;
+  line-height: 1.25;
+  margin: 0;
+  text-align: right;
+  color: var(--ink);
+  font-weight: 600;
+}
+.bcPhotoRow small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #c2d1db;
+}
+.bcMaker {
+  padding: 0;
+  max-width: min(96vw, 916px);
+  max-height: 92svh;
+  background: #08131d;
+  border-radius: 18px;
+  border: 1px solid #31515d;
+  overflow: auto;
+  color-scheme: dark;
+  color: var(--ink);
+  margin: auto;
+  overscroll-behavior: contain;
+}
+.bcMaker[open] {
+  display: flex;
+  align-items: center;
+}
+.bcMaker::backdrop {
+  background: #01050bee;
+  backdrop-filter: blur(10px);
+}
+.bcMaker .bcExit {
+  font: 400 30px/1 system-ui;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  background: #142734c9;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+  width: 44px;
+  height: 44px;
+  line-height: 40px;
+  padding: 0;
+}
+.bcBuild {
+  padding: 56px 38px 40px;
+  width: min(100%, 468px);
+  flex-shrink: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bcBuild h2 {
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.04;
+  margin: 20px 0;
+  letter-spacing: -0.045em;
+}
+.bcBuild p {
+  font-size: 16px;
+  margin: 14px 0 25px;
+}
+.bcBuild .bcTip {
+  font-size: 14px;
+  color: #aac1d0;
+  margin-bottom: 0;
+}
+.bcBuild [role="alert"] {
+  color: #ffaca1;
+}
+.bcBuild .bcMake {
+  width: 100%;
+}
+.bcBuild button {
+  color: inherit;
+  cursor: pointer;
+}
+.bcBuild .bcAgain {
+  display: block;
+  margin: 15px auto 0;
+  font: 500 16px system-ui;
+  border: 0;
+  padding: 10px;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.bcBuild .bcMake:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+}
+.bcBuild label {
+  font-size: 15px;
+  display: grid;
+  gap: 7px;
+  margin: 18px 0 24px;
+}
+.bcName input {
+  height: 48px;
+  color: #fff;
+  border: 1px solid #52707e;
+  border-radius: 7px;
+  padding: 12px;
+  font-size: 16px;
+  background: #10222c;
+  width: 100%;
+}
+.bcDrop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 21px 13px;
+  gap: 9px;
+  width: 100%;
+  border: 1px dashed #68b6bb;
+  background: #0a242b;
+  border-radius: 9px;
+  font: 600 16px system-ui;
+}
+.bcDrop small {
+  color: #c2d7dc;
+  font: 14px system-ui;
+}
+.bcDrop span {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+.bcDrop img {
+  min-width: 0;
+  width: 100%;
+  aspect-ratio: 1.3;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.bcScreen {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #01050c;
+  align-self: stretch;
+  width: min(40vw, 44svh);
+}
+.bcScreen > * {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 89svh;
+  aspect-ratio: 9/16;
+  object-fit: contain;
+}
+.bcBuild progress {
+  display: block;
+  accent-color: var(--aqua);
+  width: 100%;
+  height: 9px;
+}
+.bcBuild .bcPercent {
+  color: var(--aqua);
+  margin: 14px 0;
+  font:
+    20px BCDigits,
+    monospace;
+}
+@media (max-width: 1040px) {
+  .bcMotionStage {
+    padding-inline: 5vw;
+  }
+  .bcMotionGrid {
+    gap: 4vw;
+  }
+  .bcMotionStage .bcButtons button {
+    padding: 0 15px;
+  }
+  .bcPhotoRow img:nth-child(4),
+  .bcPhotoRow img:nth-child(5) {
+    width: 30px;
+  }
+}
+@media (max-width: 810px) {
+  .bcMotionStage {
+    position: relative;
+    padding: max(90px, calc(var(--top) + 100px)) 6vw
+      max(24px, env(safe-area-inset-bottom));
+  }
+  .bcMotionGrid {
+    max-width: 540px;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(13px, 2.8svh, 26px);
+  }
+  .bcMotionText {
+    width: 100%;
+    display: contents;
+  }
+  .bcMotionLabel {
+    font-size: 13px;
+  }
+  .bcMotionGrid .bcMotionText h2 {
+    text-align: center;
+    font-size: clamp(46px, min(14.6vw, 7.6svh), 76px);
+    margin: -9px 0 0;
+  }
+  .bcMotionGrid .bcMotionText p {
+    display: none;
+  }
+  .bcProof {
+    order: 3;
+    width: min(100%, max(301px, 40svh), 420px);
+  }
+  .bcButtons {
+    order: 4;
+    margin: 0;
+    width: 100%;
+    justify-content: center;
+    gap: 8px;
+  }
+  .bcMotionStage .bcButtons button {
+    min-height: clamp(44px, 6.6svh, 50px);
+    font-size: 15px;
+    padding: 0 14px;
+    gap: 7px;
+  }
+  .bcTime {
+    order: 5;
+    margin-top: -10px;
+    font-size: 13px;
+    gap: 11px;
+  }
+  .bcPhotoRow {
+    gap: 9px;
+    margin-top: 13px;
+  }
+  .bcPhotoRow p {
+    font-size: 15px;
+  }
+  .bcPhotoRow small {
+    font-size: 12px;
+  }
+  .bcMotionGrid .bcPhotoRow > div img {
+    width: 28px;
+    height: 32px;
+    margin-left: -13px;
+  }
+  .bcMotionGrid .bcPhotoRow > div img:first-child {
+    margin-left: 0;
+  }
+  .bcMixTags {
+    font-size: 12px;
+  }
+}
+@media (max-width: 690px) {
+  .bcMaker[open] {
+    display: block;
+    width: min(94vw, 460px);
+    max-height: min(
+      94svh,
+      calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 14px)
+    );
+  }
+  .bcBuild {
+    padding: 39px 23px 27px;
+    width: 100%;
+  }
+  .bcBuild h2 {
+    font-size: 28px;
+    margin: 14px 0;
+  }
+  .bcBuild p {
+    margin: 14px 0;
+  }
+  .bcScreen {
+    width: 100%;
+    height: min(43svh, 450px);
+  }
+  .bcScreen > * {
+    width: auto;
+    height: 100%;
+  }
+  .bcScreen + .bcBuild {
+    padding-top: 19px;
+  }
+  .bcScreen + .bcBuild .bcMotionLabel {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .bcMotionStage .bcButtons button {
+    padding: 0 11px;
+    font-size: 14px;
+  }
+  .bcTime {
+    font-size: 12px;
+  }
+  .bcMotionStage .bcButtons svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bcMotionStage {
+    position: relative;
+  }
+}
+@media (max-height: 710px) and (min-width: 811px) {
+  .bcMotionStage .bcMotionText h2 {
+    font-size: min(7.4vw, 14svh);
+    margin: 18px 0;
+  }
+  .bcButtons {
+    margin: 20px 0 14px;
+  }
+}
+
+/* Reserve room for the tilt controls and both actions on short screens. */
+@media (max-width: 810px) and (max-height: 780px) {
+  .bcMotionGrid {
+    gap: max(13px, 2.3svh);
+  }
+  .bcMotionGrid .bcMotionText h2 {
+    margin: -4px 0 0;
+  }
+  .bcMotionGrid .bcMix {
+    width: min(100%, 36svh);
+    margin-inline: auto;
+  }
+  .bcMotionGrid .bcTime {
+    margin-top: -3px;
+  }
+  .bcMotionGrid .bcPhotoRow {
+    margin-top: 10px;
+  }
+  .bcMotionGrid .bcPhotoRow p {
+    font-size: 14px;
+  }
+  .bcMotionGrid .bcPhotoRow small {
+    margin-top: 2px;
+  }
+}
+@media (max-width: 810px) and (max-height: 610px) {
+  .bcMotionGrid .bcMix {
+    width: min(100%, 33svh);
+  }
+  .bcMotionStage {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .bcMotionGrid .bcMixTags {
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+}
+@media (max-width: 370px) {
+  .bcBuild {
+    padding-inline: 16px;
+  }
+  .bcMaker .bcMotionLabel {
+    letter-spacing: 0.075em;
+    font-size: 12px;
+    gap: 8px;
+  }
+  .bcMotionGrid .bcPhotoRow small {
+    font-size: 12px;
+  }
+  .bcMotionGrid .bcPhotoRow > div img {
+    width: 24px;
+    height: 30px;
+    margin-left: -14px;
+  }
+  .bcMotionGrid .bcPhotoRow p {
+    font-size: 14px;
+  }
+  .bcMotionGrid .bcPhotoRow > div img:first-child {
+    margin-left: 0;
+  }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 3/2) {
+  .bcMotionStage {
+    padding: max(99px, calc(var(--top) + 96px)) var(--rail)
+      max(12px, env(safe-area-inset-bottom));
+    position: relative;
+  }
+  .bcMotionGrid {
+    display: grid;
+    width: 100%;
+    max-width: 950px;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 3vw;
+  }
+  .bcMotionText {
+    display: block;
+  }
+  .bcMotionStage .bcMotionText p {
+    display: none;
+  }
+  .bcMotionStage .bcMotionText h2 {
+    font-size: min(8vw, 13svh);
+    text-align: left;
+    margin: 10px 0 0;
+  }
+  .bcMotionStage .bcMotionLabel {
+    font-size: 12px;
+    letter-spacing: 0.06em;
+  }
+  .bcMotionStage .bcButtons {
+    margin: 15px 0 10px;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+  .bcMotionStage .bcButtons button {
+    min-height: 44px;
+    font-size: 14px;
+    padding: 0 12px;
+  }
+  .bcMotionStage .bcTime {
+    margin: 0;
+    gap: 9px;
+    font-size: 12px;
+  }
+  .bcMotionGrid .bcProof {
+    width: min(100%, max(276px, 55svh));
+  }
+  .bcMotionGrid .bcMix {
+    width: min(100%, 50svh);
+    margin-inline: auto;
+  }
+  .bcMotionGrid .bcMixTags {
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+  .bcMotionGrid .bcPhotoRow {
+    margin-top: 9px;
+    gap: 6px;
+  }
+  .bcMotionGrid .bcPhotoRow > div img,
+  .bcPhotoRow span {
+    width: 28px;
+    height: 30px;
+    margin-left: -15px;
+  }
+  .bcMotionGrid .bcPhotoRow > div img:first-child {
+    margin-left: 0;
+  }
+  .bcMotionGrid .bcPhotoRow p {
+    font-size: 13px;
+  }
+  .bcMotionGrid .bcPhotoRow small {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .bcMaker[open] {
+    display: flex;
+    align-items: flex-start;
+    width: auto;
+    max-width: min(94vw, 780px);
+  }
+  .bcMaker .bcScreen {
+    height: auto;
+    width: 43svh;
+    align-self: flex-start;
+    position: sticky;
+    top: 0;
+  }
+  .bcMaker .bcScreen > * {
+    width: 100%;
+    height: auto;
+  }
+  .bcMaker .bcBuild {
+    width: min(100%, 440px);
+    padding: 25px 24px;
+  }
+  .bcMaker .bcBuild h2 {
+    margin: 10px 0;
+    font-size: 26px;
+  }
+}
+@media (max-height: 560px) and (max-width: 715px) and (min-aspect-ratio: 3/2) {
+  .bcMotionStage .bcButtons svg {
+    display: none;
+  }
+  .bcMotionStage .bcButtons button {
+    padding-inline: 9px;
+  }
+  .bcMotionStage .bcTime {
+    gap: 6px;
+  }
+  .bcMotionGrid .bcPhotoRow > div img {
+    width: 23px;
+    margin-left: -14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spatialPage .spatialOcean.bcOceanHost {
+    min-height: 100svh;
+  }
+  .bcMaker *,
+  .bcMotionStage * {
+    transition: none;
+  }
+}
+html[data-reduced-motion="1"] .bcMotionStage {
+  position: relative;
+}
+html[data-reduced-motion="1"] .spatialPage .spatialOcean.bcOceanHost {
+  min-height: 100svh;
+}

@@ -48,12 +48,7 @@
 .enterWorlds:hover svg { transform:translateY(5px); }
 .installationPlay,.spatialLoad { font:11px var(--spatial-mono); letter-spacing:.04em; text-transform:uppercase; }
 .spatialLoad { display:flex; align-items:center; min-height:48px; }
-/* One short, unobstructed sea crossing. Only the separate exhibition needs
-   the original sequence of four long card slots. */
-.spatialOcean { position:relative; height:148svh; }
-@media (prefers-reduced-motion:reduce) { .spatialOcean { height:100svh; } }
-html[data-reduced-motion="1"] .spatialOcean { height:100svh; }
-[data-scene-state=fallback] .spatialOcean,
+/* The photo studio also works without a WebGL ocean. */
 [data-scene-state=fallback] .spatialOcean + .spatialTransition { display:none; }
 .spatialGallerySection { position:relative; }
 .spatialGalleryHead, #spatial-games, #spatial-intro { position:absolute; top:0; left:0; }
@@ -226,8 +221,21 @@ html[data-reduced-motion="1"] .spatialHero:has(.crownMode) .artifactTitle {align
  .artifactTitle {height:31%}
 }
 @media (min-aspect-ratio: 92/100) and (max-height: 560px) {
- .artifactTitle {height:39%}
+ .artifactTitle {height:46%}
  .spatialHeroDock {inset-inline:var(--rail)}
+}
+/* Keep the skull clear in a shallow landscape viewport. The current
+   camera already accounts for the toolbar; only inset the interactive dock. */
+@media (min-aspect-ratio:3/2) and (max-height:560px) {
+  .spatialHero { --hero-side:calc(var(--rail) + max(79px,11vw)); }
+  .spatialHero .artifactTitle h1 {
+    position:absolute; left:var(--hero-side); translate:-50% 0;
+    bottom:calc(var(--crown-bottom) + var(--crown-height) + 10px);
+    font-size:clamp(13px,min(2.3vw,4.3svh),20px);
+  }
+  .spatialHero .crownMode { left:var(--hero-side); translate:-50% 0; max-width:33vw; }
+  .spatialHero .artifactTouch { top:20%; bottom:calc(max(4px,env(safe-area-inset-bottom)) + 48px); }
+  .spatialHero .artifactTitle { align-content:end; }
 }
 @media (max-width: 370px) {
  .artifactTouch span {font-size:11px;gap:6px;padding-inline:6px}

@@ -129,8 +129,8 @@ html .bcRouteView .spatialPage > .platHeader {
   --bc-veil: #06060b;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--bc-veil) 96%, transparent),
-    color-mix(in srgb, var(--bc-veil) 56%, transparent) 56%,
+    color-mix(in srgb, var(--bc-veil) var(--bc-header-shade, 96%), transparent),
+    color-mix(in srgb, var(--bc-veil) var(--bc-header-mid, 56%), transparent) 56%,
     transparent
   );
 }
@@ -165,8 +165,8 @@ html .bcRouteView .spatialPage .artifactTitle {
   --bc-veil: #090810;
   background: linear-gradient(
     transparent,
-    color-mix(in srgb, var(--bc-veil) 72%, transparent) 50%,
-    color-mix(in srgb, var(--bc-veil) 96%, transparent)
+    color-mix(in srgb, var(--bc-veil) var(--bc-title-mid, 72%), transparent) 50%,
+    color-mix(in srgb, var(--bc-veil) var(--bc-title-shade, 96%), transparent)
   );
 }
 /* Continue the title's bottom fade below the control area, without
@@ -176,7 +176,7 @@ html .bcRouteView .spatialPage .artifactTitle {
   position: absolute;
   inset: 100% 0 auto;
   height: max(0px, calc(var(--scene-height, 100lvh) - var(--scene-above, 0px) - var(--scene-view)));
-  background: linear-gradient(color-mix(in srgb, var(--bc-veil) 96%, transparent), var(--bc-veil));
+  background: linear-gradient(color-mix(in srgb, var(--bc-veil) var(--bc-title-shade, 96%), transparent), var(--bc-veil));
   --bc-veil: inherit;
 }
 [data-edge-flow] .spatialHero::before {
@@ -191,8 +191,17 @@ html .bcRouteView .spatialPage .spatialVignette {
   background: linear-gradient(
     transparent 74%,
     color-mix(in srgb, var(--bc-veil) 33%, transparent) 87%,
-    color-mix(in srgb, var(--bc-veil) 88%, transparent)
+    color-mix(in srgb, var(--bc-veil) var(--bc-base-shade, 88%), transparent)
   );
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .spatialPage {
+    --bc-header-shade: 48%;
+    --bc-header-mid: 32%;
+    --bc-title-mid: 44%;
+    --bc-title-shade: 54%;
+    --bc-base-shade: 39%;
+  }
 }
 html .bcRouteView .spatialPage [data-open-sea] .spatialVignette { opacity: .51; }
 html[data-bc-theme="day"] .bcRouteView .spatialPage [data-open-sea] .spatialVignette { opacity: .29; }

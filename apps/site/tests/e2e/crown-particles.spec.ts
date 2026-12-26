@@ -17,7 +17,7 @@ test("@off the crown assembles and releases after Nora, including when the light
   const action = page.locator(".crownMode");
   if ((await home.getAttribute("data-scene-state")) === "fallback") {
     await expect(action).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "К лаборатории" })).toHaveAttribute("href", "#spatial-lab");
+    await expect(page.getByRole("link", { name: "К океану" })).toHaveAttribute("href", "#spatial-worlds");
     return;
   }
   await expect(action).toHaveText("Собрать корону");

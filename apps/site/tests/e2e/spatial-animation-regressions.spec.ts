@@ -5,20 +5,16 @@ test.beforeEach(async ({ page }) => {
   await installApiAdapter(page);
 });
 
-test("@off home keeps the sea clear and links to the complete games catalog", async ({ page }) => {
+test("@off home keeps game cards out of the studio and links to the complete games catalog", async ({ page }) => {
   await page.goto("/#spatial-start");
   const home = page.locator(".spatialPage");
   await expect(home).toHaveAttribute("data-scene-state", /ready|fallback/, { timeout: 18000 });
   await expect(home.locator(".spatialGameGrid, .spatialGamePanel, .spatialGalleryFoot")).toHaveCount(0);
   const next = home.locator(".enterWorlds");
-  if (await home.getAttribute("data-scene-state") === "ready") {
-    await expect(next).toHaveAttribute("href", "#spatial-worlds");
-    await next.click();
-    await expect(page.locator("#spatial-worlds")).toBeInViewport();
-    await expect(page.locator(".spatialNavChapter")).toContainText("Океан");
-  } else {
-    await expect(next).toHaveAttribute("href", "#spatial-lab");
-  }
+  await expect(next).toHaveAttribute("href", "#spatial-worlds");
+  await next.click();
+  await expect(page.locator("#spatial-worlds .bcMotionStage")).toBeInViewport();
+  await expect(page.locator(".spatialNavChapter")).toContainText("Океан");
   await page.locator("#spatial-start").evaluate(el => el.scrollIntoView({ behavior: "instant" }));
   const catalog = home.locator(".installationPlay");
   await expect(catalog).toHaveAttribute("href", "/games/");
