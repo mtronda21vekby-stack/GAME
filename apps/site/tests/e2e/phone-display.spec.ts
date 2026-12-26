@@ -43,7 +43,10 @@ test("@off phone navigation keeps the keyboard closed and allows native fullscre
   await page.goto("/#spatial-start", { waitUntil: "domcontentloaded" });
   const menu = page.getByRole("button", { name: "Открыть навигатор и поиск игр" });
   await menu.tap();
-  await expect(page.locator(".spatialIndex input")).not.toBeFocused();
+  const panel = page.locator("#bc-corner-menu");
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole("button", {name: "Закрыть навигатор"})).toBeFocused();
+  await expect(panel.getByRole("searchbox")).toHaveCount(0);
   if (await page.evaluate(() => document.fullscreenEnabled)) {
     await page.getByRole("button", { name: "На весь экран", exact: true }).tap();
     await expect.poll(() => page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(true);

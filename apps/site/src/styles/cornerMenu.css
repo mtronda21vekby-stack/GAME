@@ -1,0 +1,136 @@
+/* Same trigger in both mobile headers. Keep the desktop catalogue nav. */
+.spatialPage .spatialSceneNav.cm-nav .cm-trigger {min-height:46px;gap:8px;border-radius:13px}
+:is(.cm-nav,.bcPageHeader) .cm-trigger svg {box-sizing:border-box;width:39px;height:39px;padding:8px;border-radius:12px;border:1px solid #d5c4ff52;background:linear-gradient(145deg,#d4c2ff26,#b293fc11);color:#eadfff;box-shadow:inset 0 1px 0 #fff1;transition:background-color .25s,transform .28s}
+.cm-trigger:hover svg,.cm-trigger[aria-expanded=true] svg {background-color:#a180dc36;transform:scale(1.045)}
+html[data-bc-theme="day"] .cm-trigger svg {color:#392c5a;border-color:#2d21454f;background-color:#ede7fcba}
+html:has(.cm-dialog[open]) {overflow:hidden}
+.cm-dialog {
+  --ease:cubic-bezier(.21,.82,.21,1);
+  --item:clamp(44px,5.8svh,50px);
+  --right:max(12px,env(safe-area-inset-right));
+  --panel-top:max(9px,calc(env(safe-area-inset-top) + 4px));
+  --panel-bottom:max(10px,calc(6px + env(safe-area-inset-bottom)));
+  --wide:198px;
+  color-scheme:dark;position:fixed;inset:var(--panel-top) var(--right) auto auto;
+  width:64px;max-width:55vw;min-width:0;
+  max-height:calc(100vh - var(--panel-top) - var(--panel-bottom));
+  max-height:calc(100dvh - var(--panel-top) - var(--panel-bottom));
+  color:#fbf8ff;border:1px solid #dfd4ff38;border-radius:23px;
+  background:radial-gradient(ellipse 135% 40% at 105% -6%,#8d67ec54,transparent),
+    radial-gradient(ellipse 130% 41% at 0 111%,#9b4f8d33,transparent),
+    linear-gradient(155deg,#242032fa,#151321fc 55%,#1b1728fc);
+  box-shadow:0 10px 42px #04021173,inset 0 1px #fff2;
+  font-family:var(--bc-type,sans-serif);margin:0;padding:0;
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;scroll-padding-top:54px;
+  -webkit-tap-highlight-color:transparent;
+}
+.cm-dialog::-webkit-scrollbar {display:none}
+.cm-dialog::backdrop {background:linear-gradient(90deg,#05041010,#09061940)}
+.cm-dialog[data-wide="true"] {width:var(--wide)}
+.cm-dialog[data-view=search] {max-width:none;width:min(328px,calc(100vw - var(--right) - max(16px,env(safe-area-inset-left))))}
+.cm-dialog,.cm-dialog *,.cm-dialog *::before,.cm-dialog *::after {box-sizing:border-box}
+.cm-dialog :is(button,a) {
+  display:flex;align-items:center;font:inherit;cursor:pointer;color:inherit;text-decoration:none;letter-spacing:normal;
+  border:0;border-radius:13px;background:none;padding:0;margin:0;min-height:44px;touch-action:manipulation
+}
+.cm-dialog :is(a,button):focus-visible,.cm-trigger:focus-visible {outline:2px solid #d5c1ff;outline-offset:-2px}
+.cm-dialog svg {position:relative;flex:none;display:block}
+.cm-inner {padding:0 7px 3px}
+.cm-dialog:not([data-view=search]) .cm-inner {touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.cm-inner>header {
+  display:flex;align-items:center;justify-content:flex-end;height:52px;position:sticky;top:0;z-index:3;
+  margin:0 -7px;padding:0 7px;background:linear-gradient(115deg,#29233b,#342b4d);
+  box-shadow:0 1px #e4cbff19
+}
+.cm-dialog button.cm-key {flex:none;justify-content:center;width:48px;height:46px;position:relative;color:#f4edff}
+.cm-key::before {content:"";position:absolute;inset:6px 7px;border-radius:11px;transition:background .24s}
+.cm-key.cm-close::before {background:#faf6ff10;border:1px solid #e4dbff24}
+.cm-close svg {width:22px;height:22px}
+.cm-dialog button.cm-key:active::before {background:#cdb6ff2e}
+.cm-text {
+  text-align:left;position:absolute;left:13px;white-space:nowrap;opacity:0;pointer-events:none;
+  transform:translateX(12px);font-size:1rem;letter-spacing:-.012em;font-weight:480;line-height:1.2
+}
+.cm-inner>header strong {left:20px;text-transform:uppercase;font-weight:620;font-size:.75rem;letter-spacing:.16em;color:#e1d5f8}
+.cm-dialog[data-wide=true] .cm-text {opacity:1;transform:none}
+.cm-dialog[data-view=search] .cm-inner>header strong {position:static;flex:1;letter-spacing:0;font-size:1rem;text-transform:none}
+.cm-list {position:relative;display:flex;flex-direction:column;margin:6px 0}
+.cm-dialog .cm-row {
+  justify-content:flex-end;position:relative;width:100%;padding-right:13px;
+  height:var(--item);color:#d5cfe5;transition:color .25s
+}
+.cm-dialog .cm-row[aria-current] {color:#d3bbff}
+.cm-dialog .cm-row.cm-current {color:#f8f5ff}
+.cm-dialog .cm-current .cm-text {font-weight:600}
+.cm-row svg {transition:transform .3s var(--ease),color .25s}
+.cm-row.cm-current svg {color:#dabeff}
+.cm-list .cm-row[aria-current]:not(.cm-current)::before {
+  content:"";position:absolute;width:4px;height:4px;background:#dfc7ff;left:3px;border-radius:50%
+}
+.cm-marker {position:absolute;inset:2px 0 auto 0;height:calc(var(--item) - 4px);border-radius:14px;
+  pointer-events:none;border:1px solid #dcc1ff26;background:linear-gradient(110deg,#a575ff45,#a778ee1f);
+  transform:translateY(calc(var(--row) * var(--item)));transition:transform .36s var(--ease)}
+.cm-marker::before {content:"";position:absolute;right:-1px;top:23%;height:54%;width:3px;border-radius:4px;
+  background:#dbc4ff;box-shadow:0 0 11px #c79aff99}
+.cm-dialog button.cm-fold {padding-right:14px;color:#c1b7d4}
+.cm-dialog .cm-fold::before {content:"";position:absolute;inset:0 3px auto;height:1px;background:#e8d8ff20}
+.cm-fold .cm-text {font-size:.88rem}
+.cm-fold[aria-expanded=false] svg {transform:rotate(-180deg)}
+.cm-dialog .cm-row:active svg {color:white}
+.cm-results {padding:12px 8px 11px;color:#dad3ea}
+.cm-results label {background:#0c0a14b5;display:flex;align-items:center;border:1px solid #b89fe445;border-radius:12px;padding:0 13px;gap:11px}
+.cm-results label:focus-within {border-color:#d8bbfc}
+.cm-results input {border:none;outline:none;font-size:1rem;color:white;min-height:49px;min-width:0;flex:1;background:none}
+.cm-results input::placeholder {color:#c2bbce}
+.cm-tags {display:flex;flex-wrap:wrap;gap:0 8px;margin-top:8px}
+.cm-dialog .cm-tags button {min-width:44px;justify-content:center;font-size:.89rem;position:relative}
+.cm-tags button[aria-pressed=true] {color:#dcc2ff}
+.cm-tags button[aria-pressed=true]::after {content:"";position:absolute;bottom:3px;left:6%;width:88%;height:2px;background:#c8a6ff}
+.cm-results p {font-size:.95rem;margin:14px 0}
+.cm-dialog .cm-game {width:100%;text-align:left;gap:13px;min-height:74px;border-top:1px solid #d6beff20;border-radius:0;padding:10px 3px}
+.cm-game img {width:72px;height:48px;object-fit:cover;border-radius:8px}
+.cm-game span {display:grid;flex:1;gap:3px}
+.cm-game strong {font-weight:520;color:white}
+.cm-game small {font-size:.82rem;color:#bfb5ce}
+.cm-dialog .cm-reset {font-size:1rem;color:#e1c8ff}
+@media(hover:hover) {
+  .cm-dialog .cm-key:hover::before {background:#d8bbff20}
+  .cm-dialog .cm-fold:hover,.cm-dialog .cm-game:hover strong,.cm-dialog .cm-tags button:hover {color:#fff}
+  .cm-list .cm-row:hover svg {transform:scale(1.12)}
+}
+@media(min-width:650px) {
+  .cm-dialog {--right:max(env(safe-area-inset-right),calc(var(--rail,4vw) - 10px));--wide:215px}
+}
+@media(max-width:349px) {
+  .cm-row .cm-text {left:9px;font-size:.91rem}
+}
+@media(max-height:640px) {
+  .cm-dialog {--item:44px}
+  .cm-inner>header {height:46px}
+}
+/* Right-hand icon centres stay put as the left edge opens. */
+@keyframes cmRail {from{transform:translateX(calc(100% + var(--right) + 6px))}to{transform:translateX(0)}}
+@keyframes cmFade {from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  .cm-dialog[open] {animation:cmRail .34s var(--ease) backwards;transition:width .43s var(--ease)}
+  .cm-dialog[open]::backdrop {animation:cmFade .32s backwards}
+  .cm-dialog[open][data-view=search] {transition:none}
+  .cm-text {transition:opacity .105s,transform .14s ease-in}
+  .cm-dialog[data-wide=true] .cm-text {
+    transition:opacity .26s,transform .36s var(--ease);transition-delay:calc(.11s + var(--order,0)*.021s)
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .cm-dialog,.cm-dialog *,.cm-trigger svg {transition:none!important;animation:none!important}
+}
+:is(html[data-reduced-motion="1"],.spatialPage[data-tilt-paused=true]) :is(.cm-dialog,.cm-dialog *,.cm-trigger svg) {transition:none!important;animation:none!important}
+@media(forced-colors:active) {
+  .cm-dialog,.cm-marker,.cm-results label {border:1px solid ButtonText}
+  .cm-dialog .cm-row.cm-current {outline:2px solid Highlight;outline-offset:-3px}
+}
+/* Show the existing phone fullscreen control only when the browser supports it. */
+.cm-dialog .cm-display summary {display:flex;align-items:center;list-style:none;cursor:pointer;border-radius:13px}
+.cm-dialog .cm-display summary:focus-visible {outline:2px solid #d5c1ff;outline-offset:-2px}
+.cm-display summary::-webkit-details-marker {display:none}
+.cm-display p {font-size:.88rem;line-height:1.5;margin:4px 10px 12px;color:#dfd6f1;overflow-wrap:anywhere}
+.cm-dialog[data-wide=false] .cm-display p {display:none}

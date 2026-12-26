@@ -40,9 +40,11 @@ export function mountCatalogSea(canvas: HTMLCanvasElement, initial: number, play
     cancelAnimationFrame(raf);
     raf = last = 0;
   }
+  // Keep the last ocean frame behind the menu. Resize and restore can still draw once.
+  const menuOpen = () => document.documentElement.hasAttribute("data-bc-corner-open");
   function motionChanged() {
     still = minimalMotion();
-    schedule();
+    if (!menuOpen()) schedule();
   }
   function draw(now: number) {
     raf = 0;
@@ -65,7 +67,7 @@ export function mountCatalogSea(canvas: HTMLCanvasElement, initial: number, play
     renderer.render(scene, camera);
     // Leave the last frame on screen during playback or data saving. Direct
     // interaction still runs until the camera and spray have settled.
-    if (!still && (travel < 1 || flight.ocean.responding || (!playing && !conserve))) schedule();
+    if (!still && !menuOpen() && (travel < 1 || flight.ocean.responding || (!playing && !conserve))) schedule();
     else last = 0;
   }
   let bufferWidth = 0, bufferHeight = 0;
@@ -107,7 +109,7 @@ export function mountCatalogSea(canvas: HTMLCanvasElement, initial: number, play
   resize();
   const off = observeDaylight(schedule);
   const prefs = new MutationObserver(motionChanged);
-  prefs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-reduced-motion"] });
+  prefs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-reduced-motion", "data-bc-corner-open"] });
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", motionChanged, { signal });
   stage.addEventListener("pointerdown", touch, { passive: true, signal });
   stage.addEventListener("pointermove", touch, { passive: true, signal });

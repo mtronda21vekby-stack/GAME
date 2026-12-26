@@ -1,4 +1,5 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useRef } from "react";
+import { CornerMenu } from "./CornerMenu";
 import { mountSwitch } from "../../appearance/switch";
 
 export type PlatformHeaderProps = {
@@ -21,69 +22,6 @@ export function Signature() {
         <path d="M7 28H29" stroke="currentColor" strokeWidth="1.7" />
       </svg>
       <span>BLACKCROWN</span>
-    </>
-  );
-}
-
-function PageMenu({ selected }: { selected?: PlatformHeaderProps["active"] }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
-  useLayoutEffect(() => {
-    const wide = matchMedia("(min-width: 881px)");
-    const hide = () => dialog.current?.close();
-    wide.addEventListener("change", hide);
-    return () => wide.removeEventListener("change", hide);
-  }, []);
-  return (
-    <>
-      <button
-        className="bcNavKey"
-        aria-expanded={open}
-        aria-label="Открыть меню"
-        aria-haspopup="dialog"
-        type="button"
-        onClick={() => {
-          dialog.current?.showModal();
-          setOpen(true);
-        }}
-      >
-        <svg width="27" height="22" viewBox="0 0 27 22" aria-hidden="true">
-          <path d="M1 7H26M1 15H26" fill="none" stroke="currentColor" strokeWidth="1.6" />
-        </svg>
-      </button>
-      <dialog
-        className="bcPageMenu"
-        aria-label="Разделы сайта"
-        ref={dialog}
-        onClose={() => setOpen(false)}
-        onClick={(event) => {
-          if (event.target === dialog.current || (event.target as Element).closest("a")) dialog.current?.close();
-        }}
-      >
-        <div>
-          <div className="bcMenuBar">
-            <a href="/" aria-label="BLACKCROWN — главная" className="bcMenuHome">
-              <Signature />
-            </a>
-            <button aria-label="Закрыть меню" type="button" onClick={() => dialog.current?.close()}>
-              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 3l18 18M21 3L3 21" stroke="currentColor" strokeWidth="1.6" />
-              </svg>
-            </button>
-          </div>
-          <nav aria-label="Разделы BLACKCROWN">
-            {links.map((link) => (
-              <a key={link.key} href={link.href} aria-current={link.key === selected ? "page" : undefined}>
-                {link.label}
-              </a>
-            ))}
-          </nav>
-          <div className="bcMenuBottom">
-            <a href="/support">Поддержка</a>
-            <a href="/cart">Корзина</a>
-          </div>
-        </div>
-      </dialog>
     </>
   );
 }
@@ -123,7 +61,7 @@ export function PlatformHeader({ active }: PlatformHeaderProps) {
           </a>
         ))}
       </nav>
-      {!home && <PageMenu selected={selected} />}
+      {!home && <CornerMenu selected={selected} />}
     </header>
   );
 }

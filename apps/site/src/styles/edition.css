@@ -20,14 +20,12 @@ html .bcAppShell .bcRouteView .platHeader.bcPageHeader {
   background: none;
 }
 html .bcPageHeader .platBrand > span,
-.bcFooterBrand,
-.bcMenuHome {
+.bcFooterBrand {
   font: 670 clamp(16px, 1.23vw, 22px)/1 var(--bc-type);
   letter-spacing: 0.042em;
 }
 .bcPageHeader .platBrand,
-.bcFooterBrand,
-.bcMenuHome {
+.bcFooterBrand {
   display: inline-flex;
   gap: 10px;
   align-items: center;
@@ -35,8 +33,7 @@ html .bcPageHeader .platBrand > span,
   text-decoration: none;
 }
 html .bcPageHeader .platBrand > svg,
-.bcFooterBrand > svg,
-.bcMenuHome > svg {
+.bcFooterBrand > svg {
   width: clamp(27px, 2.14vw, 38px);
   height: auto;
   color: var(--plat-ink);
@@ -78,7 +75,6 @@ html .bcRouteView .bcPageHeader .bcNavKey {
   display: none;
 }
 html .bcRouteView .bcPageHeader .bcNavKey,
-.bcPageMenu button,
 .bcColophon button {
   color: var(--plat-ink);
   width: 44px;
@@ -93,74 +89,6 @@ html .bcRouteView .bcPageHeader .bcNavKey,
 }
 html .bcRouteView .bcPageHeader .bcDial {
   margin: 0 auto 0 0;
-}
-html .bcRouteView .bcPageHeader .bcPageMenu {
-  color: var(--plat-ink);
-  background: var(--plat-bg);
-  border: none;
-  padding: 0;
-  margin: 0;
-  width: 100%;
-  max-width: none;
-  max-height: 100dvh;
-  overscroll-behavior: contain;
-  font-family: var(--bc-type);
-}
-html:has(.bcPageMenu[open]) {
-  overflow: hidden;
-}
-.bcPageMenu::backdrop {
-  background: #060510a8;
-}
-.bcPageMenu > div {
-  padding: 0 var(--edition-gutter) max(20px, env(safe-area-inset-bottom));
-}
-.bcMenuBar,
-.bcMenuBottom,
-.bcPageMenu nav a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.bcMenuBar {
-  min-height: 68px;
-  padding-top: env(safe-area-inset-top);
-}
-.bcMenuBar button {
-  display: grid;
-  place-items: center;
-  margin-right: -8px;
-}
-.bcPageMenu a {
-  color: inherit;
-  min-height: 44px;
-  text-decoration: none;
-}
-.bcPageMenu nav a {
-  font-size: clamp(25px, 8vw, 48px);
-  line-height: 1.12;
-  letter-spacing: -0.035em;
-  padding: clamp(7px, 1.7svh, 21px) 0;
-  border-top: 1px solid var(--plat-line);
-}
-.bcPageMenu nav a[aria-current] {
-  color: var(--plat-accent);
-}
-.bcPageMenu nav a[aria-current]::after {
-  content: "";
-  width: 9px;
-  aspect-ratio: 1;
-  border-radius: 100%;
-  background: currentColor;
-}
-.bcMenuBottom {
-  margin-top: 15px;
-  font-size: 17px;
-}
-.bcMenuBottom a {
-  display: flex;
-  align-items: center;
 }
 .bcRouteView:is([data-route="/"], [data-route="/spatial-preview"]) + .bcColophon button {
   display: none;
@@ -229,7 +157,6 @@ html:has(.bcPageMenu[open]) {
     margin: 0;
   }
   html .bcRouteView .bcPageHeader .platBrand > span,
-  .bcMenuHome,
   .bcFooterBrand {
     font-size: 15px;
     letter-spacing: 0.032em;
@@ -267,7 +194,6 @@ html:has(.bcPageMenu[open]) {
     gap: 9px;
   }
   html .bcRouteView .bcPageHeader .platBrand > span,
-  .bcMenuHome,
   .bcFooterBrand {
     font-size: 13px;
   }
@@ -278,18 +204,5 @@ html:has(.bcPageMenu[open]) {
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-reduced-motion="1"]) .bcPageHeader > .platNav > a::after {
     transition: transform 0.35s var(--edition-ease);
-  }
-  html:not([data-reduced-motion="1"]) .bcPageMenu[open] {
-    animation: bcMenuDown 0.34s var(--edition-ease);
-  }
-}
-@keyframes bcMenuDown {
-  from {
-    transform: translateY(-38px);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
   }
 }

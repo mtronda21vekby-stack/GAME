@@ -65,7 +65,7 @@ test("@off custom photos stay on the device and invalid batches cannot be render
   });
   await studio.getByLabel("Название в титрах").fill("Road 01");
   await page.keyboard.press("/");
-  await expect(page.locator("dialog.spatialIndex")).not.toBeVisible();
+  await expect(page.locator("dialog#bc-corner-menu, dialog.spatialIndex")).not.toBeVisible();
   await build.click();
   await expect(studio.getByRole("status")).toBeVisible();
   await studio.getByRole("button", { name: "Остановить", exact: true }).click();

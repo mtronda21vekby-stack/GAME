@@ -38,6 +38,12 @@ test("@off compact navigation, large covers, keyboard browsing and focus return"
   await page.goto("/games/");
   await page.getByRole("button", { name: "Открыть меню" }).click();
   const menu = page.getByRole("dialog", { name: "Разделы сайта" });
+  await expect(menu.getByRole("link", { name: "Игры", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(menu).toHaveAttribute("data-view", "wide");
+  await expect.poll(() => menu.evaluate(el => el.getBoundingClientRect().width)).toBe(198);
+  await menu.getByRole("button", { name: "Свернуть названия" }).click();
+  await expect.poll(() => menu.evaluate(el => el.getBoundingClientRect().width)).toBe(64);
+  await expect(menu.getByRole("link", { name: "Сайты", exact: true })).toHaveAttribute("href", "/sites/");
   await menu.getByRole("link", { name: "Сайты", exact: true }).click();
   const expand = page.getByRole("button", { name: "Увеличить обложку" });
   await expand.click();

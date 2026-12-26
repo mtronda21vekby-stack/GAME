@@ -1,24 +1,31 @@
 import { useEffect, useRef, useState } from "react";
+import { CornerMenu } from "../platform/CornerMenu";
 import { prefersStaticPlatform } from "../platform/usePlatformParallax";
 import { platformGames } from "../../lib/platformGames";
 import { SPATIAL_CATEGORIES } from "./spatialNavigation";
 import { DecodedText } from "./DecodedText";
 
-function PhoneDisplay({ close }: { close: () => void }) {
+function PhoneDisplay({ close, expand }: { close: () => void; expand?: () => void }) {
   const [failed, setFailed] = useState(false);
   const active = !!document.fullscreenElement;
   const installed = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
   if (!matchMedia("(any-pointer: coarse)").matches || (installed && !active)) return null;
 
-  const icon = <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+  const size = expand ? 22 : 18;
+  const group = expand ? "cm-display" : "spatialDisplay";
+  const icon = <svg viewBox="0 0 20 20" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
     <path d={active ? "M2 7h5V2M13 2v5h5M2 13h5v5M13 18v-5h5" : "M2 7V2h5M13 2h5v5M2 13v5h5M13 18h5v-5"} />
   </svg>;
 
   // iPhone has no element fullscreen in Safari. Only offer an action if
   // the current browser actually supports it, and only on an explicit tap.
   if (!active && !document.fullscreenEnabled && CSS.supports("-webkit-touch-callout: none")) {
-    return <details className="spatialDisplay">
-      <summary>{icon}Как открыть на весь экран</summary>
+    return <details className={group} onToggle={event => { if (event.currentTarget.open) expand?.(); }}>
+      {expand ? (
+        <summary className="cm-row" aria-label="Как открыть на весь экран">
+          <span className="cm-text">На весь экран</span>{icon}
+        </summary>
+      ) : <summary>{icon}Как открыть на весь экран</summary>}
       <p>Если видишь крестик вверху, нажми компас внизу справа, чтобы перейти в Safari.</p>
       <p>В Safari открой «Поделиться» через кнопку «…» или значок со стрелкой вверх. Выбери «Показать больше» → «Добавить на экран „Домой“».</p>
       <p>Включи «Открыть как веб-приложение», нажми «Добавить» и открой BlackCrown с новой иконки.</p>
@@ -31,18 +38,22 @@ function PhoneDisplay({ close }: { close: () => void }) {
       else await document.documentElement.requestFullscreen({ navigationUI: "hide" });
       close();
     } catch {
+      expand?.();
       setFailed(true);
     }
   }
-  return <div className="spatialDisplay">
-    <button type="button" onClick={toggle}>{icon}{active ? "Выйти из полноэкранного режима" : "На весь экран"}</button>
+  const label = active ? "Выйти из полноэкранного режима" : "На весь экран";
+  return <div className={group}>
+    <button type="button" className={expand ? "cm-row" : undefined} aria-label={label} onClick={toggle}>
+      {expand ? <><span className="cm-text">{active ? "В окне" : label}</span>{icon}</> : <>{icon}{label}</>}
+    </button>
     {failed && <p role="status">Браузер не разрешил переключить режим. Попробуй открыть сайт в отдельной вкладке.</p>}
   </div>;
 }
 
 type Props={chapterName:"Океан"|"Игры"|null;category:string;onCategory:(category:string)=>void;onGame:(index:number)=>void;disabled:boolean;openSignal:number};
-export function SpatialNavigator({chapterName,category,onCategory,onGame,disabled,openSignal}:Props){
-  const [open,setOpen]=useState(false),[query,setQuery]=useState("");const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLInputElement>(null),opener=useRef<HTMLButtonElement>(null);
+
+function useChapter(chapterName: Props["chapterName"]) {
   const [chapter,setChapter]=useState("Начало");
   useEffect(()=>{
     let raf=0;const sections=["spatial-start","spatial-worlds","spatial-transition","spatial-lab","spatial-sites","spatial-outro"],names=["Начало",chapterName ?? "Лаборатория","Переход","Лаборатория","Сайты","Продолжение"];
@@ -80,12 +91,83 @@ export function SpatialNavigator({chapterName,category,onCategory,onGame,disable
       cancelAnimationFrame(raf);
     };
   },[chapterName]);
+  return chapter;
+}
+
+function matchingGames(category: string, query: string) {
+  const term = query.trim().toLocaleLowerCase("ru");
+  return platformGames.flatMap((g, index) =>
+    (category === "Все игры" || category === g.genre) &&
+    [g.title, g.genre, g.description, g.detail].join(" ").toLocaleLowerCase("ru").includes(term)
+      ? [{ g, index }]
+      : []
+  );
+}
+
+export function SpatialNavigator(props: Props) {
+  const chapter = useChapter(props.chapterName);
+  if (props.chapterName !== "Океан") return <ExhibitionNavigator {...props} chapter={chapter} />;
+  return <OceanNavigator {...props} chapter={chapter} />;
+}
+
+function OceanNavigator({ category, onCategory, onGame, disabled, openSignal, chapter }: Props & { chapter: string }) {
+  // Keep the query when opening a game and returning to the result list.
+  const [query, setQuery] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+
+  function renderSearch(close: () => void) {
+    const matches = matchingGames(category, query);
+    return (
+      <div className="cm-results">
+        <label>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" aria-hidden="true">
+            <path d="M18 10.5a7.5 7.5 0 1 0-15 0 7.5 7.5 0 0 0 15 0ZM16 16l5 5" />
+          </svg>
+          <input ref={input} type="search" autoComplete="off" value={query} aria-label="Поиск игр"
+            placeholder="Игра, жанр или настроение" onChange={event => setQuery(event.target.value)} />
+        </label>
+        <div className="cm-tags" role="group" aria-label="Категории игр">
+          {SPATIAL_CATEGORIES.map(name => (
+            <button key={name} type="button" aria-pressed={name === category} onClick={() => onCategory(name)}>
+              {name === "Все игры" ? "Все" : name}
+            </button>
+          ))}
+        </div>
+        <p role="status"><DecodedText text={"Найдено: " + matches.length} token={query + category} /></p>
+        {matches.map(({ g, index }) => (
+          <button key={g.id} type="button" className="cm-game" onClick={() => { close(); onGame(index); }}>
+            <img src={g.image} alt="" loading="lazy" width={78} height={54} />
+            <span><strong>{g.title}</strong><small>{g.genre} / {g.status}</small></span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 19 19 5M6 5h13v13" />
+            </svg>
+          </button>
+        ))}
+        {!matches.length && (
+          <button type="button" className="cm-reset" onClick={() => {
+            setQuery("");
+            onCategory("Все игры");
+            input.current?.focus();
+          }}>Сбросить поиск</button>
+        )}
+      </div>
+    );
+  }
+
+  return <CornerMenu scene={{
+    chapter, disabled, openSignal, renderSearch,
+    renderDisplay: (close, expand) => <PhoneDisplay close={close} expand={expand} />
+  }} />;
+}
+
+function ExhibitionNavigator({chapterName,category,onCategory,onGame,disabled,openSignal,chapter}:Props & {chapter:string}){
+  const [open,setOpen]=useState(false),[query,setQuery]=useState("");const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLInputElement>(null),opener=useRef<HTMLButtonElement>(null);
   function close(){setOpen(false);dialog.current?.close();opener.current?.focus({preventScroll:true});}
   useEffect(()=>{if(disabled&&open)close();},[disabled]);
   useEffect(()=>{if(openSignal)setOpen(true);},[openSignal]);
   useEffect(()=>{const key=(e:KeyboardEvent)=>{if(disabled||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return;if((e.key.toLowerCase()==="k"&&(e.metaKey||e.ctrlKey))||e.key==="/"){e.preventDefault();setOpen(true);}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);},[disabled]);
   useEffect(()=>{if(open){dialog.current?.showModal();if(!matchMedia("(pointer: coarse)").matches)input.current?.focus();}else dialog.current?.close();},[open]);
-  const matches=platformGames.flatMap((g,index)=>(category==="Все игры"||category===g.genre)&&[g.title,g.genre,g.description,g.detail].join(" ").toLocaleLowerCase("ru").includes(query.trim().toLocaleLowerCase("ru"))?[{g,index}]:[]);
+  const matches = matchingGames(category, query);
   const jump=(id:string)=>{close();document.getElementById(id)?.scrollIntoView({behavior:prefersStaticPlatform(window.matchMedia("(prefers-reduced-motion: reduce)"))?"instant":"smooth",block:"start"});};
   return <>
     <nav className="spatialSceneNav" aria-label="Навигация по сцене" hidden={disabled}><button ref={opener} type="button" onClick={()=>setOpen(true)} aria-label="Открыть навигатор и поиск игр"><span className="spatialNavLabel">Меню</span><svg viewBox="0 0 24 14" width="24" height="14" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M0 3H24M0 11H24"/></svg><span className="spatialNavChapter">/ {chapter}</span></button><a href="#spatial-lab">LAB</a></nav>

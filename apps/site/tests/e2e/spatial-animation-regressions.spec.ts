@@ -26,8 +26,10 @@ test("@off home keeps game cards out of the studio and links to the complete gam
 test("@off home search opens a game without a floating source card and returns to the scene", async ({ page }) => {
   await page.goto("/#spatial-start");
   await page.locator(".spatialSceneNav button").click();
-  await page.locator(".spatialIndex input").fill("evo");
-  await page.locator(".spatialIndexResults button").click();
+  const panel = page.locator("#bc-corner-menu");
+  await panel.getByRole("button", { name: "Поиск игр", exact: true }).click();
+  await panel.getByRole("searchbox", { name: "Поиск игр" }).fill("evo");
+  await panel.locator(".cm-game").click();
   const dialog = page.locator("#spatial-game-detail");
   await expect(page).toHaveURL(/#game\/evofish$/);
   await expect(dialog).toHaveAttribute("data-media-arrived", "true");
@@ -81,12 +83,18 @@ test("@off the current chapter follows the end and the reverse trip", async ({ p
 test("@off reducing motion during search keeps the visible count current", async ({ page }) => {
   await page.goto("/#spatial-start");
   await page.locator(".spatialSceneNav button").click();
-  const query = page.locator(".spatialIndex input");
-  const count = page.locator(".spatialIndexCount");
+  const panel = page.locator("#bc-corner-menu");
+  await panel.getByRole("button", { name: "Поиск игр", exact: true }).click();
+  const query = panel.getByRole("searchbox", { name: "Поиск игр" });
+  const count = panel.getByRole("status");
   await query.fill("evo");
   await expect(count).toHaveText("Найдено: 1");
   await page.emulateMedia({reducedMotion: "reduce"});
   await query.fill("zzzzzz");
-  await expect(page.locator(".spatialSearchEmpty")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Сбросить поиск" })).toBeVisible();
   await expect(count).toHaveText("Найдено: 0");
+  await panel.getByRole("button", { name: "Сбросить поиск" }).click();
+  await expect(query).toHaveValue("");
+  await expect(query).toBeFocused();
+  await expect(panel.locator(".cm-game")).toHaveCount(4);
 });
