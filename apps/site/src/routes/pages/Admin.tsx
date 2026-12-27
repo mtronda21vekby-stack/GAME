@@ -8,6 +8,8 @@ import { isProject } from "../../admin/model";
 import { Insights } from "../../admin/Insights";
 import { Workbench } from "../../admin/Workbench";
 
+class LoginUnavailable extends Error {}
+
 async function session(signal?: AbortSignal) {
   const r = await fetch("/api/admin/session", {
     credentials: "same-origin",
@@ -17,8 +19,11 @@ async function session(signal?: AbortSignal) {
     signal,
   });
   if (r.status === 401 || r.status === 403) return false;
-  if (!r.ok || !r.headers.get("content-type")?.includes("application/json")) throw Error();
-  return (await r.json())?.ok === true;
+  if (!r.headers.get("content-type")?.includes("application/json")) throw Error();
+  const result = await r.json();
+  if (r.status === 503 && result?.reason === "not_configured") throw new LoginUnavailable();
+  if (!r.ok || typeof result?.ok !== "boolean") throw Error();
+  return result.ok === true;
 }
 
 function Workspace({ expire, logout }: { expire: () => void; logout: () => void }) {
@@ -75,7 +80,7 @@ function Workspace({ expire, logout }: { expire: () => void; logout: () => void 
 }
 
 export function Admin() {
-  const [mode, setMode] = useState<"checking" | "locked" | "ready">("checking");
+  const [mode, setMode] = useState<"checking" | "locked" | "unavailable" | "ready">("checking");
   const gate = useRef<HTMLElement>(null);
   useOptics(gate, mode);
   const [busy, lock] = useState(false);
@@ -87,7 +92,7 @@ export function Admin() {
     setError("Сессия истекла. Войдите снова.");
   }, []);
   useEffect(() => {
-    if (mode === "locked") return;
+    if (mode === "locked" || mode === "unavailable") return;
     let ac: AbortController | undefined;
     const check = async () => {
       if (document.hidden || ac) return;
@@ -100,10 +105,12 @@ export function Admin() {
         if (ok) setMode("ready");
         else if (mode === "ready") expire();
         else setMode("locked");
-      } catch {
+      } catch (failure) {
         if (id === generation.current) {
-          setMode("locked");
-          setError("Не удалось проверить сессию.");
+          setMode("unavailable");
+          setError(failure instanceof LoginUnavailable
+            ? "Вход администратора пока не настроен на сервере."
+            : "Не удалось проверить доступ. Проверьте подключение и повторите попытку.");
         }
       } finally {
         clearTimeout(timer);
@@ -174,6 +181,13 @@ export function Admin() {
         <h1>Панель управления</h1>
         {mode === "checking" ? (
           <p role="status">Проверяем доступ…</p>
+        ) : mode === "unavailable" ? (
+          <>
+            <p role="alert">{error}</p>
+            <button type="button" onClick={() => { setError(""); setMode("checking"); }}>
+              Проверить снова
+            </button>
+          </>
         ) : (
           <>
             <label>

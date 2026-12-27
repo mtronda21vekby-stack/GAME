@@ -88,6 +88,23 @@ function fixture() {
 afterEach(() => vi.restoreAllMocks());
 
 describe("admin content and media with the real login cookie", () => {
+  it("checks login readiness before accepting a cookie, without exposing the missing setting", async () => {
+    const { call, signIn } = fixture();
+    const path = "/api/admin/session";
+    const locked = await call(session, path);
+    expect(locked.status).toBe(401);
+    expect(locked.headers.get("cache-control")).toContain("no-store");
+    expect((await call(session, path, "GET", undefined, { cookie: "bc_admin=a.b.!" })).status).toBe(401);
+    await signIn();
+    for (const overrides of [{ BC_ADMIN_PASSWORD: " " }, { BC_ADMIN_SECRET: "" }]) {
+      const unavailable = await call(session, path, "GET", undefined, {}, overrides);
+      expect(unavailable.status).toBe(503);
+      expect(unavailable.headers.get("cache-control")).toContain("no-store");
+      expect(await unavailable.json()).toEqual({ ok: false, reason: "not_configured" });
+    }
+    expect((await call(session, path)).status).toBe(200);
+  });
+
   it("reads and publishes blocks, saves and retrieves a snapshot, then clears the session", async () => {
     const { signIn, call } = fixture();
     await signIn();
