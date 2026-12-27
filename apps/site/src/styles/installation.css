@@ -151,19 +151,39 @@
 }
 .spatialHero:has(.crownMode) .artifactTitle {
   align-content:end; box-sizing:border-box;
-  padding-bottom:calc(var(--crown-bottom) + var(--crown-height) + clamp(8px,1.5svh,20px));
+  padding-bottom:calc(var(--crown-bottom) + var(--crown-height) + clamp(10px,2.1svh,24px));
 }
 .crownMode {
   position:absolute; z-index:3; left:calc(50% + 6px); bottom:var(--crown-bottom);
   opacity:var(--spatial-hero-ui-opacity,1); min-height:var(--crown-height);
   max-width:calc(50% - 14px); display:flex; align-items:center; justify-content:center;
-  padding:4px clamp(10px,1.2vw,24px); gap:10px; border:1px solid #b296f599; border-radius:4px;
-  background:#21193add; color:#f4edff; font:500 clamp(12px,.93vw,17px)/1.15 var(--spatial-type);
+  padding:4px clamp(13px,1.32vw,24px); gap:10px; border:1px solid #d1beff70; border-radius:100px;
+  border-top-color:#e3d5ffab; border-bottom-color:#c4b0ff50;
+  box-shadow:inset 0 1px 1px #fff2, inset 0 -4px 12px #a880ff13, 0 6px 24px #09051057;
+  background:linear-gradient(116deg,#bda1ff35,#a090f710 46%,#d6c2ff1d),#181329cd;
+  color:#f4edff; font:510 clamp(13px,1vw,17px)/1.15 var(--spatial-type);
   touch-action:pan-y pinch-zoom; white-space:nowrap;
 }
 .crownMode svg {color:#cfbcff;flex:none}
 .crownMode:is(:hover,:focus-visible) {background:#372858}
 .crownMode:active {background:#4a397c}
+.crownMode[data-metal=true] {
+  border-color:#e0dbffa6;
+  background:linear-gradient(115deg,#564781da,#221c3dee);
+}
+.crownMode[data-metal=true] svg {rotate:45deg;scale:.87;color:#fff}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-reduced-motion="1"]) .crownMode {
+    transition:scale .24s ease-out,border-color .32s,color .32s,box-shadow .32s;
+  }
+  html:not([data-reduced-motion="1"]) .crownMode:active {scale:.967}
+  html:not([data-reduced-motion="1"]) .crownMode svg {transition:rotate .62s cubic-bezier(.22,.73,.27,1),scale .45s}
+  html:not([data-reduced-motion="1"]) .artifactTouch svg {transition:scale .3s}
+  html:not([data-reduced-motion="1"]) .artifactTouch:active svg {scale:1 1.35}
+}
+@media (hover:hover) {
+  .spatialHero .crownMode:hover {border-color:#e2d2ffba;box-shadow:inset 0 1px 2px #fff3,0 4px 24px #9064f133}
+}
 html[data-bc-theme="day"] .crownMode {border-color:#7657b1a8;color:#251742;background:#e6def6ee}
 html[data-bc-theme="day"] .crownMode svg {color:#65429b}
 html[data-bc-theme="day"] .crownMode:is(:hover,:focus-visible) {background:#dcd0f5}
@@ -177,8 +197,8 @@ html[data-bc-theme="day"] .crownMode:is(:hover,:focus-visible) {background:#dcd0
   pointer-events:none; opacity:var(--spatial-hero-ui-opacity,1);
 }
 .artifactTitle h1 {
-  margin:0; padding-left:.24em; text-align:center;
-  font:400 min(7.25vw,4.3svh)/1 var(--spatial-type); letter-spacing:.24em;
+  margin:0; padding-left:.218em; text-align:center;
+  font:450 min(8.3vw,5.05svh)/1.04 var(--spatial-type); letter-spacing:.218em;
   color:#f1f4f2; text-shadow:0 2px 16px #000b;
 }
 .artifactTouch {
@@ -189,7 +209,7 @@ html[data-bc-theme="day"] .crownMode:is(:hover,:focus-visible) {background:#dcd0
 }
 .artifactTouch span {
   display:flex; align-items:center; position:absolute; gap:8px; right:50%; bottom:0; justify-content:center; height:var(--crown-height);padding-inline:10px;white-space:nowrap;
-  font:clamp(12px,.93vw,17px)/1.4 var(--spatial-type); letter-spacing:.035em; text-shadow:0 1px 5px #000,0 1px 18px #000;
+  font:450 clamp(13px,1vw,17px)/1.4 var(--spatial-type); letter-spacing:.012em; text-shadow:0 1px 5px #000,0 1px 18px #000;
 }
 .artifactTouch svg {color:#b7e4ec;}
 .artifactTouch:active svg {color:white; filter:drop-shadow(0 0 5px #5cbbde);}
@@ -253,3 +273,21 @@ html[data-reduced-motion="1"] .spatialHero:has(.crownMode) .artifactTitle {align
 .spatialPage .spatialHeroDock .installationPlay {font-size:10px;letter-spacing:.13em;}
 .spatialPage .spatialTransition h2 {letter-spacing:.08em;font-size:11px;}
 .spatialPage .spatialTransition h2, .spatialGalleryFoot :is(a,button) {text-shadow:0 1px 3px #030b1f,0 0 12px #030b1f;}
+
+/* A thin silvery rim on the wordmark. Keep a solid foreground in high contrast. */
+@supports (background-clip:text) {
+  @media (forced-colors:none) {
+    html[data-bc-theme="night"] .spatialHero .artifactTitle h1 {
+      background:linear-gradient(174deg,#f6f3ff 18%,#fefeff 42%,#cbbfed 62%,#faf8ff 81%);
+      background-clip:text; color:transparent; text-shadow:0 3px 20px #bd9aff20;
+    }
+  }
+}
+.spatialHeroDock::before {
+  content:""; position:absolute; inset:-4px 0 auto; height:1px;
+  background:linear-gradient(90deg,transparent,#b9a5ee29 21%,#c3b2f644 50%,#b9a5ee29 79%,transparent);
+}
+@media (max-width:370px) {
+  .spatialHero .crownMode {font-size:12px}
+  .spatialHero .artifactTouch span {font-size:12px}
+}

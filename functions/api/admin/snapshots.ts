@@ -5,6 +5,16 @@ import { copiesDb, type AdminStorageEnv } from "../_lib/admin-storage";
 const prefix = "s:";
 const retention = 30 * 24 * 60 * 60;
 
+// Keep the server's write contract in sync with the editor's recovery path.
+// Previous copies remain readable even when their payload uses an old format.
+function restorable(blocks: unknown) {
+  return Array.isArray(blocks) && blocks.every(block =>
+    block && typeof block.id === "string" && block.id.trim() &&
+    typeof block.kind === "string" && block.kind.trim() &&
+    (block.title == null || typeof block.title === "string") && "data" in block
+  ) && new Set(blocks.map(block => block.id)).size === blocks.length;
+}
+
 async function listIds(kv: KVNamespace): Promise<string[]> {
   const ids: string[] = [];
   let cursor: string | undefined = undefined;
@@ -66,8 +76,11 @@ export const onRequestPost: PagesFunction<ContentEnv & AdminStorageEnv> = async 
   if (!kv && !db) return reply({ ok: false, reason: "kv_off" }, 503);
   if (mime(request) !== "application/json") return reply({ error: "Expected JSON" }, 415);
 
+  // Leave space for the id, timestamps and row header under D1's 2 MB limit.
+  const limit = kv ? 25 * 1024 * 1024 : 2_000_000 - 256;
+  if (Number(request.headers.get("Content-Length")) > limit) return reply({ error: "Snapshot too large" }, 413);
   const payload = await request.json<{ kind?: string; at?: number; blocks?: unknown }>().catch(() => null);
-  if (payload?.kind !== "content_snapshot_v1" || !Number.isFinite(payload.at) || !Array.isArray(payload.blocks)) {
+  if (payload?.kind !== "content_snapshot_v1" || !Number.isFinite(payload.at) || !restorable(payload.blocks)) {
     return reply({ error: "Invalid snapshot" }, 400);
   }
 
@@ -75,6 +88,7 @@ export const onRequestPost: PagesFunction<ContentEnv & AdminStorageEnv> = async 
   const id = now.toString(16) + "_" + crypto.randomUUID();
   try {
     const serialized = JSON.stringify(payload);
+    if (new TextEncoder().encode(serialized).length > limit) return reply({ error: "Snapshot too large" }, 413);
     if (kv) {
       await kv.put(prefix + id, serialized, { expirationTtl: retention });
     } else if (db) {

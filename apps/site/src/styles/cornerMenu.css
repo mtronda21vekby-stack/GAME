@@ -134,3 +134,25 @@ html:has(.cm-dialog[open]) {overflow:hidden}
 .cm-display summary::-webkit-details-marker {display:none}
 .cm-display p {font-size:.88rem;line-height:1.5;margin:4px 10px 12px;color:#dfd6f1;overflow-wrap:anywhere}
 .cm-dialog[data-wide=false] .cm-display p {display:none}
+
+/* Anchor layout at the expanded edge. Animate the visible width and translate
+   the sheet as a unit, keeping icons and their actual hit boxes together.
+   Older WebKit keeps the right-anchored layout above. */
+@supports (container-type:inline-size) and (translate:1cqw 0) {
+  .cm-dialog:not([data-view=search]) {
+    --sheet:min(var(--wide),55vw);
+    left:calc(100% - var(--right) - var(--sheet)); right:auto;
+    translate:calc(var(--sheet) - 100%) 0;
+    container-type:inline-size;
+  }
+  /* The 64px rail has two 1px borders and a 62px content box. */
+  .cm-dialog:not([data-view=search]) .cm-row svg {
+    position:absolute; left:13px; translate:calc(100cqw - 62px) 0;
+  }
+  .cm-dialog:not([data-view=search]) .cm-inner>header .cm-close {
+    position:absolute; left:7px; translate:calc(100cqw - 62px) 0;
+  }
+  .cm-dialog:not([data-view=search]) .cm-marker::before {
+    right:auto; left:46px; translate:calc(100cqw - 62px) 0;
+  }
+}

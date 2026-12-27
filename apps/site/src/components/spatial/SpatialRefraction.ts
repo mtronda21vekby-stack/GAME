@@ -35,6 +35,7 @@ export class SpatialRefraction {
   private depthCaptures=0;
   private enabled=false;
   private failed=false;
+  get unavailable() { return this.failed || this.disposed; }
   private disposed=false;
   private captures=0;
   private readonly viewport=new Vector4();

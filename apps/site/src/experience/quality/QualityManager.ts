@@ -52,6 +52,8 @@ export type RuntimeBudgetOptions = {
   windowMs?: number;
   cooldownMs?: number;
   slowP95Ms?: number;
+  /** Optional fast path for sustained, very low frame rates. */
+  severeP50Ms?: number;
   recoveryP95Ms?: number;
   pressureWindows?: number;
   recoveryWindows?: number;
@@ -97,6 +99,7 @@ export class RuntimeBudget {
       windowMs: options.windowMs ?? 2000,
       cooldownMs: options.cooldownMs ?? 8000,
       slowP95Ms: options.slowP95Ms ?? 29,
+      severeP50Ms: options.severeP50Ms ?? Infinity,
       recoveryP95Ms: options.recoveryP95Ms ?? 20,
       pressureWindows: options.pressureWindows ?? 2,
       recoveryWindows: options.recoveryWindows ?? 4,
@@ -135,8 +138,9 @@ export class RuntimeBudget {
     this.pressure = slow ? Math.min(this.options.pressureWindows, this.pressure + 1) : 0;
     this.recovery = fast ? Math.min(this.options.recoveryWindows, this.recovery + 1) : 0;
     let next = this.currentLevel;
-    if (this.pressure >= this.options.pressureWindows && next < this.options.maxLevel) {
-      next = (next + 1) as RuntimeBudgetLevel;
+    const severe = slow && this.frame.p50 > this.options.severeP50Ms;
+    if ((severe || this.pressure >= this.options.pressureWindows) && next < this.options.maxLevel) {
+      next = Math.min(next + (severe ? 2 : 1), this.options.maxLevel) as RuntimeBudgetLevel;
       this.reason = "sustained-pressure";
     } else if (this.recovery >= this.options.recoveryWindows && next > 0) {
       next = (next - 1) as RuntimeBudgetLevel;

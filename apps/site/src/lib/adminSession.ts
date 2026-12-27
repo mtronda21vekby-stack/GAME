@@ -1,39 +1,61 @@
 type LoginResult = { ok: true } | { ok: false; message: string; badPassword?: true };
 
+const options = {
+  method: "POST",
+  credentials: "same-origin",
+  mode: "same-origin",
+  cache: "no-store",
+  referrerPolicy: "origin",
+  redirect: "error",
+} as const;
+
 export async function adminLogin(password: string): Promise<LoginResult> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12_000);
   try {
     const res = await fetch("/api/admin/login", {
-      method: "POST",
+      ...options,
+      signal: controller.signal,
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({ password }),
-      credentials: "include",
-      cache: "no-store"
     });
-
-    if (res.ok) return { ok: true };
+    const verdict = await res.json().catch(() => null);
+    if (res.ok && verdict?.ok === true) return { ok: true };
     if (res.status === 401 || res.status === 403) {
-      const verdict = res.status === 401 && await res.json().catch(() => null);
-      if (verdict?.reason === "bad_password")
-        return { ok: false, badPassword: true, message: "Доступ запрещён: неверный пароль." };
+      if (res.status === 401 && verdict?.reason === "bad_password")
+        return { ok: false, badPassword: true, message: "Доступ запрещён. Неверный пароль." };
       return { ok: false, message: "Сервер отклонил запрос на вход." };
     }
-    if (res.status === 503) return { ok: false, message: "Админка не настроена (нет пароля/секрета в env)." };
-    return { ok: false, message: "Не удалось войти. Повтори ещё раз." };
+    if (res.status === 429) {
+      const seconds = Number(res.headers.get("Retry-After"));
+      return { ok: false, message: Number.isSafeInteger(seconds) && seconds > 0
+        ? "Слишком много попыток. Повторите вход через " + seconds + " с."
+        : "Слишком много попыток. Повторите вход чуть позже." };
+    }
+    if (res.status === 413) return { ok: false, message: "Слишком длинный пароль. Проверьте введённые данные." };
+    if (res.status === 503 && verdict?.reason === "not_configured")
+      return { ok: false, message: "Вход администратора пока не настроен на сервере." };
+    return { ok: false, message: "Сервер не подтвердил вход. Повторите попытку." };
   } catch {
-    return { ok: false, message: "Сеть недоступна. Проверь соединение." };
+    return { ok: false, message: controller.signal.aborted
+      ? "Сервер не ответил вовремя. Повторите попытку."
+      : "Сеть недоступна. Проверьте соединение." };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
 export async function adminLogout(): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12_000);
   try {
     const res = await fetch("/api/admin/logout", {
-      method: "POST",
-      headers: { accept: "application/json" },
-      credentials: "include",
-      cache: "no-store"
+      ...options, signal: controller.signal, headers: { accept: "application/json" },
     });
-    return res.ok;
+    return res.ok && (await res.json())?.ok === true;
   } catch {
     return false;
+  } finally {
+    clearTimeout(timer);
   }
 }

@@ -53,9 +53,9 @@ export class RendererHost {
     this.onContextState("ready");
   };
 
-  setPreset(preset: QualityPreset) {
+  setPreset(preset: QualityPreset, width = this.width || window.innerWidth, height = this.height || window.innerHeight) {
     this.dprCap = preset.dprCap;
-    this.resize(this.width || window.innerWidth, this.height || window.innerHeight, true);
+    this.resize(width, height);
   }
 
   setExposure(exposure: number) {

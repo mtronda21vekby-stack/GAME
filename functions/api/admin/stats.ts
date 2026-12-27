@@ -1,18 +1,9 @@
-// functions/api/admin/stats.ts
-import { Env, verifyAdmin } from "../_lib/auth";
+import type { Env } from "../_lib/auth";
+import { denyAccess, reply } from "../_lib/admin-content";
 import { presenceStats } from "../_lib/presence";
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
-  const ok = await verifyAdmin(request, env);
-  if (!ok) {
-    return new Response(JSON.stringify({ ok: false }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
-
-  return new Response(JSON.stringify({ ok: true, ...presenceStats() }), {
-    status: 200,
-    headers: { "Content-Type": "application/json" },
-  });
+  const denied = await denyAccess(request, env);
+  if (denied) return reply({ ok: false }, denied.status);
+  return reply({ ok: true, ...presenceStats() });
 };

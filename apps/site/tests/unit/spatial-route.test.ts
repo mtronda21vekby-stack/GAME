@@ -3,6 +3,15 @@ import {ScrollJourney} from "../../src/components/spatial/spatialMotion";
 import {exhibitionPose} from "../../src/components/spatial/SpatialGalleryStage";
 
 describe("native scroll synchronisation",()=>{
+  it("tracks a slow pan at the same distance across display cadences",()=>{
+    const positions=[30,60,120].map(hz=>{
+      const journey=new ScrollJourney();
+      for(let step=1;step<=hz;step++) journey.follow(step/hz*.04,1000/hz,5000);
+      return journey.value*5000;
+    });
+    expect(Math.max(...positions)-Math.min(...positions)).toBeLessThan(.01);
+    expect(positions[0]).toBeCloseTo(194.4,2);
+  });
   it.each([30,60,120])("bounds drift, brakes immediately and settles after a reversal at %i Hz",hz=>{
     const path=new ScrollJourney(),span=5891,dt=1000/hz;
     let y=0;

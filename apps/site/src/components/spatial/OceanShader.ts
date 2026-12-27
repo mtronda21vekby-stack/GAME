@@ -173,7 +173,11 @@ void main(){
   vec2 rough=(a.gb-.5)*.18+(b.gb-.5)*.155+(r.gb-.5)*.102;
   vec3 n=normalize(vSlope+vec3(rough.x,0.,rough.y));
   float facing=clamp(dot(-d,n),0.,1.);
-  float fresnel=.045+.955*pow(1.-facing,4.);
+  // Air/water Schlick reflectance. Keep body scattering at normal
+  // incidence, returning the sky only on grazing facets.
+  float grazing=1.-facing;
+  float g2=grazing*grazing;
+  float fresnel=.0204+.9796*g2*g2*grazing;
   vec3 v=reflect(d,n);
   float f=band((v.y-.075)*5.);
   float path=band((v.x-uSun.x)*6.);
@@ -187,9 +191,13 @@ void main(){
   float closeUp=(1.-smoothstep(1.1,5.5,dist))*(1.-smoothstep(1.,2.3,uEye.y-level));
   c+=vec3(.021,.153,.207)*closeUp*(.21+.64*grain+band((v.y-.24)*16.));
   vec3 delta=v-uSun;
-  float flash=band(dot(delta,delta)*253.);
+  // Integrate the smallest glints over the pixel footprint. As waves
+  // recede, widen the highlight and attenuate its peak to avoid shimmer.
+  vec3 footprint=fwidth(v);
+  float spread=1.+min(5.,dot(footprint,footprint)*34.);
+  float flash=band(dot(delta,delta)*(253./spread))/spread;
   float line=band((d.x-uMirror.x)*7.)*band((d.y-uMirror.y)*2.8);
-  c+=vec3(1.,.68,.6)*(1.64*flash+.25*line*path*f);
+  c+=mix(vec3(1.,.69,.62),vec3(1.,.9,.81),uDay)*(1.64*flash+.25*line*path*f);
   float edge=clamp(vFold+.32*(vPoint.y-level),0.,1.);
   float crest=smoothstep(.43,.86,edge);
   // A web of foam clings to compressed facets and breaks up downwind.

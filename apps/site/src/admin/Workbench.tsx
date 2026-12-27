@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
+import { Icon } from "./Art";
 import "./workbench.css";
 
 type Block = { id: string; kind: string; title?: string | null; data: unknown; updatedAt?: number };
 type Draft = Omit<Block, "data" | "updatedAt"> & { json: string; expectedUpdatedAt: number | null };
+export type DraftCache = MutableRefObject<Map<string, Draft>>;
 type Snapshot = { kind: "content_snapshot_v1"; at: number; blocks: Block[] };
 type Props = {
   page: string;
@@ -10,6 +12,7 @@ type Props = {
   expire: () => void;
   createTick: number;
   refreshTick: number;
+  draftCache: DraftCache;
 };
 
 const contentPath = "/api/admin/content";
@@ -37,7 +40,9 @@ async function request<T>(url: string, signal: AbortSignal, payload?: unknown): 
   });
   if (res.status === 401 || res.status === 403) throw new SessionExpired();
   if (url === contentPath && res.status === 409) throw new BlockConflict();
-  if (res.status === 413) throw new Error("Размер файла превышает лимит сервера.");
+  if (res.status === 413) throw new Error(payload instanceof File
+    ? "Размер файла превышает лимит сервера." : "Слишком много данных. Уменьшите размер записи.");
+  if (res.status === 429) throw new Error("Слишком много запросов. Подождите и повторите попытку.");
   if (res.status === 415) throw new Error("Этот формат не поддерживается.");
   if (res.status === 404) throw new Error("Данные не найдены. Обновите список.");
   if (res.status === 503) throw new Error("Хранилище недоступно. Проверьте подключение.");
@@ -60,10 +65,22 @@ async function readBlocks(signal: AbortSignal) {
   return blocks;
 }
 
+type Tone = "info" | "pending" | "error" | "success";
+function Feedback({ message, tone }: { message: string; tone: Tone }) {
+  return <div className="bcw-meta bcw-feedback" role={tone === "error" ? "alert" : "status"}
+    aria-atomic="true" data-tone={tone}>
+    {message && <>
+      {tone !== "info" && <Icon name={tone === "pending" ? "refresh" : tone === "success" ? "check" : "close"} size={16} />}
+      <span>{message}</span>
+    </>}
+  </div>;
+}
+
 // Keep jobs independent so changing tabs during an upload never sends its status to the editor.
 function useJob(expire: Props["expire"]) {
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [feedback, setFeedback] = useState<{ message: string; tone: Tone }>({ message: "", tone: "info" });
+  const setMessage = useCallback((message: string, tone: Tone = "info") => setFeedback({ message, tone }), []);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => {
     pending.current?.abort();
@@ -71,28 +88,33 @@ function useJob(expire: Props["expire"]) {
   }, []);
   const onExpired = useRef(expire);
   onExpired.current = expire;
-  const run = useCallback(async (label: string, task: (signal: AbortSignal) => Promise<string>) => {
+  const run = useCallback(async (label: string, task: (signal: AbortSignal) => Promise<string>,
+    success: Tone = "info", timeout = 25_000) => {
     if (pending.current) return;
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true);
-    setMessage(label);
+    setMessage(label, "pending");
+    const timer = window.setTimeout(() => controller.abort(), timeout);
     try {
       const feedback = await task(controller.signal);
-      if (!controller.signal.aborted) setMessage(feedback);
+      if (pending.current === controller) setMessage(feedback, success);
     } catch (error) {
-      if (controller.signal.aborted) return;
+      if (pending.current !== controller) return;
       if (error instanceof SessionExpired) onExpired.current();
+      else if (controller.signal.aborted)
+        setMessage("Нет ответа от сервера. Проверьте соединение и обновите данные.", "error");
       else setMessage(error instanceof Error && !(error instanceof TypeError)
-        ? error.message : "Проверьте соединение и повторите попытку.");
+        ? error.message : "Проверьте соединение и повторите попытку.", "error");
     } finally {
+      window.clearTimeout(timer);
       if (pending.current === controller) {
         pending.current = null;
         setBusy(false);
       }
     }
-  }, []);
-  return { run, busy, message, setMessage };
+  }, [setMessage]);
+  return { run, busy, ...feedback, setMessage };
 }
 
 function asDraft({ id, title, kind, data, updatedAt }: Block): Draft {
@@ -162,10 +184,11 @@ function displayTime(at: number) {
   });
 }
 
-export function Workbench({ page, onPage, expire, createTick, refreshTick }: Props) {
+export function Workbench({ page, onPage, expire, createTick, refreshTick, draftCache }: Props) {
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [read, setRead] = useState(false);
-  const [drafts, setDrafts] = useState(new Map<string, Draft>());
+  const [drafts, setDrafts] = useState(() => draftCache.current);
+  useLayoutEffect(() => { draftCache.current = drafts; }, [draftCache, drafts]);
   const [selected, setSelected] = useState("");
   const [conflicts, setConflicts] = useState(new Set<string>());
   const [confirm, setConfirm] = useState<"publish" | "discard" | null>(null);
@@ -273,17 +296,17 @@ export function Workbench({ page, onPage, expire, createTick, refreshTick }: Pro
   function publish(draft: Draft) {
     const { id, title, kind, json, expectedUpdatedAt } = draft;
     if (conflict) return;
-    if (!kind.trim()) return editor.setMessage("Укажите тип блока.");
+    if (!kind.trim()) return editor.setMessage("Укажите тип блока.", "error");
     let data: unknown;
     try {
       data = JSON.parse(json);
     } catch {
-      return editor.setMessage("Исправьте синтаксис JSON.");
+      return editor.setMessage("Исправьте синтаксис JSON.", "error");
     }
     const outgoing = { id, title, kind: kind.trim(), data };
     const existing = blocks.find(b => b.id === id);
     if (existing && sameBlock(existing, outgoing)) return editor.setMessage("Изменений для публикации нет.");
-    if (!read) return editor.setMessage("Обновите список с сервера перед публикацией.");
+    if (!read) return editor.setMessage("Обновите список с сервера перед публикацией.", "error");
     if (confirm !== "publish") {
       setConfirm("publish");
       editor.setMessage("Данные этого блока станут публичными.");
@@ -307,7 +330,7 @@ export function Workbench({ page, onPage, expire, createTick, refreshTick }: Pro
         setRead(true);
         return "";
       }
-    });
+    }, "success");
   }
 
   function stage(updated: Draft[]) {
@@ -395,8 +418,13 @@ export function Workbench({ page, onPage, expire, createTick, refreshTick }: Pro
                       onClick={() => publish(current)}>Опубликовать</button>}
               </>}
             </div>
-          </> : <h2>{editor.message ? "Контент" : "Блоков пока нет"}</h2>}
-          <div role="status" className="bcw-meta">{editor.message}</div>
+          </> : !read ? <h2>Контент</h2> : <div className="bcw-empty">
+            <Icon name="content" size={28} />
+            <h2>Блоков пока нет</h2>
+            <span className="bcw-meta">Создайте блок или начните с файла. Черновик останется в этой вкладке до публикации.</span>
+            <button className="bcw-btn" onClick={() => onPage("media")}><Icon name="media" size={17} />Перейти к медиа</button>
+          </div>}
+          <Feedback {...editor} />
         </section>
       </div>}
       {copies}
@@ -422,7 +450,7 @@ function useCopies({ active, expire, refreshTick, drafts, stage }: CopiesProps) 
     visible.current = active;
     return () => { visible.current = false; };
   }, [active]);
-  const { run, busy, message, setMessage } = useJob(expire);
+  const { run, busy, message, setMessage, tone } = useJob(expire);
   const reload = useCallback(() => run("Загружаем копии…", async signal => {
     const data = await request<{ ok: boolean; ids: string[] }>(copiesPath, signal);
     if (data.ok !== true || !Array.isArray(data.ids) || data.ids.some(id => typeof id !== "string" || !id))
@@ -461,7 +489,7 @@ function useCopies({ active, expire, refreshTick, drafts, stage }: CopiesProps) 
       setSelected(id);
       setSnapshot(next);
       return "Копия создана.";
-    });
+    }, "success");
   }
   if (!active) return null;
   function restore(copy: Snapshot) {
@@ -484,7 +512,7 @@ function useCopies({ active, expire, refreshTick, drafts, stage }: CopiesProps) 
           <h2>Копии{storedIds && <span className="bcw-count">{ids.length}</span>}</h2>
           <button className="bcw-btn bcw-primary" onClick={save} disabled={busy}>Создать копию</button>
         </div>
-        <span className="bcw-meta">Только данные с сервера. Срок хранения 30 дней.</span>
+        <span className="bcw-meta">Храним серверные блоки 30 дней. Медиафайлы и локальные черновики в копию не входят.</span>
         {ids.length > 0 && <div className="bcw-list bcw-history">
           {ids.map(id => {
             const at = /^[a-f\d]+_/i.test(id) ? parseInt(id.split("_")[0], 16) : 0;
@@ -505,8 +533,10 @@ function useCopies({ active, expire, refreshTick, drafts, stage }: CopiesProps) 
             {replace && <button className="bcw-btn" onClick={() => { setReplace(false); setMessage(""); }}>Отмена</button>}
           </div>
           <span className="bcw-meta">Правки попадут в черновики. Каждый блок публикуется отдельно.</span>
-        </> : <span className="bcw-meta">Выберите копию, чтобы проверить её содержимое до восстановления.</span>}
-        <div role="status" className="bcw-meta">{message}</div>
+        </> : <span className="bcw-meta">{storedIds && !ids.length
+          ? "Нажмите «Создать копию», чтобы сохранить текущую версию блоков."
+          : "Выберите копию, чтобы проверить её содержимое до восстановления."}</span>}
+        <Feedback message={message} tone={tone} />
         {snapshot && <pre className="bcw-json">{JSON.stringify(snapshot.blocks, null, 2)}</pre>}
       </section>
     </div>
@@ -519,7 +549,7 @@ function useMedia({ active, expire, stage }: Pick<CopiesProps, "active" | "expir
   const [url, setUrl] = useState("");
   const [result, setResult] = useState("");
   const [unsupported, setUnsupported] = useState(false);
-  const { busy, run, message, setMessage } = useJob(expire);
+  const { busy, run, message, setMessage, tone } = useJob(expire);
   useEffect(() => {
     if (!file || !active) return;
     const src = URL.createObjectURL(file);
@@ -534,7 +564,7 @@ function useMedia({ active, expire, stage }: Pick<CopiesProps, "active" | "expir
     setUrl("");
     if (!types.includes(next.type) || !next.size) {
       setFile(undefined);
-      return setMessage("Выберите непустой файл поддерживаемого формата.");
+      return setMessage("Выберите непустой файл поддерживаемого формата.", "error");
     }
     setFile(next);
     setMessage("");
@@ -555,7 +585,7 @@ function useMedia({ active, expire, stage }: Pick<CopiesProps, "active" | "expir
         if (error instanceof SessionExpired) expire();
       });
       return "Файл загружен.";
-    });
+    }, "success", 300_000);
   }
 
   if (!active) return null;
@@ -590,14 +620,14 @@ function useMedia({ active, expire, stage }: Pick<CopiesProps, "active" | "expir
             <button className="bcw-btn" onClick={async () => {
               try {
                 await navigator.clipboard.writeText(new URL(result, location.origin).href);
-                setMessage("Ссылка скопирована.");
+                setMessage("Ссылка скопирована.", "success");
               } catch { setMessage("Выделите ссылку и скопируйте её вручную."); }
             }}>Скопировать</button>
             {file && <button className="bcw-btn bcw-primary" disabled={busy}
               onClick={() => stage([mediaDraft(file, result)])}>Создать черновик</button>}
           </div>
         </> : <span className="bcw-meta">После загрузки файл будет доступен по публичной ссылке.</span>}
-        <div role="status" className="bcw-meta">{message}</div>
+        <Feedback message={message} tone={tone} />
       </div>
     </section>
   );

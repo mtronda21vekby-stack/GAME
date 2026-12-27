@@ -6,28 +6,36 @@ import { Desk } from "../../admin/Desk";
 import { Icon } from "../../admin/Art";
 import { isProject } from "../../admin/model";
 import { Insights } from "../../admin/Insights";
-import { Workbench } from "../../admin/Workbench";
+import { Workbench, type DraftCache } from "../../admin/Workbench";
 import { AccessField, type AccessMotion } from "../../admin/AccessField";
 
 class LoginUnavailable extends Error {}
 
-async function session(signal?: AbortSignal) {
-  const r = await fetch("/api/admin/session", {
-    credentials: "same-origin",
-    cache: "no-store",
-    redirect: "error",
-    headers: { accept: "application/json" },
-    signal,
-  });
-  if (r.status === 401 || r.status === 403) return false;
-  if (!r.headers.get("content-type")?.includes("application/json")) throw Error();
-  const result = await r.json();
-  if (r.status === 503 && result?.reason === "not_configured") throw new LoginUnavailable();
-  if (!r.ok || typeof result?.ok !== "boolean") throw Error();
-  return result.ok === true;
+async function session(controller = new AbortController()) {
+  // Include cookie verification after login/logout in the same deadline as
+  // periodic checks. A stalled response must never leave the gate disabled.
+  const timer = window.setTimeout(() => controller.abort(), 10_000);
+  try {
+    const r = await fetch("/api/admin/session", {
+      credentials: "same-origin",
+      mode: "same-origin",
+      cache: "no-store",
+      redirect: "error",
+      headers: { accept: "application/json" },
+      signal: controller.signal,
+    });
+    if (r.status === 401 || r.status === 403) return false;
+    if (!r.headers.get("content-type")?.includes("application/json")) throw Error();
+    const result = await r.json();
+    if (r.status === 503 && result?.reason === "not_configured") throw new LoginUnavailable();
+    if (!r.ok || typeof result?.ok !== "boolean") throw Error();
+    return result.ok === true;
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
 
-function Workspace({ expire, logout }: { expire: () => void; logout: () => void }) {
+function Workspace({ expire, logout, draftCache }: { expire: () => void; logout: () => void; draftCache: DraftCache }) {
   const [items, setItems] = useState<Project[]>([]);
   const [source, describe] = useState("Загрузка каталога…");
   const [revision, refresh] = useState(0);
@@ -102,10 +110,12 @@ function Workspace({ expire, logout }: { expire: () => void; logout: () => void 
     <Desk items={items} source={source} refresh={() => refresh((n) => n + 1)} logout={logout}>
       {(controls) => setup === "initial" ? (
         ["content", "copies", "media", "tools", "reports"].includes(controls.page)
-          ? <p role="status">Подключаем хранилища…</p> : null
+          ? <p role="status" className="bcw-feedback" data-tone="pending">
+            <Icon name="refresh" size={16} />Подключаем хранилища…
+          </p> : null
       ) : (
         <>
-          <Workbench {...controls} expire={expire} />
+          <Workbench {...controls} expire={expire} draftCache={draftCache} />
           <Insights {...controls} expire={expire} setup={setup} retrySetup={() => refresh(n => n + 1)} />
         </>
       )}
@@ -123,8 +133,12 @@ export function Admin() {
   const motion = useRef<AccessMotion>(null);
   const [error, setError] = useState("");
   const generation = useRef(0);
+  // A dropped connection hides the entire desk. Recover local drafts in
+  // this mounted tab only after revalidation, never across a new sign-in.
+  const draftCache: DraftCache = useRef(new Map());
   const expire = useCallback(() => {
     generation.current++;
+    draftCache.current = new Map();
     setMode("locked");
     setError("Сессия истекла. Войдите снова.");
   }, []);
@@ -135,22 +149,24 @@ export function Admin() {
       if (document.hidden || ac) return;
       const id = generation.current;
       ac = new AbortController();
-      const timer = setTimeout(() => ac?.abort(), 10000);
       try {
-        const ok = await session(ac.signal);
+        const ok = await session(ac);
         if (id !== generation.current) return;
         if (ok) setMode("ready");
         else if (mode === "ready") expire();
-        else setMode("locked");
+        else {
+          draftCache.current = new Map();
+          setMode("locked");
+        }
       } catch (failure) {
         if (id === generation.current) {
           setMode("unavailable");
+          if (failure instanceof LoginUnavailable) draftCache.current = new Map();
           setError(failure instanceof LoginUnavailable
             ? "Вход администратора пока не настроен на сервере."
             : "Не удалось проверить доступ. Проверьте подключение и повторите попытку.");
         }
       } finally {
-        clearTimeout(timer);
         ac = undefined;
       }
     };
@@ -168,6 +184,7 @@ export function Admin() {
   }, [mode, expire]);
   const logout = async () => {
     generation.current++;
+    draftCache.current = new Map();
     setMode("locked");
     setError("");
     setProgress("checking");
@@ -179,7 +196,7 @@ export function Admin() {
       setProgress("idle");
     }
   };
-  if (mode === "ready") return <Workspace expire={expire} logout={logout} />;
+  if (mode === "ready") return <Workspace expire={expire} logout={logout} draftCache={draftCache} />;
   return (
     <main ref={gate} className="bc-desk bcroom-gate">
       <div className="bcroom-background" aria-hidden="true" />

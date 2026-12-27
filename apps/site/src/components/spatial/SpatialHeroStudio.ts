@@ -18,20 +18,20 @@ export function createHeroStudio(renderer:WebGLRenderer,compact:boolean) {
     }
     return {horizontal,vertical};
   };
-  const a=light(.86,.64,compact?.072:.058,.2),b=light(.55,.57,.026,.29);
-  const c=light(.97,.56,.031,.22),d=light(.76,.86,.22,.09);
+  const a=light(.858,.64,compact?.067:.05,.23),b=light(.55,.57,.026,.29);
+  const c=light(.971,.56,.023,.29),d=light(.76,.86,.22,.09);
   const e=light(.73,.55,.18,.26),f=light(.18,.51,.047,.22);
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
     const i=(y*width+x)*4;
     const key=a.horizontal[x]*a.vertical[y]*(compact?7.8:6.9);
     const cyan=b.horizontal[x]*b.vertical[y]*5.8;
-    const violet=c.horizontal[x]*c.vertical[y]*2.5;
+    const violet=c.horizontal[x]*c.vertical[y]*3.75;
     const ceiling=d.horizontal[x]*d.vertical[y]*.8;
     const bounce=e.horizontal[x]*e.vertical[y]*(compact?.62:.52);
-    const counter=f.horizontal[x]*f.vertical[y]*1.7;
-    pixels[i]=.018+key*.94+cyan*.57+violet*.88+ceiling*.82+bounce*.72+counter;
-    pixels[i+1]=.024+key*.97+cyan*.59+violet*.53+ceiling*.91+bounce*.78+counter*.58;
-    pixels[i+2]=.033+key+cyan+violet+ceiling+bounce+counter*.82;
+    const counter=f.horizontal[x]*f.vertical[y]*2.16;
+    pixels[i]=.018+key+cyan*.5+violet*.88+ceiling*.82+bounce*.72+counter;
+    pixels[i+1]=.024+key*.96+cyan*.64+violet*.53+ceiling*.91+bounce*.78+counter*.58;
+    pixels[i+2]=.033+key*.91+cyan+violet+ceiling+bounce+counter*.39;
     pixels[i+3]=1;
   }
   const texture=new DataTexture(pixels,width,height,RGBAFormat,FloatType);

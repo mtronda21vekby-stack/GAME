@@ -17,7 +17,13 @@ export class ScrollJourney {
     if(dt>250)return this.snap(next);
     const gap=next-this.value;
     if(input*gap<0)return this.value;
-    const remaining=gap*Math.exp(-dt/(input===0?26:36));
+    // Integrate a linearly moving scroll target over this frame, instead of
+    // treating a 30 Hz wheel step as if it happened at the previous frame.
+    // At equal scroll speed the lag is now the same at 30, 60 and 120 Hz.
+    const rate=dt/(input===0?24:28);
+    const response=-Math.expm1(-rate);
+    const lag=(gap-input)*(1-response)+input*response/rate;
+    const remaining=Math.sign(gap)*Math.min(Math.abs(gap),Math.max(0,Math.sign(gap)*lag));
     const pixels=Math.max(1,span);
     const error=Math.abs(remaining)*pixels;
     const bounded=error<10?error:10+8*Math.tanh((error-10)/8);

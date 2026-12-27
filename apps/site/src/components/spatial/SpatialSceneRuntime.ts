@@ -5,7 +5,7 @@ import { rotatedProgress, SceneFrame } from "./SceneFrame";
 import { RendererHost } from "../../experience/core/RendererHost";
 import { DAYLIGHT_FRAME, daylight } from "../../appearance/daylight";
 import { frameLoop } from "../../experience/core/FrameLoop";
-import { RuntimeBudget } from "../../experience/quality/QualityManager";
+import { drawingScale, measureInterval, spatialBudget } from "./spatialQuality";
 import { prepareSceneShaders } from "../../experience/core/ShaderPreparation";
 import { QUALITY_PRESETS } from "../../experience/quality/qualityPresets";
 import { INITIAL_SCROLL_SNAPSHOT } from "../../experience/types";
@@ -78,10 +78,7 @@ export class SpatialSceneRuntime {
   private bloom?:SpatialBloom;
   private refraction?:SpatialRefraction;
   private readonly compactQuery = window.matchMedia(compactSculpture);
-  private budget=this.newBudget();
-  private newBudget(){return new RuntimeBudget(this.compactQuery.matches
-    ? {warmupMs:180,windowMs:500,pressureWindows:1,recoveryWindows:6,cooldownMs:3500,maxLevel:1}
-    : {});}
+  private budget=spatialBudget();
   private idlePending=false;
   private resting=false;
   private clothAfter=0;
@@ -234,7 +231,7 @@ export class SpatialSceneRuntime {
 
   private configureBloom() {
     if(this.contextLost&&!this.restoring)return;
-    if(this.compact||this.constrained||this.budget.level>=3){if(this.bloom)this.shaderAbort?.abort();this.bloom?.dispose();this.bloom=undefined;return;}
+    if(this.compact||this.constrained||this.budget.level>=2){if(this.bloom)this.shaderAbort?.abort();this.bloom?.dispose();this.bloom=undefined;return;}
     if(!this.bloom&&this.rendererHost){
       try{this.bloom=new SpatialBloom(this.rendererHost.renderer,this.scene,this.camera);}catch{/* Keep the 3D scene usable if HDR targets are unavailable. */}
     }
@@ -364,24 +361,22 @@ export class SpatialSceneRuntime {
     // Conservative bounds include the authored folds and bounded input response.
     return m[14]-(Math.abs(m[2])*.9+Math.abs(m[6])*.9+Math.abs(m[10])*1.2)-.05;
   }
-  private applyBudget(qualityOnly=false){
-    if(!this.rendererHost)return;
-    const level=this.budget.level,preset=this.compact?COMPACT_PRESET:DESKTOP_PRESET;
-    // Keep MSAA on the bone edges. Only the sustained sub-15 Hz case
-    // needs a smaller buffer. Pick the cap once for the whole budget step.
-    const compactCap=this.budget.snapshot().frame.p50>67?.76:.85;
-    const cap=this.compact&&level>0 ? compactCap : level>=2 ? 1.05 : preset.dprCap;
-    const dprCap=Math.min(this.constrained?1:Infinity,cap);
-    // Do not clear and reallocate an identical canvas on a budget step.
+  private resizeBuffer(){
+    const host=this.rendererHost!;
+    const width=this.viewportWidth,height=this.sceneFrame.height;
+    const dprCap=drawingScale(width,height,this.compact,this.constrained,this.budget.level);
     if(this.bufferCap!==dprCap){
       this.bufferCap=dprCap;
-      this.rendererHost.setPreset({...preset,dprCap});
-    }
-    this.options.stage.dataset.runtimeQuality=String(level);
+      host.setPreset({...(this.compact?COMPACT_PRESET:DESKTOP_PRESET),dprCap},width,height);
+    } else host.resize(width,height);
+    this.bloom?.resize(width,height,host.renderer.getPixelRatio());
+  }
+  private applyBudget(qualityOnly=false){
+    if(!this.rendererHost)return;
+    this.options.stage.dataset.runtimeQuality=String(this.budget.level);
     this.configureBloom();
-    // Only the drawing buffer changes. Keep native slots and hit targets intact.
-    if(!qualityOnly)this.resize();
-    else this.bloom?.resize(this.viewportWidth,this.sceneFrame.height,this.rendererHost.renderer.getPixelRatio());
+    if(qualityOnly)this.resizeBuffer();
+    else this.resize();
   }
   private cancelGrab(){
     const grab=this.grab;this.grab=undefined;
@@ -554,8 +549,7 @@ export class SpatialSceneRuntime {
     this.viewportWidth=width;this.viewportHeight=height;
     const box=this.options.stage.getBoundingClientRect();
     this.sceneFrame.resize(this.options.stage,this.options.host,box.height,this.reduced);
-    this.rendererHost.resize(this.viewportWidth,this.sceneFrame.height);
-    this.bloom?.resize(this.viewportWidth,this.sceneFrame.height,this.rendererHost.renderer.getPixelRatio());
+    this.resizeBuffer();
     this.camera.aspect=this.viewportWidth/Math.max(1,this.viewportHeight);this.camera.updateProjectionMatrix();
     // Attach the hidden placeholder planes before prepareSceneShaders().
     // Otherwise the first visible work links a new program and forces a
@@ -729,7 +723,7 @@ export class SpatialSceneRuntime {
     this.shaderAbort?.abort();
     const compact=this.compactQuery.matches,changed=compact!==this.compact;
     this.cancelGrab();
-    if(changed)this.budget=this.newBudget();
+    if(changed)this.budget=spatialBudget();
     this.compact=compact;this.reduced=prefersStaticPlatform(this.motionQuery);if(this.reduced)this.struckAt=-Infinity;this.clearPointer();
     if(this.reduced)this.orbit.set(homeOrbit(),true);
     if(compact||this.reduced)this.pointer.x=this.pointer.y=0;
@@ -780,7 +774,7 @@ export class SpatialSceneRuntime {
     const delta=this.lastFrame?now-this.lastFrame:16.67;
     this.lastFrame=now;
     // A deliberate idle wait is never evidence of GPU pressure.
-    const quality=this.resting?null:this.budget.sample(delta,now);
+    const quality=measureInterval(this.resting,delta)?this.budget.sample(delta,now):null;
     this.resting=false;
     if(quality)this.applyBudget(true);
     const staticScene=this.reduced||this.paused,blend=staticScene?1:-Math.expm1(-Math.max(0,delta)/180);
@@ -871,7 +865,7 @@ export class SpatialSceneRuntime {
       this.exhibits.position.copy(this.camera.position).multiplyScalar(.94);
       this.gallery.syncHandoff();
     }
-    const opticsTarget=!this.reduced&&!this.constrained&&!this.detailOpen&&this.budget.level===0&&!this.refraction?.snapshot().failed?1:0;
+    const opticsTarget=!this.reduced&&!this.constrained&&!this.detailOpen&&this.budget.level===0&&!this.refraction?.unavailable?1:0;
     if(this.reduced||this.constrained)this.opticsWeight=0;
     else this.opticsWeight+=(opticsTarget-this.opticsWeight)*-Math.expm1(-Math.max(0,delta)/180);
     if(this.cloth.visible)this.opticsLastSeen=now;
@@ -978,7 +972,7 @@ export class SpatialSceneRuntime {
     wash.target.position.set(spineX+scale*(.36*phase+head*.51),aim+scale*phase*.51,scale*(head*1.4+.2));
     wash.distance=14*scale;
     wash.angle=.237+.103*head;
-    this.edgeLight.color.set(0xb39ae8).lerp(this.accent,.22*galleryPresence);
+    this.edgeLight.color.set(0xb298ff).lerp(this.accent,.22*galleryPresence);
     const side=1-THREE.MathUtils.smoothstep(passage,.59,1);
     // The long, fully static portrait keeps its original even fill.
     wash.intensity=this.reduced?0:scale*scale*side*(895-373*head);
@@ -987,13 +981,13 @@ export class SpatialSceneRuntime {
       this.keyLight.position.z-=(1.3+.7*phase)*side;
       this.keyLight.intensity+=(1.9+phase*.62+pulse*4)*side;
       this.faceLight.intensity*=1-.67*side;
-      this.edgeLight.intensity+=(4.1+5*pulse)*side;
+      this.edgeLight.intensity+=(4.9+5*pulse)*side;
       this.anatomyLight.position.x+=(-1.1+Math.max(wave,0)*6)*side;
       this.anatomyLight.position.y-=Math.max(wave,0)*2.8*side;
       this.anatomyLight.intensity*=1+(.5+pulse*3.4)*side;
       if(!this.reduced)this.keyLight.intensity*=1-.21*side;
     }
-    this.keyLight.color.set(0xe3e8e9).lerp(this.warmKey,sun*.68);
+    this.keyLight.color.set(0xfff0e1).lerp(this.warmKey,sun*.68);
     this.edgeLight.color.lerp(this.paleEdge,sun*.64);
     this.keyLight.intensity*=1+.24*sun;
     this.faceLight.intensity+=.28*sun;

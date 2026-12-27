@@ -239,7 +239,7 @@ export default function SpatialHome({ exhibition = false }: { exhibition?: boole
                   }} aria-label="Коснуться металла и зажечь свет">
                     <span><svg aria-hidden="true" width="25" height="12" viewBox="0 0 25 12" fill="none" stroke="currentColor"><path d="M0 6H7L9 3L12 11L15 1L17 6H25"/></svg>Коснись металла</span>
                   </button>
-                  <button type="button" className="crownMode" onClick={toggleCrown}>
+                  <button type="button" className="crownMode" data-metal={crownMetal} onClick={toggleCrown}>
                     <svg aria-hidden="true" width="17" height="17" viewBox="0 0 18 18" fill="currentColor">
                       {[3,9,15].flatMap(x=>[3,9,15].map(y=><circle key={20*x+y} cx={x} cy={y} r={crownMetal?1.25:x===9||y===9?1.8:1}/>))}
                     </svg>

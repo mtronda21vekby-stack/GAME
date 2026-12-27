@@ -1,9 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { restoredDrafts } from "../../src/admin/Workbench";
 import { contentDb, contentTable, copiesDb, prepareStorage } from "../../../../functions/api/_lib/admin-storage";
 import { onRequestPost as login } from "../../../../functions/api/admin/login";
 import { onRequest as content } from "../../../../functions/api/admin/content";
 import { onRequest as feed } from "../../../../functions/api/content";
 import { onRequestGet as snapshots, onRequestPost as save } from "../../../../functions/api/admin/snapshots";
+import { onRequest as studio } from "../../../../functions/api/admin/studio";
+import { onRequestGet as showcase } from "../../../../functions/api/studio";
+import { onRequestGet as session } from "../../../../functions/api/admin/session";
 
 const origin = "https://blackcrown.test";
 const block = { id: "home", kind: "cards", title: "Музей", data: { items: [1] } };
@@ -17,7 +22,8 @@ async function fixture(db: unknown) {
   const response = await login({
     env,
     request: new Request(origin + "/api/admin/login", {
-      method: "POST", body: JSON.stringify({ password: env.BC_ADMIN_PASSWORD }),
+      method: "POST", headers: { origin, "content-type": "application/json" },
+      body: JSON.stringify({ password: env.BC_ADMIN_PASSWORD }),
     }),
   });
   expect(response.status).toBe(200);
@@ -25,7 +31,7 @@ async function fixture(db: unknown) {
   function call(handler: typeof content, body?: unknown, query = "", headers = {}) {
     const request = new Request(origin + "/api/" + query, {
       method: body === undefined ? "GET" : "POST",
-      headers: { origin, cookie: handler === feed ? "" : cookie, "content-type": "application/json", ...headers },
+      headers: { origin, cookie: handler === feed || handler === showcase ? "" : cookie, "content-type": "application/json", ...headers },
       body: JSON.stringify(body),
     });
     return handler({ request, env });
@@ -116,6 +122,70 @@ function sqliteFixture() {
 }
 
 describe.skipIf(!sqlite)("D1-compatible SQLite statements", () => {
+  it("restores a saved block through the editor without reverting a newer unrelated block", async () => {
+    const { sql, db } = sqliteFixture();
+    try {
+      const { env, call } = await fixture(db);
+      await prepareStorage(env);
+      const publish = (item: typeof block, expectedUpdatedAt: number | null) =>
+        call(content, { blocks: [{ ...item, expectedUpdatedAt }] });
+      const read = async (handler = content) => (await (await call(handler)).json()).blocks;
+      const { updatedAt } = await (await publish(block, null)).json();
+      const { id } = await (await call(save, { ...copy, at: Date.now(), blocks: await read() })).json();
+      expect(id).toBeTruthy();
+      const edited = { ...block, title: "Другая редакция", data: { items: [2, 3] } };
+      const { updatedAt: revision } = await (await publish(edited, updatedAt)).json();
+      const other = { ...block, id: "unrelated", title: "Другой зал" };
+      expect((await publish(other, null)).ok).toBe(true);
+      const saved = async () => (await (await call(snapshots, undefined, "?id=" + id)).json()).payload;
+      const drafts = restoredDrafts(await saved(), await read());
+      expect(drafts).toHaveLength(1);
+      expect(drafts[0].expectedUpdatedAt).toBe(revision);
+      expect(await read(feed)).toContainEqual({ ...edited, updatedAt: revision });
+      const { json, ...draft } = drafts[0];
+      const republish = () => call(content, { blocks: [{ ...draft, data: JSON.parse(json) }] });
+      expect((await republish()).ok).toBe(true);
+      expect((await republish()).status).toBe(409);
+      const restored = await read(feed);
+      expect(restored).toHaveLength(2);
+      expect(restored).toEqual(expect.arrayContaining([expect.objectContaining(block), expect.objectContaining(other)]));
+      expect(restoredDrafts(await saved(), restored)).toEqual([]);
+    } finally {
+      sql.close();
+    }
+  });
+
+  it("edits a private site before publication and rejects stale saves and expired sessions", async () => {
+    const { sql, db } = sqliteFixture();
+    try {
+      const { env, call } = await fixture(db);
+      await prepareStorage(env);
+      const base = {
+        action: "save", id: "", revision: 0, kind: "site", year: 2026, title: "Черновик",
+        summary: "Описание", url: "https://blackcrown.test/", published: false,
+      };
+      const cover = readFileSync(new URL("../../public/art/blackcrown-og.jpg", import.meta.url)).toString("base64");
+      const { id } = await (await call(studio, { ...base, cover })).json();
+      expect(id).toBeTruthy();
+      const find = async (handler: typeof studio) =>
+        (await (await call(handler)).json()).projects.find((entry: { id: string }) => entry.id === id);
+      expect(await find(studio)).toMatchObject({ id, revision: 1, published: false });
+      expect(await find(showcase)).toBeUndefined();
+      const edit = { ...base, id, title: "Витрина", revision: 1, published: true };
+      expect((await call(studio, edit)).status).toBe(200);
+      expect((await call(studio, edit)).status).toBe(409);
+      expect(await find(showcase)).toMatchObject({ id, title: "Витрина", published: true, revision: 2 });
+      expect((await call(session)).status).toBe(200);
+      vi.spyOn(Date, "now").mockReturnValue(Date.now() + 25 * 3600_000);
+      expect((await call(session)).status).toBe(401);
+      expect((await call(studio, { ...edit, revision: 2, published: false })).status).toBe(401);
+      expect((await call(save, copy)).status).toBe(401);
+      expect(await find(showcase)).toMatchObject({ id, revision: 2, published: true });
+    } finally {
+      sql.close();
+    }
+  });
+
   it("initializes twice without modifying game rows or studio overrides and keeps publication atomic", async () => {
     const { sql, db } = sqliteFixture();
     try {
