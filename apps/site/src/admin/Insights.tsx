@@ -172,6 +172,68 @@ function Reports({ reading }: { reading: Reading }) {
   </>;
 }
 
+const services = [
+  ["studio", "Сайты и шаблоны", "D1"],
+  ["content", "Контент", "D1"],
+  ["media", "Медиа", "R2"],
+  ["copies", "Копии", "KV"],
+  ["metrics", "Метрики", "KV"],
+] as const;
+const verdict = {
+  readable: "Чтение доступно",
+  bundled: "Встроенный каталог",
+  unsigned: "Чтение доступно, загрузка не настроена",
+  missing: "Не подключено",
+  unavailable: "Ошибка чтения",
+};
+type Results = Record<(typeof services)[number][0], keyof typeof verdict>;
+
+function Connections({ tick, refreshTick, expire }: Pick<Props, "refreshTick" | "expire"> & { tick: number }) {
+  const [checks, setChecks] = useState<Results | "error" | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 8000);
+    let current = true;
+    setChecks(null);
+    async function load() {
+      try {
+        const res = await fetch(endpoint + "?view=connections", { ...common, signal: controller.signal });
+        if (!current) return;
+        if (res.status === 401 || res.status === 403) return expire();
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (data?.ok !== true || services.some(([id]) =>
+          !Object.prototype.hasOwnProperty.call(verdict, data.connections?.[id])
+        )) throw new Error();
+        if (current) setChecks(data.connections);
+      } catch {
+        if (current) setChecks("error");
+      } finally {
+        window.clearTimeout(timer);
+      }
+    }
+    void load();
+    return () => {
+      current = false;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [tick, refreshTick, expire]);
+
+  return <section className="bci-panel bci-connections" aria-labelledby="bci-connections-title">
+    <h3 id="bci-connections-title">Подключения</h3>
+    {!checks ? <p role="status">Проверяем доступ к хранилищам…</p> :
+      checks === "error" ? <p role="alert">Не удалось проверить подключения. Нажмите «Обновить».</p> :
+      <dl>{services.map(([id, label, storage]) =>
+        <div key={id}>
+          <dt>{label} <small>{storage}</small></dt>
+          <dd data-state={checks[id]}>{verdict[checks[id]]}</dd>
+        </div>
+      )}</dl>}
+    <small>Проверяем структуру таблиц D1, доступ к R2 и спискам KV. Запись не проверяется.</small>
+  </section>;
+}
+
 function Tools({ reading, expire }: { reading: Reading; expire: () => void }) {
   const [busy, setBusy] = useState("");
   const [result, setResult] = useState("");
@@ -236,10 +298,11 @@ export function Insights(props: Props) {
   return <div className="bci-root">
     <div className="bci-header">
       <h2>{reports ? "Аудитория" : "Диагностика"}</h2>
-      <small role="status">{state === "loading" ? "Загрузка…" : state === "error" ? "Ошибка загрузки" : "Обновлено в " + at}</small>
+      <small role="status">{state === "loading" ? "Загрузка…" : state === "error" ? "Ошибка загрузки" : (reports ? "Обновлено в " : "Метрики в ") + at}</small>
       <button type="button" className="bci-action" disabled={state === "loading"} onClick={refresh}>Обновить</button>
     </div>
-    {state === "error" && <div className="bci-panel" role="alert">Не удалось получить данные. Повторите запрос.</div>}
+    {!reports && <Connections tick={tick} refreshTick={props.refreshTick} expire={props.expire} />}
+    {state === "error" && <div className="bci-panel" role="alert">Не удалось загрузить метрики. Повторите запрос.</div>}
     {reading && reports && (reading.kv ? <Reports reading={reading} /> :
       <div className="bci-panel">Хранилище метрик KV не подключено. Отчёты недоступны.</div>)}
     {reading && !reports && <Tools reading={reading} expire={props.expire} />}

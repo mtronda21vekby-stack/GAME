@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { adminLogin, adminLogout } from "../../lib/adminSession";
 import { type Project } from "../../studio/model";
+import { useOptics } from "../../admin/Optics";
 import { Desk } from "../../admin/Desk";
 import { Icon } from "../../admin/Art";
 import { isProject } from "../../admin/model";
@@ -75,6 +76,8 @@ function Workspace({ expire, logout }: { expire: () => void; logout: () => void 
 
 export function Admin() {
   const [mode, setMode] = useState<"checking" | "locked" | "ready">("checking");
+  const gate = useRef<HTMLElement>(null);
+  useOptics(gate, mode);
   const [busy, lock] = useState(false);
   const [error, setError] = useState("");
   const generation = useRef(0);
@@ -134,7 +137,7 @@ export function Admin() {
   };
   if (mode === "ready") return <Workspace expire={expire} logout={logout} />;
   return (
-    <main className="bc-desk bcroom-gate">
+    <main ref={gate} className="bc-desk bcroom-gate">
       <div className="bcroom-background" aria-hidden="true" />
       <form
         onSubmit={async (e) => {
@@ -164,6 +167,7 @@ export function Admin() {
           }
         }}
       >
+        <canvas className="bcroom-optics" aria-hidden="true" />
         <a href="/">
           <Icon name="crown" size={27} /> BLACKCROWN
         </a>

@@ -1,19 +1,21 @@
-// functions/api/admin/snapshots.ts
-import { Env, getMetricsKV, verifyAdminToken } from "../_lib/auth";
+import { getMetricsKV } from "../_lib/auth";
+import { denyAccess, mime, reply, unavailable, type ContentEnv } from "../_lib/admin-content";
 
-async function listIds(kv: KVNamespace, prefix: string): Promise<string[]> {
+const prefix = "s:";
+const retention = 30 * 24 * 60 * 60;
+
+async function listIds(kv: KVNamespace): Promise<string[]> {
   const ids: string[] = [];
   let cursor: string | undefined = undefined;
 
   for (let i = 0; i < 25; i++) {
     const res = await kv.list({ prefix, cursor, limit: 1000 });
-    cursor = res.cursor;
-
     for (const k of res.keys || []) {
       const name = k.name;
       if (name.startsWith(prefix)) ids.push(name.slice(prefix.length));
     }
-    if (!cursor) break;
+    if (res.list_complete || !res.cursor) break;
+    cursor = res.cursor;
   }
 
   // newest first if ids are time-based
@@ -21,61 +23,47 @@ async function listIds(kv: KVNamespace, prefix: string): Promise<string[]> {
   return ids.slice(0, 200);
 }
 
-export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
-  const claims = await verifyAdminToken(request, env);
-  if (!claims) {
-    return new Response(JSON.stringify({ ok: false }), { status: 401, headers: { "Content-Type": "application/json" } });
-  }
-
+export const onRequestGet: PagesFunction<ContentEnv> = async ({ request, env }) => {
+  const denied = await denyAccess(request, env);
+  if (denied) return denied;
   const kv = getMetricsKV(env);
-  if (!kv) {
-    return new Response(JSON.stringify({ ok: true, ids: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
-  }
+  if (!kv) return reply({ ok: false, reason: "kv_off" }, 503);
 
-  const url = new URL(request.url);
-  const id = String(url.searchParams.get("id") || "").trim();
-
-  const prefix = "s:";
-  if (!id) {
-    const ids = await listIds(kv, prefix);
-    return new Response(JSON.stringify({ ok: true, ids }), { status: 200, headers: { "Content-Type": "application/json" } });
-  }
-
-  const raw = await kv.get(`${prefix}${id}`);
-  if (!raw) {
-    return new Response(JSON.stringify({ ok: false, id }), { status: 404, headers: { "Content-Type": "application/json" } });
-  }
-
-  let payload: any = null;
+  const id = new URL(request.url).searchParams.get("id")?.trim();
   try {
-    payload = JSON.parse(raw);
+    if (!id) return reply({ ok: true, ids: await listIds(kv) });
+    const raw = await kv.get(prefix + id);
+    if (raw === null || raw === undefined) return reply({ ok: false, id }, 404);
+    // Keep the read contract for copies stored before this release.
+    let payload: unknown;
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      payload = raw;
+    }
+    return reply({ ok: true, id, payload });
   } catch {
-    payload = raw;
+    return unavailable();
   }
-
-  return new Response(JSON.stringify({ ok: true, id, payload }), { status: 200, headers: { "Content-Type": "application/json" } });
 };
 
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
-  const claims = await verifyAdminToken(request, env);
-  if (!claims) {
-    return new Response(JSON.stringify({ ok: false }), { status: 401, headers: { "Content-Type": "application/json" } });
-  }
-
+export const onRequestPost: PagesFunction<ContentEnv> = async ({ request, env }) => {
+  const denied = await denyAccess(request, env);
+  if (denied) return denied;
   const kv = getMetricsKV(env);
-  if (!kv) {
-    return new Response(JSON.stringify({ ok: false, reason: "kv_off" }), { status: 503, headers: { "Content-Type": "application/json" } });
+  if (!kv) return reply({ ok: false, reason: "kv_off" }, 503);
+  if (mime(request) !== "application/json") return reply({ error: "Expected JSON" }, 415);
+
+  const payload = await request.json<{ kind?: string; at?: number; blocks?: unknown }>().catch(() => null);
+  if (payload?.kind !== "content_snapshot_v1" || !Number.isFinite(payload.at) || !Array.isArray(payload.blocks)) {
+    return reply({ error: "Invalid snapshot" }, 400);
   }
 
-  let payload: any = null;
+  const id = Date.now().toString(16) + "_" + crypto.randomUUID();
   try {
-    payload = await request.json();
+    await kv.put(prefix + id, JSON.stringify(payload), { expirationTtl: retention });
+    return reply({ ok: true, id });
   } catch {
-    payload = null;
+    return unavailable();
   }
-
-  const id = `${Date.now().toString(16)}_${Math.random().toString(16).slice(2)}`;
-  await kv.put(`s:${id}`, JSON.stringify(payload ?? null), { expirationTtl: 30 * 24 * 60 * 60 }); // 30 days
-
-  return new Response(JSON.stringify({ ok: true, id }), { status: 200, headers: { "Content-Type": "application/json" } });
 };

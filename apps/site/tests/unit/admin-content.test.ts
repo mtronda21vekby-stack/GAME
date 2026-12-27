@@ -15,7 +15,8 @@ const block = { id: "test", kind: "cards", title: "Тест", data: { items: [] 
 const meta = { filename: "пример.png", contentType: "image/png" };
 
 function fixture() {
-  const rows = new Map<string, unknown>();
+  type Row = { id: string; kind: string; title: string | null; data: string; updatedAt: number };
+  const rows = new Map<string, Row>();
   const objects = new Map<string, { body: ArrayBuffer; httpEtag: string; writeHttpMetadata(h: Headers): void }>();
   const entries = new Map<string, string>();
   const env = {
@@ -23,12 +24,25 @@ function fixture() {
     BC_ADMIN_SECRET: crypto.randomUUID(),
     UPLOAD_SECRET: crypto.randomUUID(),
     DB: {
-      prepare: vi.fn(() => ({
+      prepare: vi.fn((sql: string) => ({
         all: () => ({ success: true, results: [...rows.values()] }),
-        bind: (id: string, kind: string, title: string, data: string, updatedAt: number) =>
-          ({ id, kind, title, data, updatedAt }),
+        bind: (id: string, kind: string, title: string, data: string, updatedAt: number, expected?: number) => {
+          const row = { id, kind, title, data, updatedAt };
+          return {
+            row,
+            run() {
+              const old = rows.get(id);
+              const insert = sql.includes("ON CONFLICT(id) DO NOTHING");
+              const update = sql.includes("WHERE id=?1 AND updated_at=?6");
+              if (!insert && !update) throw Error("Missing atomic condition");
+              const matches = insert ? !old : old && old.updatedAt === expected;
+              if (matches) rows.set(id, row);
+              return { success: true, meta: { changes: matches ? 1 : 0 } };
+            },
+          };
+        },
       })),
-      batch: vi.fn((batch: { id: string }[]) => batch.map((row) => {
+      batch: vi.fn((batch: { row: Row }[]) => batch.map(({ row }) => {
         rows.set(row.id, row);
         return { success: true };
       })),
@@ -97,6 +111,79 @@ describe("admin content and media with the real login cookie", () => {
     const cleared = out.headers.get("set-cookie")!;
     expect(cleared).toContain("Max-Age=0");
     expect((await call(content, "/api/admin/content", "GET", undefined, { cookie: cleared.split(";")[0] })).status).toBe(401);
+  });
+
+  it("guards creation and updates atomically, including two editors saving in the same millisecond", async () => {
+    const { signIn, call, env } = fixture();
+    await signIn();
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now);
+    const path = "/api/admin/content";
+    const publish = (title: string, expectedUpdatedAt: number | null) =>
+      call(content, path, "POST", { blocks: [{ ...block, title, expectedUpdatedAt }] });
+    expect((await publish("Gone", now)).status).toBe(409);
+    expect(await (await publish("Original", null)).json()).toEqual({ ok: true, updatedAt: now });
+    expect((await publish("Duplicate", null)).status).toBe(409);
+    const responses = await Promise.all([publish("First", now), publish("Second", now)]);
+    expect(responses.map(r => r.status).sort()).toEqual([200, 409]);
+    const winner = responses.findIndex(r => r.ok);
+    expect(await responses[winner].json()).toEqual({ ok: true, updatedAt: now + 1 });
+    expect(env.DB.batch).not.toHaveBeenCalled();
+    expect(env.DB.prepare).toHaveBeenCalledTimes(5);
+    const saved = await (await call(content, path)).json();
+    expect(saved.blocks).toEqual([{ ...block, title: ["First", "Second"][winner], updatedAt: now + 1 }]);
+    expect(await (await publish("Next", now + 1)).json()).toEqual({ ok: true, updatedAt: now + 2 });
+  });
+
+  it("rejects invalid versions and mixed versioned batches before any read or write", async () => {
+    const { signIn, call, env } = fixture();
+    await signIn();
+    const path = "/api/admin/content";
+    for (const expectedUpdatedAt of ["7", true, -1, 1.5, Number.MAX_SAFE_INTEGER, {}]) {
+      const res = await call(content, path, "POST", { blocks: [{ ...block, expectedUpdatedAt }] });
+      expect(res.status).toBe(400);
+    }
+    const blocks = [block, { ...block, id: "other", expectedUpdatedAt: null }];
+    expect((await call(content, path, "POST", { blocks })).status).toBe(400);
+    expect(env.DB.prepare).not.toHaveBeenCalled();
+    expect(env.DB.batch).not.toHaveBeenCalled();
+    expect((await call(content, path, "POST", { blocks: [block, { ...block, id: "other" }] })).status).toBe(200);
+    expect((await (await call(content, path)).json()).blocks).toHaveLength(2);
+  });
+
+  it("keeps snapshots private and distinguishes an empty namespace from an unavailable one", async () => {
+    const { signIn, call, env } = fixture();
+    const path = "/api/admin/snapshots";
+    const data = { kind: "content_snapshot_v1", at: Date.now(), blocks: [block] };
+    expect((await call(snapshots, path)).status).toBe(401);
+    expect((await call(snapshot, path, "POST", data)).status).toBe(401);
+    await signIn();
+    const put = vi.spyOn(env.BC_KV, "put");
+    const empty = await call(snapshots, path);
+    expect(empty.headers.get("cache-control")).toBe("no-store");
+    expect(await empty.json()).toEqual({ ok: true, ids: [] });
+    expect((await call(snapshots, path + "?id=missing")).status).toBe(404);
+    for (const overrides of [{ BC_KV: undefined }, { BC_ADMIN_PASSWORD: "" }, { BC_ADMIN_SECRET: "" }]) {
+      const res = await call(snapshots, path, "GET", undefined, {}, overrides);
+      expect(res.status).toBe(503);
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      expect((await call(snapshot, path, "POST", data, {}, overrides)).status).toBe(503);
+    }
+    expect((await call(snapshot, path, "POST", data, { origin: "https://other.test" })).status).toBe(403);
+    expect((await call(snapshot, path, "POST", data, { "content-type": "text/plain" })).status).toBe(415);
+    expect((await call(snapshot, path, "POST", null)).status).toBe(400);
+    expect(put).not.toHaveBeenCalled();
+    const res = await call(snapshot, path, "POST", data);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const { id } = await res.json();
+    expect(put).toHaveBeenCalledWith("s:" + id, JSON.stringify(data), { expirationTtl: 2592000 });
+    const read = await call(snapshots, path + "?id=" + id);
+    expect(read.headers.get("cache-control")).toBe("no-store");
+    expect(await read.json()).toEqual({ ok: true, id, payload: data });
+    vi.spyOn(env.BC_KV, "list").mockImplementation(() => { throw Error("offline"); });
+    put.mockImplementation(() => { throw Error("offline"); });
+    expect((await call(snapshots, path)).status).toBe(503);
+    expect((await call(snapshot, path, "POST", data)).status).toBe(503);
   });
 
   it("requires the signature and a matching session and media type before storing a retrievable object", async () => {

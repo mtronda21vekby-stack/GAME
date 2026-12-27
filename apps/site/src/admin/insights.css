@@ -113,3 +113,23 @@
 @media (prefers-reduced-motion: reduce) {
   .bci-root .bci-panel, .bci-bar i, .bci-share circle { transition: none; }
 }
+.bci-connections dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+  column-gap: 24px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.bci-connections dl div {
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 10px 0;
+}
+.bci-connections dt small { font-size: 11px; margin-left: 3px; }
+.bci-connections dd { margin: 0; font-weight: 500; color: #ffd3a5; }
+.bci-connections [data-state="readable"] { color: #a7ffda; }
+.bci-connections [data-state="bundled"] { color: #cde3ff; }

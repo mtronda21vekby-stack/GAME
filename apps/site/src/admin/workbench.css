@@ -189,3 +189,19 @@
   vertical-align: middle;
 }
 .bc-desk[data-motion=false] .bcw-card :is(.bcw-row, .bcw-btn, .bcw-prints i) { transition: none; }
+.bcw-check {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: auto;
+}
+.bcw-check .bcw-btn { margin: 0; padding: 7px 10px; font-size: 13px; }
+.bcw-check .bcw-meta { grid-column: 1 / -1; }
+.bcw-conflict {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgb(109 52 10 / 45%);
+  border: 1px solid rgb(255 204 117 / 54%);
+  color: #fff3d9;
+  font-size: 14px;
+}

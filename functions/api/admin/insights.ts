@@ -1,5 +1,6 @@
 import { denyAccess, mime, type ContentEnv } from "../_lib/admin-content";
 import { getMetricsKV } from "../_lib/auth";
+import { database } from "../_lib/studio";
 import { onRequestGet as totals } from "./metrics";
 import { onRequestGet as stats } from "../metrics/stats";
 import { onRequestGet as sessions } from "../metrics/online-list";
@@ -25,6 +26,60 @@ function mask(id: string) {
 }
 
 type InsightEnv = ContentEnv & { BC_METRICS_KV?: KVNamespace };
+
+type Check = "readable" | "missing" | "unavailable" | "bundled" | "unsigned";
+
+// Run independently. A failed or slow service should not hide the others.
+// Nothing returned by the storage providers is sent to the client.
+async function check<T>(binding: T | null | undefined, read: (value: T) => Promise<Check>): Promise<Check> {
+  if (!binding) return "missing";
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const limit = new Promise<Check>(resolve => {
+      timer = setTimeout(() => resolve("unavailable"), 4000);
+    });
+    return await Promise.race([read(binding), limit]);
+  } catch {
+    return "unavailable";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function schema(db: D1Database, sql: string): Promise<Check> {
+  // Check every column used by the module without loading any user data.
+  const result = await db.prepare(sql).all();
+  return result.success && Array.isArray(result.results) ? "readable" : "unavailable";
+}
+
+async function connections(env: InsightEnv) {
+  const kv = getMetricsKV(env);
+  const listing = (prefix: string) => check(kv, async store => {
+    const page = await store.list({ prefix, limit: 1 });
+    return Array.isArray(page.keys) ? "readable" : "unavailable";
+  });
+  const [content, studio, media, copies, metrics] = await Promise.all([
+    check(env.DB, db => schema(db, "SELECT id, kind, title, data, status, updated_at FROM blocks LIMIT 0")),
+    check(database(env), async db => {
+      const result = await db.prepare(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='bc_studio_projects'"
+      ).first();
+      // studioRead serves the bundled editions until the first project is saved.
+      if (result === null) return "bundled";
+      return schema(db,
+        "SELECT id,title,summary,kind,year,url,cover,phone,published,revision,changed FROM bc_studio_projects LIMIT 0"
+      );
+    }),
+    check(env.MEDIA, async bucket => {
+      // A successful HEAD for a non-existent object returns null. No test file is uploaded.
+      await bucket.head("admin-read-check");
+      return env.UPLOAD_SECRET?.trim() ? "readable" : "unsigned";
+    }),
+    listing("s:"),
+    listing("o:"),
+  ]);
+  return reply({ connections: { content, studio, media, copies, metrics } });
+}
 
 export const onRequest: PagesFunction<InsightEnv> = async (ctx) => {
   const { request, env } = ctx;
@@ -64,6 +119,7 @@ export const onRequest: PagesFunction<InsightEnv> = async (ctx) => {
 
     if (request.method !== "GET") return reply({}, 405);
     const view = url.searchParams.get("view");
+    if (view === "connections") return await connections(env);
     if (view !== "live" && view !== "reports") return reply({}, 400);
     if (!getMetricsKV(env)) return reply({ kv: false, online: null, uniqueUtcDay: null, healthAvailable });
 

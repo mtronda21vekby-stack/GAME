@@ -1,13 +1,15 @@
 import { denyAccess, mime, reply, unavailable, type ContentEnv } from "../_lib/admin-content";
 
 type BlockRow = { id: string; kind: string; title?: string | null; data?: unknown };
+type Publication = BlockRow & { expectedUpdatedAt?: number | null };
 type StoredBlock = Omit<BlockRow, "data"> & { data: string | null; updatedAt: number };
 
-function isBlock(value: unknown): value is BlockRow {
+function isBlock(value: unknown): value is Publication {
   if (!value || typeof value !== "object") return false;
-  const { id, kind, title } = value as Partial<BlockRow>;
+  const { id, kind, title, expectedUpdatedAt: version } = value as Partial<Publication>;
   return typeof id === "string" && !!id.trim() && typeof kind === "string" && !!kind.trim()
-    && (title == null || typeof title === "string");
+    && (title == null || typeof title === "string")
+    && (version == null || (Number.isSafeInteger(version) && version >= 0 && version < Number.MAX_SAFE_INTEGER));
 }
 
 export const onRequest: PagesFunction<ContentEnv> = async ({ request, env }) => {
@@ -39,11 +41,36 @@ export const onRequest: PagesFunction<ContentEnv> = async ({ request, env }) => 
   }
 
   try {
-    // Publish only the supplied rows. Omitted blocks are never deleted.
+    // The editor publishes a single revision. Check it inside the write, without
+    // a read/write gap or a batch that could partially succeed on a conflict.
     const now = Date.now();
+    const guarded = blocks.find((block) => block.expectedUpdatedAt !== undefined);
+    if (guarded?.expectedUpdatedAt !== undefined) {
+      if (blocks.length !== 1) return reply({ error: "Expected one versioned block" }, 400);
+      const { id, kind, title, data } = guarded;
+      const version = guarded.expectedUpdatedAt;
+      const serialized = JSON.stringify(data === undefined ? {} : data);
+      const updatedAt = version === null ? now : Math.max(now, version + 1);
+      const statement = version === null
+        ? db.prepare(
+          "INSERT INTO blocks (id, kind, title, data, status, updated_at) VALUES (?1, ?2, ?3, ?4, 'published', ?5) " +
+          "ON CONFLICT(id) DO NOTHING"
+        ).bind(id, kind, title ?? null, serialized, updatedAt)
+        : db.prepare(
+          "UPDATE blocks SET kind=?2, title=?3, data=?4, status='published', updated_at=?5 " +
+          "WHERE id=?1 AND updated_at=?6"
+        ).bind(id, kind, title ?? null, serialized, updatedAt, version);
+      const result = await statement.run();
+      if (!result.success) return unavailable();
+      if (result.meta.changes === 0) return reply({ error: "Block changed" }, 409);
+      if (result.meta.changes !== 1) return unavailable();
+      return reply({ ok: true, updatedAt });
+    }
+    // Preserve the original bulk API. Even legacy updates in the same
+    // millisecond must invalidate the version held by an open editor.
     const statement = db.prepare(
       "INSERT INTO blocks (id, kind, title, data, status, updated_at) VALUES (?1, ?2, ?3, ?4, 'published', ?5) " +
-        "ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, title=excluded.title, data=excluded.data, status='published', updated_at=excluded.updated_at"
+        "ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, title=excluded.title, data=excluded.data, status='published', updated_at=MAX(blocks.updated_at+1, excluded.updated_at)"
     );
     const batch = blocks.map((b) => statement.bind(b.id, b.kind, b.title ?? null, JSON.stringify(b.data === undefined ? {} : b.data), now));
     const results = await db.batch(batch);

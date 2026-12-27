@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { refraction } from "../../src/admin/Optics";
 import { editions } from "../../src/studio/model";
 import {
   cycle,
@@ -11,6 +12,14 @@ import {
 } from "../../src/admin/model";
 
 describe("admin room interaction model", () => {
+  it("bends the light at the bevel, stays flat at the seam and never reverses a ray", () => {
+    const values = Array.from({ length: 101 }, (_, i) => refraction(i / 100));
+    expect(values[0]).toBeGreaterThan(0.5);
+    expect(values.at(-1)).toBe(0);
+    expect(values.every((n, i) => Number.isFinite(n) && n >= 0 && (!i || n <= values[i - 1]))).toBe(true);
+    expect(refraction(-0.05)).toBe(values[0]);
+    expect(refraction(1.01)).toBe(0);
+  });
   it("shows correct counts for actual editions and handles an empty source", () => {
     expect(editions.every(isProject)).toBe(true);
     expect(portions(editions, 0)).toEqual({ count: 2, total: 3, percent: 67 });

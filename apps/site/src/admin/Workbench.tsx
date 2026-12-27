@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./workbench.css";
 
-type Block = { id: string; kind: string; title?: string | null; data: unknown };
-type Draft = Omit<Block, "data"> & { json: string };
+type Block = { id: string; kind: string; title?: string | null; data: unknown; updatedAt?: number };
+type Draft = Omit<Block, "data" | "updatedAt"> & { json: string; expectedUpdatedAt: number | null };
 type Snapshot = { kind: "content_snapshot_v1"; at: number; blocks: Block[] };
 type Props = {
   page: string;
@@ -22,6 +22,7 @@ const types = [
 ];
 
 class SessionExpired extends Error {}
+class BlockConflict extends Error {}
 
 async function request<T>(url: string, signal: AbortSignal, payload?: unknown): Promise<T> {
   const method = payload === undefined ? "GET" : payload instanceof File ? "PUT" : "POST";
@@ -35,6 +36,7 @@ async function request<T>(url: string, signal: AbortSignal, payload?: unknown): 
     body: payload instanceof File ? payload : JSON.stringify(payload),
   });
   if (res.status === 401 || res.status === 403) throw new SessionExpired();
+  if (url === contentPath && res.status === 409) throw new BlockConflict();
   if (res.status === 413) throw new Error("Размер файла превышает лимит сервера.");
   if (res.status === 415) throw new Error("Этот формат не поддерживается.");
   if (res.status === 404) throw new Error("Данные не найдены. Обновите список.");
@@ -53,7 +55,8 @@ function validBlocks(blocks: unknown): blocks is Block[] {
 
 async function readBlocks(signal: AbortSignal) {
   const { blocks } = await request<{ blocks: Block[] }>(contentPath, signal);
-  if (!validBlocks(blocks)) throw new Error(invalid);
+  // Never issue a write against a server record without a compare-and-set token.
+  if (!validBlocks(blocks) || blocks.some(b => !Number.isSafeInteger(b.updatedAt))) throw new Error(invalid);
   return blocks;
 }
 
@@ -92,13 +95,65 @@ function useJob(expire: Props["expire"]) {
   return { run, busy, message, setMessage };
 }
 
-function asDraft({ id, title, kind, data }: Block): Draft {
-  return { id, title, kind, json: JSON.stringify(data, null, 2) };
+function asDraft({ id, title, kind, data, updatedAt }: Block): Draft {
+  return { id, title, kind, json: JSON.stringify(data, null, 2), expectedUpdatedAt: updatedAt ?? null };
+}
+
+const mediaPath = /^\/media\/[\w-]+\.[a-z0-9]+$/;
+
+export function mediaDraft(file: Pick<File, "name" | "type">, href: string): Draft {
+  if (!mediaPath.test(href) || !types.includes(file.type)) throw new Error(invalid);
+  const title = file.name.replace(/\.[^.]*$/, "").trim() || "Медиафайл";
+  return asDraft({
+    id: crypto.randomUUID(), kind: "cards", title,
+    data: { items: [{ title, href, contentType: file.type }] },
+  });
 }
 
 function sameBlock(a: Block, b: Block) {
   return a.kind === b.kind && (a.title ?? "") === (b.title ?? "") &&
     JSON.stringify(a.data) === JSON.stringify(b.data);
+}
+
+// Snapshots can predate revision tracking. Their content is historical, but the
+// write precondition must always come from the fresh server-side comparison.
+export function restoredDrafts(snapshot: Snapshot, current: Block[]) {
+  const live = new Map(current.map(block => [block.id, block]));
+  return snapshot.blocks.flatMap(block => {
+    const present = live.get(block.id);
+    if (present && sameBlock(present, block)) return [];
+    return [asDraft({ ...block, updatedAt: present?.updatedAt })];
+  });
+}
+
+// Deliberately anonymous and read-only. Do not send the draft, its id or the
+// administrator's cookie to the public endpoint.
+export async function checkPublished(saved: Block | undefined, signal: AbortSignal) {
+  const ac = new AbortController();
+  const abort = () => ac.abort();
+  const deadline = setTimeout(abort, 12000);
+  signal.addEventListener("abort", abort, { once: true });
+  try {
+    const response = await fetch("/api/content", {
+      credentials: "omit", mode: "same-origin", referrerPolicy: "no-referrer", cache: "no-store",
+      redirect: "error", signal: ac.signal, headers: { Accept: "application/json" },
+    });
+    if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) throw new Error();
+    const body = await response.json();
+    if (body?.ok === false || !validBlocks(body?.blocks)) throw new Error();
+    const blocks: Block[] = body.blocks;
+    if (!saved) return "В публичном API доступно блоков · " + blocks.length;
+    const published = blocks.find(b => b.id === saved.id);
+    if (!published) return "В публичном API этого блока пока нет. Кэш обновляется до минуты.";
+    return sameBlock(saved, published)
+      ? "Сохранённая версия блока совпадает с публичной. Локальные правки не учитываются."
+      : "Публичная версия отличается от сохранённой. Обновите список и повторите сверку через минуту.";
+  } catch {
+    return "Публичный API контента недоступен. Проверьте подключение базы данных.";
+  } finally {
+    clearTimeout(deadline);
+    signal.removeEventListener("abort", abort);
+  }
 }
 
 function displayTime(at: number) {
@@ -112,6 +167,7 @@ export function Workbench({ page, onPage, expire, createTick, refreshTick }: Pro
   const [read, setRead] = useState(false);
   const [drafts, setDrafts] = useState(new Map<string, Draft>());
   const [selected, setSelected] = useState("");
+  const [conflicts, setConflicts] = useState(new Set<string>());
   const [confirm, setConfirm] = useState<"publish" | "discard" | null>(null);
   const editor = useJob(expire);
   const lastCreate = useRef(0);
@@ -162,6 +218,36 @@ export function Workbench({ page, onPage, expire, createTick, refreshTick }: Pro
     (blocks.length ? asDraft(blocks[0]) : undefined));
   const rows = [...drafts.values(), ...blocks.filter(b => !drafts.has(b.id))];
   const dirty = current && drafts.has(current.id);
+  const saved = read ? blocks.find(b => b.id === current?.id) : undefined;
+  const [verification, setVerification] = useState("");
+  const verifying = useRef<AbortController | null>(null);
+  useEffect(() => {
+    setVerification("");
+    return () => {
+      verifying.current?.abort();
+      verifying.current = null;
+    };
+  }, [isEditor, current?.id, saved]);
+  async function verify() {
+    if (verifying.current) return;
+    const ac = new AbortController();
+    verifying.current = ac;
+    setVerification("Сверяем с публичным API…");
+    const result = await checkPublished(saved, ac.signal);
+    if (ac.signal.aborted) return;
+    verifying.current = null;
+    setVerification(result);
+  }
+  const conflict = dirty && (conflicts.has(current.id) ||
+    (read && current.expectedUpdatedAt !== (saved?.updatedAt ?? null)));
+
+  function fork(draft: Draft) {
+    const copy = { ...draft, id: crypto.randomUUID(), expectedUpdatedAt: null };
+    forget(draft.id);
+    setDrafts(prev => new Map(prev).set(copy.id, copy));
+    select(copy.id);
+    editor.setMessage("Правки перенесены в новый черновик. Для публикации подтвердите изменения.");
+  }
 
   function edit(change: Partial<Draft>) {
     if (!current) return;
@@ -172,6 +258,11 @@ export function Workbench({ page, onPage, expire, createTick, refreshTick }: Pro
     editor.setMessage("");
   }
   function forget(id: string) {
+    setConflicts(prev => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
     setDrafts(prev => {
       const next = new Map(prev);
       next.delete(id);
@@ -180,7 +271,8 @@ export function Workbench({ page, onPage, expire, createTick, refreshTick }: Pro
     setConfirm(null);
   }
   function publish(draft: Draft) {
-    const { id, title, kind, json } = draft;
+    const { id, title, kind, json, expectedUpdatedAt } = draft;
+    if (conflict) return;
     if (!kind.trim()) return editor.setMessage("Укажите тип блока.");
     let data: unknown;
     try {
@@ -197,19 +289,36 @@ export function Workbench({ page, onPage, expire, createTick, refreshTick }: Pro
       editor.setMessage("Данные этого блока станут публичными.");
       return;
     }
+    setConfirm(null);
     void editor.run("Публикуем…", async signal => {
-      const response = await request<{ ok: boolean }>(contentPath, signal, { blocks: [outgoing] });
-      if (response.ok !== true) throw new Error(invalid);
-      setBlocks(prev => [outgoing, ...prev.filter(b => b.id !== id)]);
-      forget(id);
-      return "Блок опубликован.";
+      try {
+        const response = await request<{ ok: boolean; updatedAt: number }>(
+          contentPath, signal, { blocks: [{ ...outgoing, expectedUpdatedAt }] }
+        );
+        if (response.ok !== true || !Number.isSafeInteger(response.updatedAt)) throw new Error(invalid);
+        setBlocks(prev => [{ ...outgoing, updatedAt: response.updatedAt }, ...prev.filter(b => b.id !== id)]);
+        forget(id);
+        return "Блок опубликован.";
+      } catch (error) {
+        if (!(error instanceof BlockConflict)) throw error;
+        setConflicts(prev => new Set(prev).add(id));
+        setRead(false);
+        setBlocks(await readBlocks(signal));
+        setRead(true);
+        return "";
+      }
     });
   }
 
-  function stage(updated: Block[]) {
+  function stage(updated: Draft[]) {
+    setConflicts(prev => {
+      const next = new Set(prev);
+      for (const block of updated) next.delete(block.id);
+      return next;
+    });
     setDrafts(prev => {
       const next = new Map(prev);
-      for (const block of updated) next.set(block.id, asDraft(block));
+      for (const block of updated) next.set(block.id, block);
       return next;
     });
     select(updated[0].id);
@@ -218,14 +327,14 @@ export function Workbench({ page, onPage, expire, createTick, refreshTick }: Pro
 
   const name = (b: Block | Draft) => b.title?.trim() || b.kind;
   const copies = useCopies({ active: page === "copies", expire, refreshTick, drafts, stage });
-  const media = useMedia({ active: page === "media", expire });
+  const media = useMedia({ active: page === "media", expire, stage });
   if (!isEditor && !copies && !media) return null;
   return (
     <div className="bcw-root">
       {isEditor && <div className="bcw-layout">
         <section className="bcw-card bcw-side">
           <div className="bcw-bar">
-            <h2>Блоки{read && <span className="bcw-count">{blocks.length}</span>}</h2>
+            <h2>Блоки{read && <span className="bcw-count">{rows.length}</span>}</h2>
             <button className="bcw-btn" onClick={create} disabled={editor.busy}>Новый блок</button>
           </div>
           {current && <>
@@ -241,7 +350,12 @@ export function Workbench({ page, onPage, expire, createTick, refreshTick }: Pro
               </button>)}
             </div>
           </>}
-          <button className="bcw-btn bcw-quiet" disabled={editor.busy} onClick={reload}>Обновить список</button>
+          <div className="bcw-check">
+            <button className="bcw-btn" disabled={editor.busy || !!confirm || !!verifying.current}
+              onClick={verify}>Сверить с сайтом</button>
+            <button className="bcw-btn bcw-quiet" disabled={editor.busy} onClick={reload}>Обновить список</button>
+            <div role="status" className="bcw-meta">{verification}</div>
+          </div>
         </section>
         <section className="bcw-card">
           {current ? <>
@@ -259,6 +373,9 @@ export function Workbench({ page, onPage, expire, createTick, refreshTick }: Pro
               <textarea className="bcw-field bcw-json" disabled={editor.busy} value={current.json}
                 autoCorrect="off" spellCheck={false} autoCapitalize="none" onChange={e => edit({ json: e.target.value })} />
             </label>
+            {conflict && <div role="alert" className="bcw-conflict">
+              Блок на сервере изменился. Ваш черновик сохранён в этой вкладке. Можно перенести правки в новый блок.
+            </div>}
             <div className="bcw-actions">
               {confirm ? <>
                 <button className="bcw-btn" disabled={editor.busy} onClick={() => select(current.id)}>Отмена</button>
@@ -271,8 +388,11 @@ export function Workbench({ page, onPage, expire, createTick, refreshTick }: Pro
                   setConfirm("discard");
                   editor.setMessage("Сбросить неопубликованные правки этого блока?");
                 }}>Сбросить</button>}
-                <button className="bcw-btn bcw-primary" disabled={!dirty || editor.busy}
-                  onClick={() => publish(current)}>Опубликовать</button>
+                {conflict
+                  ? <button className="bcw-btn bcw-primary" disabled={editor.busy}
+                      onClick={() => fork(current)}>Сохранить как новый</button>
+                  : <button className="bcw-btn bcw-primary" disabled={!dirty || editor.busy}
+                      onClick={() => publish(current)}>Опубликовать</button>}
               </>}
             </div>
           </> : <h2>{editor.message ? "Контент" : "Блоков пока нет"}</h2>}
@@ -288,7 +408,7 @@ export function Workbench({ page, onPage, expire, createTick, refreshTick }: Pro
 type CopiesProps = Pick<Props, "refreshTick" | "expire"> & {
   active: boolean;
   drafts: Map<string, Draft>;
-  stage: (updated: Block[]) => void;
+  stage: (updated: Draft[]) => void;
 };
 
 function useCopies({ active, expire, refreshTick, drafts, stage }: CopiesProps) {
@@ -346,12 +466,8 @@ function useCopies({ active, expire, refreshTick, drafts, stage }: CopiesProps) 
   if (!active) return null;
   function restore(copy: Snapshot) {
     void run("Сравниваем с сервером…", async signal => {
-      const live = new Map((await readBlocks(signal)).map(block => [block.id, block]));
+      const changed = restoredDrafts(copy, await readBlocks(signal));
       if (!visible.current) return "";
-      const changed = copy.blocks.filter(block => {
-        const current = live.get(block.id);
-        return !current || !sameBlock(current, block);
-      });
       if (!changed.length) return "Данные на сервере уже совпадают с копией.";
       if (!replace && changed.some(block => drafts.has(block.id))) {
         setReplace(true);
@@ -397,7 +513,7 @@ function useCopies({ active, expire, refreshTick, drafts, stage }: CopiesProps) 
   );
 }
 
-function useMedia({ active, expire }: { active: boolean; expire: Props["expire"] }) {
+function useMedia({ active, expire, stage }: Pick<CopiesProps, "active" | "expire" | "stage">) {
   const picker = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File>();
   const [url, setUrl] = useState("");
@@ -430,7 +546,7 @@ function useMedia({ active, expire }: { active: boolean; expire: Props["expire"]
         "/api/admin/upload-url", signal, { filename: item.name, contentType: item.type }
       );
       if (typeof uploadUrl !== "string" || !uploadUrl.startsWith("/api/admin/upload?") ||
-          typeof publicUrl !== "string" || !/^\/media\/[\w-]+\.[a-z0-9]+$/.test(publicUrl)) throw new Error(invalid);
+          typeof publicUrl !== "string" || !mediaPath.test(publicUrl)) throw new Error(invalid);
       const response = await request<{ ok: boolean; publicUrl: string }>(uploadUrl, signal, item);
       if (response.ok !== true || response.publicUrl !== publicUrl) throw new Error(invalid);
       setResult(publicUrl);
@@ -471,12 +587,14 @@ function useMedia({ active, expire }: { active: boolean; expire: Props["expire"]
           </label>
           <div className="bcw-actions">
             <a className="bcw-btn" target="_blank" rel="noopener noreferrer" href={result}>Открыть</a>
-            <button className="bcw-btn bcw-primary" onClick={async () => {
+            <button className="bcw-btn" onClick={async () => {
               try {
                 await navigator.clipboard.writeText(new URL(result, location.origin).href);
                 setMessage("Ссылка скопирована.");
               } catch { setMessage("Выделите ссылку и скопируйте её вручную."); }
             }}>Скопировать</button>
+            {file && <button className="bcw-btn bcw-primary" disabled={busy}
+              onClick={() => stage([mediaDraft(file, result)])}>Создать черновик</button>}
           </div>
         </> : <span className="bcw-meta">После загрузки файл будет доступен по публичной ссылке.</span>}
         <div role="status" className="bcw-meta">{message}</div>

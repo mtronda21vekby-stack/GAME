@@ -3,6 +3,7 @@ import { type Project, labels } from "../studio/model";
 import { Icon, type Glyph } from "./Art";
 import { Instruments, Switch, type Preferences, type SetPref } from "./Instruments";
 import { cycle, destination, includesProject, type ProjectFilter } from "./model";
+import { useOptics } from "./Optics";
 import { useGlass } from "./Glass";
 import "./room.css";
 import { ProjectViewer } from "./ProjectViewer";
@@ -19,6 +20,7 @@ const authenticated: Page[] = [
   { id: "copies", title: "Копии", icon: "copies" },
   { id: "reports", title: "Отчёты", icon: "reports" },
   projects,
+  gallery,
   { id: "tools", title: "Диагностика", icon: "tools" },
   settings,
 ];
@@ -66,6 +68,7 @@ type DeskProps = {
 };
 
 export function Desk({ items, source, refresh, logout, children }: DeskProps) {
+  const root = useRef<HTMLElement>(null);
   const preview = !children;
   const pages = preview ? exhibition : authenticated;
   const [page, setPage] = useState("home"),
@@ -93,6 +96,7 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
   const reduced = useMotion(),
     motion = prefs.motion && !reduced;
   const live = visible && !dialog && !origin;
+  useOptics(root, prefs.scene, prefs.contrast);
   useGlass(stage, motion && live && !prefs.contrast);
   useEffect(() => {
     if (!items.length) setOrigin(null);
@@ -213,6 +217,7 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
   );
   return (
     <main
+      ref={root}
       className="bc-desk"
       data-motion={motion}
       data-scene={prefs.scene}
@@ -223,6 +228,7 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
       <div className="bcroom-background" aria-hidden="true" />
       <div className="bcroom-frame">
         <aside className="bcroom-rail" aria-label="Панель инструментов" data-folded={folded}>
+          <canvas className="bcroom-optics" aria-hidden="true" />
           <div className="bcroom-fold">
             <div ref={rail}>
               {pages.map((p, i) => (
@@ -288,6 +294,7 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
           </button>
         </aside>
         <section className="bcroom-window" aria-label="BLACKCROWN">
+          <canvas className="bcroom-optics" aria-hidden="true" />
           <header className="bcroom-top">
             <button className="bcroom-brand" aria-label="Меню разделов" onClick={() => open("menu")}>
               <span className="bcroom-thumbnail">
@@ -351,6 +358,9 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
                 <div className="bcroom-row">
                   <h2>Проекты</h2>
                   <small>{source}</small>
+                  <a href="/sites" target="_blank" rel="noreferrer">
+                    Каталог на сайте
+                  </a>
                   {!preview && <a href="/admin/sites">Управление сайтами</a>}
                   <div className="bcroom-filters">
                     {(["all", "site", "template", "published"] as const).map((k) => (
@@ -394,6 +404,7 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
                 )}
               </div>
             )}
+            {page === "gallery" && !items.length && <p role="status">{source}</p>}
             {page === "gallery" && items.length > 0 && (
               <div className="bcroom-gallery bcroom-tile">
                 <div className="bcroom-row">
@@ -520,6 +531,7 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
             {children?.({ page, onPage: go, createTick, refreshTick, auto: prefs.auto, onOnline })}
           </div>
           <nav className="bcroom-dock" aria-label="Разделы">
+            <canvas className="bcroom-optics" aria-hidden="true" />
             <div onKeyDown={onSlideKey}>
               <i
                 style={{
