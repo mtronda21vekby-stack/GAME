@@ -7,6 +7,7 @@ import { Icon } from "../../admin/Art";
 import { isProject } from "../../admin/model";
 import { Insights } from "../../admin/Insights";
 import { Workbench } from "../../admin/Workbench";
+import { AccessField, type AccessMotion } from "../../admin/AccessField";
 
 class LoginUnavailable extends Error {}
 
@@ -83,7 +84,10 @@ export function Admin() {
   const [mode, setMode] = useState<"checking" | "locked" | "unavailable" | "ready">("checking");
   const gate = useRef<HTMLElement>(null);
   useOptics(gate, mode);
-  const [busy, lock] = useState(false);
+  const [progress, setProgress] = useState<"idle" | "checking" | "confirmed">("idle");
+  const busy = progress !== "idle";
+  const submitting = useRef(false);
+  const motion = useRef<AccessMotion>(null);
   const [error, setError] = useState("");
   const generation = useRef(0);
   const expire = useCallback(() => {
@@ -133,13 +137,13 @@ export function Admin() {
     generation.current++;
     setMode("locked");
     setError("");
-    lock(true);
+    setProgress("checking");
     try {
       if (!(await adminLogout()) || (await session())) throw Error();
     } catch {
       setError("Выход на сервере не подтверждён. Проверьте соединение и завершите сеанс повторно.");
     } finally {
-      lock(false);
+      setProgress("idle");
     }
   };
   if (mode === "ready") return <Workspace expire={expire} logout={logout} />;
@@ -149,28 +153,38 @@ export function Admin() {
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          if (busy || mode !== "locked") return;
+          if (busy || submitting.current || mode !== "locked") return;
           const form = e.currentTarget;
           const password = String(new FormData(form).get("password") ?? "").trim();
           if (!password) {
+            motion.current?.reset();
             setError("Введите пароль.");
             return;
           }
-          lock(true);
+          submitting.current = true;
+          setProgress("checking");
           setError("");
           try {
             const result = await adminLogin(password);
+            if (!form.isConnected) return;
             form.reset();
             if (!result.ok) {
+              if (result.badPassword) motion.current?.reject(password.length);
+              else motion.current?.reset();
               setError(result.message);
               return;
             }
             if (!(await session())) throw Error();
-            setMode("ready");
+            if (!form.isConnected) return;
+            setProgress("confirmed");
+            await motion.current?.accept();
+            if (form.isConnected) setMode("ready");
           } catch {
+            motion.current?.reset();
             setError("Сервер не подтвердил сессию. Проверьте подключение и cookies.");
           } finally {
-            lock(false);
+            submitting.current = false;
+            setProgress("idle");
           }
         }}
       >
@@ -190,20 +204,9 @@ export function Admin() {
           </>
         ) : (
           <>
-            <label>
-              Пароль администратора
-              <input
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                autoCapitalize="none"
-                autoCorrect="off"
-                disabled={busy}
-              />
-            </label>
-            {error && <p role="alert">{error}</p>}
+            <AccessField ref={motion} busy={busy} error={error} clearError={() => setError("")} />
             <button type="submit" disabled={busy}>
-              {busy ? "Проверка…" : "Войти"}
+              {progress === "confirmed" ? "Вход выполнен" : busy ? "Проверка…" : "Войти"}
             </button>
           </>
         )}

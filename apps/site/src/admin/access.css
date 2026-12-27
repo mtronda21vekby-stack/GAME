@@ -1,0 +1,133 @@
+/* Access Lab, scoped to the sign-in pane. The native password input
+   handles masking, focus, keyboard behaviour and password managers. */
+.bcroom-gate .bcroom-background {
+  /* Keep the blur bleed inside the viewport without disabling keyboard scroll. */
+  overflow: hidden;
+}
+.bcroom-gate form:has(.bc-sling[data-phase="passed"]) > button:disabled {
+  opacity: 1;
+}
+.bc-sling {
+  --sling: #c6a6ff;
+  min-width: 0;
+}
+.bc-sling[data-phase="rejected"] {
+  --sling: #ff8ca5;
+}
+.bc-sling[data-phase="passed"] {
+  --sling: #9aeece;
+}
+.bc-sling-field {
+  position: relative;
+  margin-top: 9px;
+  height: 74px;
+}
+.bcroom-gate .bc-sling-field input {
+  display: block;
+  height: 52px;
+  margin: 0;
+  letter-spacing: 0.12em;
+  border: 1px solid #ffffff29;
+  border-bottom: 0;
+  border-radius: 14px 14px 4px 4px;
+  background: linear-gradient(#120d1d4d, #120d1d17);
+  box-shadow: inset 0 1px 6px #120d1d18;
+  transition:
+    opacity 0.27s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.bcroom-gate .bc-sling-field input:focus {
+  border-color: var(--sling);
+  box-shadow:
+    inset 0 1px 8px #180d2529,
+    0 0 12px #a981ef2b;
+  outline-offset: 4px;
+}
+.bc-sling-svg,
+.bc-sling-check,
+.bc-sling-shots {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  color: var(--sling);
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bc-sling-svg {
+  width: 100%;
+  height: 80px;
+}
+.bc-sling-string {
+  stroke-width: 1.8;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px currentColor);
+}
+.bc-sling-check {
+  inset: 18px auto auto calc(50% - 16px);
+  width: 32px;
+  height: 32px;
+  opacity: 0;
+  stroke-width: 2.7;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.bc-sling[data-phase="passed"] input {
+  opacity: 0;
+}
+.bc-sling-note {
+  min-height: 34px;
+  margin-bottom: -12px;
+}
+.bcroom-gate .bc-sling-note p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 17px;
+}
+.bc-sling-shots {
+  clip-path: inset(-190px -16px 0 -22px);
+}
+.bc-sling-particle {
+  position: absolute;
+  left: calc(13px + var(--i) * min(11px, (100% - 32px) / 23));
+  top: 23px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow:
+    0 0 6px currentColor,
+    0 0 12px #fa7e9399;
+  animation:
+    bc-sling-load var(--pull) ease-out forwards,
+    bc-sling-fly var(--travel) cubic-bezier(0.23, 0.4, 0.42, 1) var(--pull) forwards;
+}
+@keyframes bc-sling-load {
+  to {
+    transform: translateY(27px);
+  }
+}
+@keyframes bc-sling-fly {
+  from {
+    transform: translateY(27px);
+  }
+  42% {
+    transform: translate(calc(var(--sway) * 0.33), calc(var(--lift) * 0.68)) scale(0.95);
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--sway), var(--lift)) scale(0.4);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bcroom-gate .bc-sling-field input {
+    transition: none;
+  }
+  .bc-sling-particle,
+  .bc-sling-check {
+    display: none;
+  }
+}
