@@ -5,6 +5,7 @@ import { Instruments, Switch, type Preferences, type SetPref } from "./Instrumen
 import { cycle, destination, includesProject, type ProjectFilter } from "./model";
 import { useGlass } from "./Glass";
 import "./room.css";
+import { ProjectViewer } from "./ProjectViewer";
 
 type Page = { id: string; title: string; icon: Glyph };
 const home: Page = { id: "home", title: "Обзор", icon: "home" };
@@ -79,12 +80,23 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
   const [createTick, create] = useState(0);
   const [refreshTick, reload] = useState(0);
   const [index, show] = useState(0);
+  const [origin, setOrigin] = useState<DOMRect | null>(null);
+  const view = (i: number, button: HTMLButtonElement) => {
+    button.focus({ preventScroll: true });
+    show(i);
+    setOrigin(button.getBoundingClientRect());
+  };
+  const viewerIndex = cycle(index, items.length);
   const [visible, setVisible] = useState(!document.hidden);
   const [query, search] = useState("");
   const [filter, setFilter] = useState<ProjectFilter>("all");
   const reduced = useMotion(),
     motion = prefs.motion && !reduced;
-  useGlass(stage, motion && visible && !dialog && !prefs.contrast);
+  const live = visible && !dialog && !origin;
+  useGlass(stage, motion && live && !prefs.contrast);
+  useEffect(() => {
+    if (!items.length) setOrigin(null);
+  }, [items.length]);
   const [selected, choose] = useState<string>("");
   const selectedIndex = Math.max(
     0,
@@ -154,7 +166,7 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
     const key = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        open("search");
+        if (!origin) open("search");
       }
     };
     document.addEventListener("visibilitychange", update);
@@ -163,7 +175,7 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
       document.removeEventListener("visibilitychange", update);
       window.removeEventListener("keydown", key);
     };
-  }, []);
+  }, [origin]);
   useLayoutEffect(() => {
     if (dialog) {
       win.current?.showModal();
@@ -204,7 +216,7 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
       className="bc-desk"
       data-motion={motion}
       data-scene={prefs.scene}
-      data-live={visible && !dialog}
+      data-live={live}
       data-contrast={prefs.contrast}
       style={{ "--light": prefs.lamp ? prefs.power / 100 : 0 } as React.CSSProperties}
     >
@@ -328,9 +340,10 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
                   preview,
                   online,
                   show,
-                  visible: visible && !dialog,
+                  view,
+                  visible: live,
                 }}
-                index={cycle(index, items.length)}
+                index={viewerIndex}
               />
             )}
             {page === "projects" && (
@@ -389,7 +402,14 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
                     Оригинал
                   </a>
                 </div>
-                <img src={items[selectedIndex].cover} alt={items[selectedIndex].title} />
+                <button
+                  className="bcroom-enlarge"
+                  aria-label={"Рассмотреть " + items[selectedIndex].title}
+                  aria-haspopup="dialog"
+                  onClick={(e) => view(selectedIndex, e.currentTarget)}
+                >
+                  <img src={items[selectedIndex].cover} alt="" />
+                </button>
                 <div>
                   {items.map((p, i) => (
                     <button
@@ -520,6 +540,19 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
           </div>
         </section>
       </div>
+      {origin && items.length > 0 && (
+        <ProjectViewer
+          origin={origin}
+          motion={motion}
+          items={items}
+          index={viewerIndex}
+          show={show}
+          close={() => {
+            choose(items[viewerIndex].id);
+            setOrigin(null);
+          }}
+        />
+      )}
       <dialog
         ref={win}
         className="bcroom-pop"

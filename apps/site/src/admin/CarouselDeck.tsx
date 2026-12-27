@@ -49,14 +49,19 @@ export function Deck({ items, index, show }: DeckProps) {
   );
 }
 
-export function useCoverDrag(enabled: boolean, onStep: (step: number) => void) {
+export function useCoverDrag<T extends HTMLElement = HTMLDivElement>(
+  enabled: boolean,
+  onStep: (step: number) => void
+) {
   const [dragging, setDragging] = useState(false);
+  const moved = useRef(false);
   const drag = useRef<{ id: number; x: number; y: number; width: number } | null>(null);
-  function finish(e: React.PointerEvent<HTMLDivElement>, cancel: boolean) {
+  function finish(e: React.PointerEvent<T>, cancel: boolean) {
     const point = drag.current;
     if (!point || point.id !== e.pointerId) return;
     const dx = e.clientX - point.x,
       dy = e.clientY - point.y;
+    moved.current ||= cancel || Math.hypot(dx, dy) > 7;
     drag.current = null;
     setDragging(false);
     e.currentTarget.style.removeProperty("--shift");
@@ -70,9 +75,11 @@ export function useCoverDrag(enabled: boolean, onStep: (step: number) => void) {
   }
   return {
     dragging,
+    moved,
     handlers: {
-      onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+      onPointerDown(e: React.PointerEvent<T>) {
         if (!enabled || !e.isPrimary || e.button !== 0) return;
+        moved.current = false;
         drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, width: e.currentTarget.offsetWidth };
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -82,16 +89,17 @@ export function useCoverDrag(enabled: boolean, onStep: (step: number) => void) {
         }
         setDragging(true);
       },
-      onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+      onPointerMove(e: React.PointerEvent<T>) {
         const point = drag.current;
         if (!point || e.pointerId !== point.id) return;
+        moved.current ||= Math.hypot(e.clientX - point.x, e.clientY - point.y) > 7;
         const dx = (e.clientX - point.x) / point.width;
         e.currentTarget.dataset.slideTo = dx > 0 ? "prev" : "next";
         e.currentTarget.style.setProperty("--shift", Math.max(-78, Math.min(78, dx * 88)) + "%");
       },
-      onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => finish(e, false),
-      onPointerCancel: (e: React.PointerEvent<HTMLDivElement>) => finish(e, true),
-      onLostPointerCapture: (e: React.PointerEvent<HTMLDivElement>) => finish(e, true),
+      onPointerUp: (e: React.PointerEvent<T>) => finish(e, false),
+      onPointerCancel: (e: React.PointerEvent<T>) => finish(e, true),
+      onLostPointerCapture: (e: React.PointerEvent<T>) => finish(e, true),
     },
   };
 }

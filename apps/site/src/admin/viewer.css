@@ -1,0 +1,286 @@
+.bc-view {
+  --wash: 121 106 255;
+  --side: clamp(12px, 4vw, 74px);
+  background:
+    radial-gradient(ellipse 64% 59% at 50% 55%, rgb(var(--wash) / 0.43), transparent 96%),
+    linear-gradient(160deg, #06091cbf, #13101e7d 45%, #050510de);
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  border: 0;
+  color: white;
+  padding: max(14px, env(safe-area-inset-top)) max(var(--side), env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left));
+  grid-template-rows: 64px minmax(0, 1fr) auto;
+  gap: clamp(14px, 3vh, 34px);
+  grid-template-columns: minmax(0, 1fr);
+}
+.bc-view[open] {
+  display: grid;
+}
+.bc-view[data-art="forma"] {
+  --wash: 229 166 110;
+}
+.bc-view[data-art="phase"] {
+  --wash: 151 175 68;
+}
+.bc-view::backdrop {
+  background: #05061c55;
+  backdrop-filter: blur(21px) saturate(130%);
+  -webkit-backdrop-filter: blur(21px) saturate(130%);
+}
+.bc-view header,
+.bc-view footer,
+.bc-view footer div,
+.bc-view :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bc-view header {
+  gap: 15px;
+}
+.bc-view header div {
+  flex: 1;
+  min-width: 0;
+}
+.bc-view header h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 19px;
+  letter-spacing: -0.03em;
+}
+.bc-view header small {
+  font-variant-numeric: tabular-nums;
+  color: #ffffffb8;
+}
+.bc-view footer,
+.bc-view header button {
+  border-radius: 38px;
+  box-shadow:
+    var(--edge),
+    0 10px 28px #0003;
+  background: linear-gradient(125deg, #ffffff2f, #ffffff0c 65%, #fff1), #16162662;
+  animation: bcroom-title 0.46s var(--spring) both;
+}
+.bc-view footer {
+  justify-self: center;
+  padding: 6px;
+  gap: 5px;
+}
+.bc-view :is(button, a) {
+  width: 46px;
+  height: 46px;
+  border-radius: 28px;
+}
+.bc-view :is(button, a):hover {
+  background-color: #ffffff19;
+}
+.bc-view footer div {
+  position: relative;
+  isolation: isolate;
+  border-radius: 26px;
+  background: #06082240;
+  box-shadow: inset 0 1px 3px #0003;
+  margin: 0 10px;
+}
+.bc-view footer div:before {
+  content: "";
+  position: absolute;
+  inset: 0 50% 0 0;
+  border-radius: 50%;
+  background: linear-gradient(155deg, #93aaff, #4858fc);
+  box-shadow:
+    var(--edge),
+    0 1px 14px #667bff60;
+  z-index: -1;
+  transition: transform 0.45s var(--spring);
+}
+.bc-view footer div[data-vertical="true"]:before {
+  transform: translateX(100%);
+}
+.bc-view footer a {
+  width: auto;
+  padding: 0 20px;
+  gap: 8px;
+  background: #fafbff;
+  color: #16152a;
+  font-weight: 550;
+}
+.bc-view footer a:hover {
+  background: #d9dfff;
+}
+.bc-view-space {
+  container-type: size;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.bc-view-screen {
+  width: 100%;
+  max-width: 1120px;
+  aspect-ratio: 1.6;
+  position: relative;
+  background: #070812;
+  border-radius: 17px;
+  box-shadow:
+    0 1px 0 1px #030310,
+    0 17px 42px -10px #0009,
+    0 55px 65px -50px rgb(var(--wash) / 0.77);
+  transform: translateX(var(--shift, 0%));
+  transition: transform 0.47s var(--spring);
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bc-view-screen:before,
+.bc-view-screen:after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+.bc-view-screen:before {
+  inset: -5px;
+  border-radius: 22px;
+  background: linear-gradient(
+    128deg,
+    #292935 1%,
+    #ecebfb 8%,
+    #636074 18%,
+    #28293b 29%,
+    #acafc2 57%,
+    #363749 68%,
+    #181a2b 87%,
+    #cccfdc 97%,
+    #565966
+  );
+  box-shadow:
+    inset 0 1px 1px #fffd,
+    inset 0 -2px 2px #121228,
+    0 1px 0 #060715;
+}
+.bc-view-screen:after {
+  inset: -3px;
+  border-radius: 20px;
+  background: #05050d;
+  box-shadow: inset 0 1px 2px #fff4;
+}
+.bc-view-screen[data-vertical="true"] {
+  width: 44%;
+  max-width: 420px;
+  border-radius: 10% / 4.6%;
+}
+.bc-view-screen[data-vertical="true"]:before {
+  inset: -7px;
+  border-radius: 11.5% / 5.3%;
+}
+.bc-view-screen[data-vertical="true"]:after {
+  inset: -5px;
+  border-radius: 11% / 5%;
+}
+.bc-view-screen[data-vertical="true"] {
+  aspect-ratio: 390/844;
+}
+@supports (width: 1cqh) {
+  .bc-view-screen {
+    width: min(99cqw, 157cqh);
+  }
+  .bc-view-screen[data-vertical="true"] {
+    width: min(97cqw, 44.8cqh);
+  }
+}
+.bc-view-screen[data-drag="true"] {
+  transition: none;
+  cursor: grabbing;
+}
+.bc-view-screen img,
+.bc-view-screen p {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #06060b;
+  pointer-events: none;
+  animation: bc-view-enter 0.42s var(--spring) both;
+}
+.bc-view-screen p {
+  display: grid;
+  place-items: center;
+}
+@keyframes bc-view-enter {
+  from {
+    opacity: 0.25;
+    transform: scale(0.968);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 650px) {
+  .bc-view {
+    grid-template-rows: 50px minmax(0, 1fr) auto;
+  }
+  .bc-view::backdrop {
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
+  }
+  .bc-view footer {
+    gap: 2px;
+    padding: 5px;
+  }
+  .bc-view :is(button, a) {
+    height: 44px;
+    min-width: 44px;
+    width: 44px;
+  }
+  .bc-view footer div {
+    margin-inline: 5px;
+  }
+  .bc-view footer a {
+    padding: 0 13px;
+    gap: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .bc-view header {
+    gap: 9px;
+  }
+  .bc-view footer div {
+    margin-inline: 1px;
+  }
+  .bc-view footer a {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .bc-view footer a svg {
+    display: none;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .bc-view {
+    padding-block: 10px;
+    gap: 10px;
+    grid-template-rows: 44px minmax(0, 1fr) auto;
+  }
+  .bc-view footer {
+    padding: 3px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .bc-view {
+    background-color: #111121;
+  }
+}

@@ -1,6 +1,9 @@
 import React from "react";
 
 const paths = {
+  expand: "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5",
+  desktop: "M4 4h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V6q0-2 2-2 M12 17v4m-5 0h10",
+  phone: "M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2 M11 19h2",
   home: "M3 20V10L12 3l9 7v10h-6v-6H9v6z",
   crown: "M2 6l5 4 5-7 5 7 5-4-2 12H4z M5 21h14",
   reports: "M11 3a9 9 0 1 0 10 10H11z M15 2v7h7a9 9 0 0 0-7-7Z",

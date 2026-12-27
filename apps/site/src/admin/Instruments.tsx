@@ -264,8 +264,9 @@ export type InstrumentsProps = {
   index: number;
   show: (i: number) => void;
   visible: boolean;
+  view: (i: number, button: HTMLButtonElement) => void;
 };
-function Carousel({ items, prefs, setPref, index, show, visible, motion, source }: InstrumentsProps) {
+function Carousel({ items, prefs, setPref, index, show, visible, motion, source, view }: InstrumentsProps) {
   const [zoom, setZoom] = useState(112);
   const [mix, setMix] = useState(false);
   const [reverse, setReverse] = useState(false);
@@ -278,7 +279,7 @@ function Carousel({ items, prefs, setPref, index, show, visible, motion, source 
     show(cycle(index + step, n));
   };
   const forward = () => next(mix && n > 2 ? 1 + Math.floor(Math.random() * (n - 1)) : 1);
-  const { dragging, handlers } = useCoverDrag(n > 1, next);
+  const { dragging, handlers, moved } = useCoverDrag<HTMLButtonElement>(n > 1, next);
   const play = motion && prefs.playing && n > 1;
   const running = play && visible && !focus && !hover && !dragging;
   useEffect(() => {
@@ -307,10 +308,22 @@ function Carousel({ items, prefs, setPref, index, show, visible, motion, source 
       }}
       onBlur={() => setFocus(false)}
     >
-      <div className="bcroom-album" data-reverse={reverse} data-drag={dragging} {...handlers}>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={"Рассмотреть " + item.title}
+        title="Рассмотреть обложку"
+        onClick={(e) => {
+          if (!e.detail || !moved.current) view(index, e.currentTarget);
+        }}
+        className="bcroom-album"
+        data-reverse={reverse}
+        data-drag={dragging}
+        {...handlers}
+      >
         {items.map((x, i) =>
           Math.abs(i - index) <= 1 || Math.abs(i - index) === n - 1 ? (
-            <div
+            <span
               key={x.id}
               data-current={i === index}
               data-side={n === 2 ? "both" : cycle(index + 1, n) === i ? "next" : "prev"}
@@ -323,10 +336,11 @@ function Carousel({ items, prefs, setPref, index, show, visible, motion, source 
                 src={artwork(x)}
                 loading={i === index ? "eager" : "lazy"}
               />
-            </div>
+            </span>
           ) : null
         )}
         <b>{labels[item.kind]}</b>
+        <Icon name="expand" size={17} />
         {running && (
           <i
             key={item.id + ":" + prefs.seconds + ":" + mix}
@@ -335,7 +349,7 @@ function Carousel({ items, prefs, setPref, index, show, visible, motion, source 
             aria-hidden="true"
           />
         )}
-      </div>
+      </button>
       <div className="bcroom-song">
         <small>
           <span>

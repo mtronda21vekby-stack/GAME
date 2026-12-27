@@ -776,12 +776,12 @@
   aspect-ratio: 1;
   overflow: hidden;
   touch-action: pan-y pinch-zoom;
-  cursor: grab;
+  cursor: zoom-in;
   border-radius: 17px;
   background: linear-gradient(145deg, #416cad, #242853 54%, #411b98);
   box-shadow: 0 8px 14px -4px #0007;
 }
-.bcroom-album > div {
+.bcroom-album > span {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -790,7 +790,7 @@
     transform 0.65s var(--spring);
   transform: scale(1.08);
 }
-.bcroom-album > div[data-current="true"] {
+.bcroom-album > span[data-current="true"] {
   opacity: 1;
   transform: translate3d(var(--shift, 0%), 0, 0);
   z-index: 1;
@@ -1532,19 +1532,25 @@
   gap: 8px;
   padding: 10px 18px;
 }
-.bcroom-gallery > img {
+.bcroom-gallery > .bcroom-enlarge {
   min-height: 0;
   object-fit: contain;
   height: 100%;
   width: 100%;
   border-radius: 12px;
 }
+.bcroom-enlarge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+}
 .bcroom-gallery > div:last-child {
   display: flex;
   justify-content: center;
   gap: 12px;
 }
-.bcroom-gallery button {
+.bcroom-gallery > div button {
   border-radius: 14px;
   overflow: hidden;
   padding: 3px;
@@ -1554,7 +1560,7 @@
 .bcroom-gallery button[aria-pressed="true"] {
   box-shadow: inset 0 0 0 2px white;
 }
-.bcroom-gallery button img {
+.bcroom-gallery > div button img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -2051,7 +2057,7 @@
   .bcroom-clock b {
     font-size: 32px;
   }
-  .bcroom-gallery > img {
+  .bcroom-gallery > .bcroom-enlarge {
     height: 100%;
     max-height: 48dvh;
   }
@@ -2251,10 +2257,10 @@
 .bcroom-tile p {
   user-select: text;
 }
-.bcroom-player .bcroom-album[data-reverse="true"] div:not([data-current="true"]) {
+.bcroom-player .bcroom-album[data-reverse="true"] > span:not([data-current="true"]) {
   transform: scale(1.05) translateX(-5%);
 }
-.bcroom-player .bcroom-album[data-reverse="false"] div:not([data-current="true"]) {
+.bcroom-player .bcroom-album[data-reverse="false"] > span:not([data-current="true"]) {
   transform: scale(1.05) translateX(5%);
 }
 
@@ -2444,17 +2450,18 @@
     align-self: center;
   }
 }
-.bcroom-player .bcroom-album[data-drag="true"] div[data-current="false"] {
+.bcroom-player .bcroom-album[data-drag="true"] > span[data-current="false"] {
   opacity: 1;
   transform: translateX(calc(var(--shift, 0%) + 100%));
 }
 .bcroom-player
   .bcroom-album[data-drag="true"][data-slide-to="prev"]
-  div[data-current="false"][data-side="both"],
-.bcroom-player .bcroom-album[data-drag="true"] div[data-current="false"][data-side="prev"] {
+  > span[data-current="false"][data-side="both"],
+.bcroom-player .bcroom-album[data-drag="true"] > span[data-current="false"][data-side="prev"] {
   transform: translateX(calc(var(--shift, 0%) - 100%));
 }
-.bc-desk[data-live="false"] * {
+.bc-desk[data-live="false"] .bcroom-frame *,
+.bc-desk[data-live="false"] .bcroom-background {
   animation-play-state: paused !important;
 }
 .bc-desk[data-contrast="true"] .bcroom-window:before,
@@ -2463,4 +2470,98 @@
 }
 .bc-desk[data-contrast="true"] .bcroom-light:before {
   opacity: min(0.3, var(--light));
+}
+
+/* Bleed the cover through the left edge of the glass. Leave its right
+   edge translucent so the title and transport stay readable. */
+.bcroom-player .bcroom-album {
+  aspect-ratio: auto;
+  width: calc(100% + 34px);
+  height: auto;
+  align-self: stretch;
+  max-height: none;
+  margin: -12px 0 -14px -12px;
+  border-radius: 22px 0 0 22px;
+  box-shadow: none;
+  mask-image: linear-gradient(to right, #000 62%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 62%, transparent 100%);
+}
+.bcroom-player .bcroom-album:active {
+  transform: none;
+}
+.bcroom-player .bcroom-album:focus-visible {
+  outline-offset: -4px;
+}
+.bcroom-album > svg {
+  position: absolute;
+  z-index: 3;
+  top: 11px;
+  left: 11px;
+  padding: 4px;
+  width: 25px;
+  height: 25px;
+  background: #0c0f214f;
+  border-radius: 9px;
+  box-shadow: inset 0 1px #fff3;
+  transition:
+    transform 0.28s var(--spring),
+    background-color 0.28s;
+}
+.bcroom-album:hover > svg,
+.bcroom-album:focus-visible > svg {
+  transform: scale(1.13);
+  background: #0c0f2199;
+}
+.bcroom-song,
+.bcroom-caption,
+.bcroom-controls,
+.bcroom-song > small {
+  position: relative;
+}
+.bcroom-album b {
+  left: 14px;
+  bottom: 14px;
+}
+.bcroom-player[data-project="blackcrown"] .bcroom-album img {
+  object-position: 58% 40%;
+}
+@media (min-width: 651px) {
+  .bcroom-player {
+    grid-template-columns: min(37%, calc(100% - 276px)) minmax(0, 1fr) 33px;
+  }
+  .bcroom-caption h2 {
+    font-size: clamp(19px, 1.6vw, 24px);
+    letter-spacing: -0.04em;
+  }
+}
+@media (max-width: 650px) {
+  .bcroom-player {
+    grid-template-columns: min(34%, calc(100% - 173px)) minmax(0, 1fr) 34px;
+  }
+  .bcroom-player .bcroom-album {
+    margin: -10px 0 -24px -10px;
+    width: calc(100% + 26px);
+    mask-image:
+      linear-gradient(to bottom, #000 69%, transparent), linear-gradient(to right, #000 62%, transparent);
+    -webkit-mask-image:
+      linear-gradient(to bottom, #000 69%, transparent), linear-gradient(to right, #000 62%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+    border-radius: 21px 0 0;
+  }
+  .bcroom-album b {
+    display: none;
+  }
+  .bcroom-album > svg {
+    top: 8px;
+    left: 8px;
+    width: 22px;
+    height: 22px;
+  }
+  .bcroom-progress {
+    bottom: 24px;
+    left: 9px;
+    height: 2px;
+    width: 66%;
+  }
 }

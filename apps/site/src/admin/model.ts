@@ -3,6 +3,9 @@ import { editions, publicUrl, type Project } from "../studio/model";
 export function destination(item: Project) {
   return editions.find((p) => p.id === item.id && p.url === item.url)?.url || publicUrl(item.url);
 }
+export function projectImage(path: unknown): path is string {
+  return typeof path === "string" && /^\/(?:assets\/|studio\/|api\/admin\/studio\?)/.test(path);
+}
 export function isProject(value: unknown): value is Project {
   const p = value as Project;
   return (
@@ -13,8 +16,7 @@ export function isProject(value: unknown): value is Project {
     typeof p.year === "number" &&
     typeof p.published === "boolean" &&
     (p.kind === "site" || p.kind === "template") &&
-    typeof p.cover === "string" &&
-    /^\/(?:assets\/|studio\/|api\/admin\/studio\?)/.test(p.cover) &&
+    projectImage(p.cover) &&
     typeof p.url === "string" &&
     Boolean(destination(p))
   );

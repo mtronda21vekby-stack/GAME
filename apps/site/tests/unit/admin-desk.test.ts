@@ -1,6 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { editions } from "../../src/studio/model";
-import { cycle, dialValue, isProject, portions, filters, includesProject } from "../../src/admin/model";
+import {
+  cycle,
+  projectImage,
+  dialValue,
+  isProject,
+  portions,
+  filters,
+  includesProject,
+} from "../../src/admin/model";
 
 describe("admin room interaction model", () => {
   it("shows correct counts for actual editions and handles an empty source", () => {
@@ -30,6 +38,19 @@ describe("admin room interaction model", () => {
     expect(dialValue(ticks[42], 2, 0)).toBe(ticks[42]);
     expect(dialValue(72, 19, 1.2)).toBe(19);
     expect(dialValue(19, 72, -0.1)).toBe(19);
+  });
+  it("uses local cover variants only and tolerates missing portrait artwork", () => {
+    expect(editions.every((p) => projectImage(p.phone) && projectImage(p.cover))).toBe(true);
+    for (const path of [
+      undefined,
+      123,
+      "//host.invalid/phone",
+      "https://host.invalid/cover",
+      "/admin",
+      "/api/logout",
+    ])
+      expect(projectImage(path)).toBe(false);
+    expect(isProject({ ...editions[0], phone: undefined })).toBe(true);
   });
   it("wraps the project selector and rejects bad project destinations", () => {
     expect(cycle(-1, 3)).toBe(2);
