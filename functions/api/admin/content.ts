@@ -1,64 +1,55 @@
-import { json, badRequest, unauthorized, methodNotAllowed } from "../../_lib/http";
-import type { Env } from "../../_lib/db";
-import { getAdminCookie, verifyAdminSession } from "../../_lib/auth";
+import { denyAccess, mime, reply, unavailable, type ContentEnv } from "../_lib/admin-content";
 
 type BlockRow = { id: string; kind: string; title?: string | null; data?: unknown };
+type StoredBlock = Omit<BlockRow, "data"> & { data: string | null; updatedAt: number };
 
-export const onRequest: PagesFunction<Env> = async (ctx) => {
-  const token = getAdminCookie(ctx.request);
-  if (!token) return unauthorized();
+function isBlock(value: unknown): value is BlockRow {
+  if (!value || typeof value !== "object") return false;
+  const { id, kind, title } = value as Partial<BlockRow>;
+  return typeof id === "string" && !!id.trim() && typeof kind === "string" && !!kind.trim()
+    && (title == null || typeof title === "string");
+}
 
-  const ok = await verifyAdminSession(ctx.env.SESSION_SECRET, token);
-  if (!ok) return unauthorized();
+export const onRequest: PagesFunction<ContentEnv> = async ({ request, env }) => {
+  if (request.method !== "GET" && request.method !== "POST") return reply({ error: "Method Not Allowed" }, 405);
+  const denied = await denyAccess(request, env);
+  if (denied) return denied;
+  const db = env.DB;
+  if (!db) return unavailable();
 
-  if (ctx.request.method === "GET") {
-    const q = await ctx.env.DB.prepare(
-      "SELECT id, kind, title, data, updated_at AS updatedAt FROM blocks ORDER BY updated_at DESC"
-    ).all();
-
-    const blocks = (q.results || []).map((r: any) => ({
-      id: String(r.id),
-      kind: String(r.kind),
-      title: r.title ?? null,
-      data: r.data ? JSON.parse(String(r.data)) : null,
-      updatedAt: r.updatedAt ?? null,
-    }));
-
-    return json({ blocks });
+  if (request.method === "GET") {
+    try {
+      const result = await db.prepare(
+        "SELECT id, kind, title, data, updated_at AS updatedAt FROM blocks ORDER BY updated_at DESC"
+      ).all<StoredBlock>();
+      if (!result.success || !Array.isArray(result.results)) return unavailable();
+      const blocks = result.results.map((row) => ({ ...row, data: row.data ? JSON.parse(row.data) : null }));
+      return reply({ blocks });
+    } catch {
+      return unavailable();
+    }
   }
 
-  if (ctx.request.method === "POST") {
-    let body: any = null;
-    try {
-      body = await ctx.request.json();
-    } catch {
-      return badRequest("Invalid JSON");
-    }
+  if (mime(request) !== "application/json") return reply({ error: "Expected JSON" }, 415);
+  const body = await request.json<{ blocks?: unknown }>().catch(() => null);
+  const blocks = body?.blocks;
+  if (!Array.isArray(blocks) || !blocks.length || !blocks.every(isBlock)
+      || new Set(blocks.map((block) => block.id)).size !== blocks.length) {
+    return reply({ error: "Invalid blocks" }, 400);
+  }
 
-    const blocks = Array.isArray(body?.blocks) ? (body.blocks as BlockRow[]) : null;
-    if (!blocks) return badRequest("blocks required");
-
+  try {
+    // Publish only the supplied rows. Omitted blocks are never deleted.
     const now = Date.now();
-
-    // Upsert blocks; publish by default (можешь менять через UI позже)
-    const stmt = ctx.env.DB.prepare(
+    const statement = db.prepare(
       "INSERT INTO blocks (id, kind, title, data, status, updated_at) VALUES (?1, ?2, ?3, ?4, 'published', ?5) " +
         "ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, title=excluded.title, data=excluded.data, status='published', updated_at=excluded.updated_at"
     );
-
-    const batch = blocks.map((b) =>
-      stmt.bind(
-        String(b.id),
-        String(b.kind),
-        b.title == null ? null : String(b.title),
-        JSON.stringify(b.data ?? {}),
-        now
-      )
-    );
-
-    await ctx.env.DB.batch(batch);
-    return json({ ok: true });
+    const batch = blocks.map((b) => statement.bind(b.id, b.kind, b.title ?? null, JSON.stringify(b.data === undefined ? {} : b.data), now));
+    const results = await db.batch(batch);
+    if (results.length !== blocks.length || results.some((result) => !result.success)) return unavailable();
+    return reply({ ok: true });
+  } catch {
+    return unavailable();
   }
-
-  return methodNotAllowed();
 };

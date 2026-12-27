@@ -1,38 +1,25 @@
-import { json, badRequest, unauthorized, methodNotAllowed } from "../../_lib/http";
-import type { Env } from "../../_lib/db";
-import { getAdminCookie, verifyAdminSession } from "../../_lib/auth";
 import { hmacSha256Base64Url, safeFileName } from "../../_lib/crypto";
+import { denyAccess, mediaExtensions, mime, reply, unavailable, type ContentEnv } from "../_lib/admin-content";
 
-export const onRequest: PagesFunction<Env> = async (ctx) => {
-  if (ctx.request.method !== "POST") return methodNotAllowed();
+export const onRequest: PagesFunction<ContentEnv> = async ({ request, env }) => {
+  if (request.method !== "POST") return reply({ error: "Method Not Allowed" }, 405);
+  const denied = await denyAccess(request, env);
+  if (denied) return denied;
+  if (!env.MEDIA || !env.UPLOAD_SECRET?.trim()) return unavailable();
+  if (mime(request) !== "application/json") return reply({ error: "Expected JSON" }, 415);
 
-  const token = getAdminCookie(ctx.request);
-  if (!token) return unauthorized();
+  const body = await request.json<{ filename?: unknown; contentType?: unknown }>().catch(() => null);
+  if (typeof body?.filename !== "string" || !body.filename.trim()) return reply({ error: "Filename required" }, 400);
+  const ct = typeof body.contentType === "string" ? body.contentType.trim().toLowerCase() : "";
+  const extension = mediaExtensions.get(ct);
+  if (!extension) return reply({ error: "Unsupported media" }, 415);
 
-  const ok = await verifyAdminSession(ctx.env.SESSION_SECRET, token);
-  if (!ok) return unauthorized();
-
-  let body: any = null;
-  try {
-    body = await ctx.request.json();
-  } catch {
-    return badRequest("Invalid JSON");
-  }
-
-  const filename = safeFileName(String(body?.filename ?? "file"));
-  const contentType = String(body?.contentType ?? "application/octet-stream");
-
-  const dt = new Date();
-  const y = String(dt.getUTCFullYear());
-  const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
-  const key = `${y}/${m}/${crypto.randomUUID()}-${filename}`;
-
-  const exp = Date.now() + 1000 * 60 * 10; // 10 мин
-  const payload = `${key}:${exp}:${contentType}`;
-  const sig = await hmacSha256Base64Url(ctx.env.UPLOAD_SECRET, payload);
-
-  const uploadUrl = `/api/admin/upload?key=${encodeURIComponent(key)}&exp=${exp}&ct=${encodeURIComponent(contentType)}&sig=${encodeURIComponent(sig)}`;
-  const publicUrl = `/media/${encodeURIComponent(key)}`;
-
-  return json({ uploadUrl, publicUrl });
+  // The Pages catch-all media handler converts its path parameter directly
+  // to String. Use one unambiguous path segment for both Pages and R2.
+  const name = safeFileName(body.filename.replace(/\.[^.]*$/, "")).replace(/\./g, "_") || "media";
+  const key = `${crypto.randomUUID()}-${name}.${extension}`;
+  const exp = String(Date.now() + 10 * 60 * 1000);
+  const sig = await hmacSha256Base64Url(env.UPLOAD_SECRET, `${key}:${exp}:${ct}`);
+  const query = new URLSearchParams({ key, exp, ct, sig });
+  return reply({ uploadUrl: `/api/admin/upload?${query}`, publicUrl: `/media/${key}` });
 };

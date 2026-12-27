@@ -1,36 +1,30 @@
-import { json, badRequest, unauthorized, methodNotAllowed } from "../../_lib/http";
-import type { Env } from "../../_lib/db";
-import { getAdminCookie, verifyAdminSession } from "../../_lib/auth";
 import { hmacSha256Base64Url, timingSafeEqual } from "../../_lib/crypto";
+import { denyAccess, mediaExtensions, mime, reply, unavailable, type ContentEnv } from "../_lib/admin-content";
 
-export const onRequest: PagesFunction<Env> = async (ctx) => {
-  if (ctx.request.method !== "PUT") return methodNotAllowed();
+export const onRequest: PagesFunction<ContentEnv> = async ({ request, env }) => {
+  if (request.method !== "PUT") return reply({ error: "Method Not Allowed" }, 405);
+  const denied = await denyAccess(request, env);
+  if (denied) return denied;
+  if (!env.MEDIA || !env.UPLOAD_SECRET?.trim()) return unavailable();
 
-  const token = getAdminCookie(ctx.request);
-  if (!token) return unauthorized();
-  const ok = await verifyAdminSession(ctx.env.SESSION_SECRET, token);
-  if (!ok) return unauthorized();
+  const params = new URL(request.url).searchParams;
+  const key = params.get("key");
+  const exp = params.get("exp");
+  const ct = params.get("ct");
+  const sig = params.get("sig");
+  if (!key || !exp || !ct || !sig || !request.body || !/^[\w-]+\.[a-z0-9]+$/.test(key)) {
+    return reply({ error: "Invalid upload" }, 400);
+  }
+  if (!Number.isSafeInteger(Number(exp)) || Date.now() >= Number(exp)) return reply({ error: "Expired" }, 400);
+  if (!mediaExtensions.has(ct) || mime(request) !== ct) return reply({ error: "Unsupported media" }, 415);
+  const expected = await hmacSha256Base64Url(env.UPLOAD_SECRET, `${key}:${exp}:${ct}`);
+  if (!timingSafeEqual(expected, sig)) return reply({ error: "Unauthorized" }, 401);
 
-  const url = new URL(ctx.request.url);
-  const key = url.searchParams.get("key");
-  const exp = url.searchParams.get("exp");
-  const ct = url.searchParams.get("ct") || "application/octet-stream";
-  const sig = url.searchParams.get("sig");
-
-  if (!key || !exp || !sig) return badRequest("Missing params");
-  const expNum = Number(exp);
-  if (!Number.isFinite(expNum) || Date.now() > expNum) return badRequest("Expired");
-
-  const payload = `${key}:${expNum}:${ct}`;
-  const expect = await hmacSha256Base64Url(ctx.env.UPLOAD_SECRET, payload);
-  if (!timingSafeEqual(expect, sig)) return unauthorized();
-
-  const body = ctx.request.body;
-  if (!body) return badRequest("Body required");
-
-  await ctx.env.MEDIA.put(key, body, {
-    httpMetadata: { contentType: ct },
-  });
-
-  return json({ ok: true, key, publicUrl: `/media/${encodeURIComponent(key)}` });
+  try {
+    const stored = await env.MEDIA.put(key, request.body, { httpMetadata: { contentType: ct } });
+    if (!stored) return unavailable();
+    return reply({ ok: true, key, publicUrl: `/media/${key}` });
+  } catch {
+    return unavailable();
+  }
 };

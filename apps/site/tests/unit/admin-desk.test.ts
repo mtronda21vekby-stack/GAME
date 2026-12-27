@@ -1,0 +1,29 @@
+import { describe, it, expect } from "vitest";
+import { editions } from "../../src/studio/model";
+import { cycle, dialValue, isProject, portions } from "../../src/admin/model";
+
+describe("admin room interaction model", () => {
+  it("shows correct counts for actual editions and handles an empty source", () => {
+    expect(editions.every(isProject)).toBe(true);
+    expect(portions(editions, 0)).toEqual({ count: 2, total: 3, percent: 67 });
+    expect(portions(editions, 1).percent).toBe(33);
+    expect(portions(editions, 2).percent).toBe(100);
+    expect(portions([], 0).percent).toBeNull();
+  });
+  it("tracks the reference 19→72 dial, clamps both ends and reverses without a jump", () => {
+    const ticks = Array.from({ length: 101 }, (_, i) => dialValue(19, 72, i / 100));
+    expect(ticks[0]).toBe(19);
+    expect(ticks.at(-1)).toBe(72);
+    expect(ticks.every((n, i) => !i || n > ticks[i - 1])).toBe(true);
+    expect(dialValue(ticks[42], 2, 0)).toBe(ticks[42]);
+    expect(dialValue(72, 19, 1.2)).toBe(19);
+    expect(dialValue(19, 72, -0.1)).toBe(19);
+  });
+  it("wraps the project selector and rejects bad project destinations", () => {
+    expect(cycle(-1, 3)).toBe(2);
+    expect(cycle(3, 3)).toBe(0);
+    expect(cycle(4, 0)).toBe(0);
+    expect(isProject({ ...editions[1], url: "javascript:void(0)" })).toBe(false);
+    expect(isProject({ ...editions[1], cover: "//host.invalid/poster.jpg" })).toBe(false);
+  });
+});
