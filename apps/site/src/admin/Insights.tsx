@@ -18,6 +18,7 @@ type Counts = Record<string, number>;
 type Reading = {
   ok: true;
   kv: boolean;
+  provider?: "D1";
   online: number | null;
   uniqueUtcDay?: number | null;
   healthAvailable: boolean;
@@ -26,6 +27,7 @@ type Reading = {
   events24h?: { byApp: ByApp<Counts>; total: Counts };
 };
 
+const hasMetrics = (r: Reading) => r.kv || r.provider === "D1";
 const endpoint = "/api/admin/insights";
 const common = { mode: "same-origin", cache: "no-store", credentials: "same-origin", redirect: "error" } as const;
 const fmt = (value?: number | null) => value == null ? "—" : value.toLocaleString("ru-RU");
@@ -65,15 +67,15 @@ function useReadings({ page, auto, refreshTick, onOnline, expire }: Props, tick:
         if (!res.ok) throw new Error();
         const data: Reading = await res.json();
         if (active !== controller) return;
-        if (data.ok !== true || typeof data.kv !== "boolean" || (data.kv && !Number.isFinite(data.online))) throw new Error();
-        if (view === "reports" && data.kv && (!data.events24h?.total || areas.some(area =>
+        if (data.ok !== true || typeof data.kv !== "boolean" || (hasMetrics(data) && !Number.isFinite(data.online))) throw new Error();
+        if (view === "reports" && hasMetrics(data) && (!data.events24h?.total || areas.some(area =>
           !Number.isFinite(data.stats?.online?.[area]) || !Number.isFinite(data.stats?.uniqueDay?.[area]) ||
           !Array.isArray(data.sessions?.[area]) || !data.events24h?.byApp?.[area]
         ))) throw new Error();
         setReading(data);
         setSource(page);
         setAt(new Date().toLocaleTimeString("ru-RU"));
-        actions.current.onOnline(data.kv ? data.online : null);
+        actions.current.onOnline(hasMetrics(data) ? data.online : null);
         setState("ready");
       } catch {
         if (active !== controller) return;
@@ -189,6 +191,7 @@ const verdict = {
 type Results = Record<(typeof services)[number][0], keyof typeof verdict>;
 
 function Connections({ tick, refreshTick, expire }: Pick<Props, "refreshTick" | "expire"> & { tick: number }) {
+  const [providers, setProviders] = useState<Partial<Record<keyof Results, string>>>({});
   const [checks, setChecks] = useState<Results | "error" | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -205,7 +208,10 @@ function Connections({ tick, refreshTick, expire }: Pick<Props, "refreshTick" | 
         if (data?.ok !== true || services.some(([id]) =>
           !Object.prototype.hasOwnProperty.call(verdict, data.connections?.[id])
         )) throw new Error();
-        if (current) setChecks(data.connections);
+        if (current) {
+          setProviders(data.providers ?? {});
+          setChecks(data.connections);
+        }
       } catch {
         if (current) setChecks("error");
       } finally {
@@ -226,11 +232,11 @@ function Connections({ tick, refreshTick, expire }: Pick<Props, "refreshTick" | 
       checks === "error" ? <p role="alert">Не удалось проверить подключения. Нажмите «Обновить».</p> :
       <dl>{services.map(([id, label, storage]) =>
         <div key={id}>
-          <dt>{label} <small>{storage}</small></dt>
+          <dt>{label} <small>{providers[id] ?? storage}</small></dt>
           <dd data-state={checks[id]}>{verdict[checks[id]]}</dd>
         </div>
       )}</dl>}
-    <small>Проверяем структуру таблиц D1, доступ к R2 и спискам KV. Запись не проверяется.</small>
+    <small>Проверяем чтение из хранилищ. Для проверки записи метрик нажмите «Проверить запись».</small>
   </section>;
 }
 
@@ -255,7 +261,7 @@ function Tools({ reading, expire }: { reading: Reading; expire: () => void }) {
       if (!response.ok || (await response.json()).ok !== true) throw new Error();
       setResult(action === "health" ? "Запись и чтение подтверждены." : "Событие записано · " + action);
     } catch {
-      setResult("Нет подтверждения записи. Проверьте подключение и состояние KV.");
+      setResult("Запись не подтверждена. Проверьте хранилище метрик.");
     } finally {
       window.clearTimeout(timeout);
       pending.current = undefined;
@@ -265,10 +271,12 @@ function Tools({ reading, expire }: { reading: Reading; expire: () => void }) {
   return <>
     <div className="bci-columns">
       <section className="bci-panel">
-        <h3>Хранилище KV</h3>
-        <p>Метрики · {reading.kv ? "подключены" : "недоступны"}</p>
+        <h3>Хранилище {reading.provider ?? "KV"}</h3>
+        <p>Метрики · {hasMetrics(reading) ? "подключены" : "недоступны"}</p>
         <p>Онлайн · {fmt(reading.online)}<br />За день UTC · {fmt(reading.uniqueUtcDay)}</p>
-        <p>Диагностика использует отдельную привязку BC_METRICS_KV. Проверка записывает ключ на 60 секунд и сразу читает его.</p>
+        <p>{reading.provider === "D1"
+          ? "Проверка создаёт, читает и удаляет запись в одной транзакции. Она не попадает в статистику."
+          : "Проверка записывает временный ключ на 60 секунд и сразу читает его."}</p>
         <button type="button" className="bci-action" disabled={!!busy || !reading.healthAvailable} onClick={() => run("health")}>
           {!reading.healthAvailable ? "Привязка не настроена" : busy === "health" ? "Проверка…" : "Проверить запись"}
         </button>
@@ -277,7 +285,7 @@ function Tools({ reading, expire }: { reading: Reading; expire: () => void }) {
         <h3>Тестовые события</h3>
         <p>Каждая отправка добавит одно событие в статистику за 24 часа.</p>
         {(["admin_tool_click", "admin_ping_lobby", "admin_test"] as const).map(name => (
-          <button type="button" key={name} className="bci-send" disabled={!!busy || !reading.kv} onClick={() => run(name)}>
+          <button type="button" key={name} className="bci-send" disabled={!!busy || !hasMetrics(reading)} onClick={() => run(name)}>
             <span>{name === "admin_tool_click" ? "Сайт" : "Лобби"} · {name}</span>
             <span>{busy === name ? "Отправка…" : "Отправить"}</span>
           </button>
@@ -303,8 +311,8 @@ export function Insights(props: Props) {
     </div>
     {!reports && <Connections tick={tick} refreshTick={props.refreshTick} expire={props.expire} />}
     {state === "error" && <div className="bci-panel" role="alert">Не удалось загрузить метрики. Повторите запрос.</div>}
-    {reading && reports && (reading.kv ? <Reports reading={reading} /> :
-      <div className="bci-panel">Хранилище метрик KV не подключено. Отчёты недоступны.</div>)}
+    {reading && reports && (hasMetrics(reading) ? <Reports reading={reading} /> :
+      <div className="bci-panel">Хранилище метрик не подключено. Отчёты недоступны.</div>)}
     {reading && !reports && <Tools reading={reading} expire={props.expire} />}
   </div>;
 }

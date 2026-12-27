@@ -71,3 +71,11 @@ export function completeTelegramLink(env: Env, code: string, siteUserId: string)
 export function getTelegramLinkStatus(env: Env, siteUserId: string) {
   return rpc(env, "blackcrown_get_site_telegram_status", { p_site_user_id: siteUserId });
 }
+
+// Server-only access to the already configured GAME project. Never accept a
+// caller-provided host or forward credentials to an alternate project.
+export function gameStorage(env: Env) {
+  const cfg = config(env);
+  if (!cfg || cfg.url !== DEFAULT_SUPABASE_URL) return null;
+  return { url: cfg.url + "/storage/v1", headers: authHeaders(cfg.key) };
+}

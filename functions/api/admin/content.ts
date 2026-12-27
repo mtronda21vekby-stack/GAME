@@ -1,4 +1,5 @@
 import { denyAccess, mime, reply, unavailable, type ContentEnv } from "../_lib/admin-content";
+import { contentDb, contentTable, type AdminStorageEnv } from "../_lib/admin-storage";
 
 type BlockRow = { id: string; kind: string; title?: string | null; data?: unknown };
 type Publication = BlockRow & { expectedUpdatedAt?: number | null };
@@ -12,17 +13,18 @@ function isBlock(value: unknown): value is Publication {
     && (version == null || (Number.isSafeInteger(version) && version >= 0 && version < Number.MAX_SAFE_INTEGER));
 }
 
-export const onRequest: PagesFunction<ContentEnv> = async ({ request, env }) => {
+export const onRequest: PagesFunction<ContentEnv & AdminStorageEnv> = async ({ request, env }) => {
   if (request.method !== "GET" && request.method !== "POST") return reply({ error: "Method Not Allowed" }, 405);
   const denied = await denyAccess(request, env);
   if (denied) return denied;
-  const db = env.DB;
+  const db = contentDb(env);
   if (!db) return unavailable();
+  const table = contentTable(env);
 
   if (request.method === "GET") {
     try {
       const result = await db.prepare(
-        "SELECT id, kind, title, data, updated_at AS updatedAt FROM blocks ORDER BY updated_at DESC"
+        `SELECT id, kind, title, data, updated_at AS updatedAt FROM ${table} ORDER BY updated_at DESC`
       ).all<StoredBlock>();
       if (!result.success || !Array.isArray(result.results)) return unavailable();
       const blocks = result.results.map((row) => ({ ...row, data: row.data ? JSON.parse(row.data) : null }));
@@ -53,11 +55,11 @@ export const onRequest: PagesFunction<ContentEnv> = async ({ request, env }) => 
       const updatedAt = version === null ? now : Math.max(now, version + 1);
       const statement = version === null
         ? db.prepare(
-          "INSERT INTO blocks (id, kind, title, data, status, updated_at) VALUES (?1, ?2, ?3, ?4, 'published', ?5) " +
+          `INSERT INTO ${table} (id, kind, title, data, status, updated_at) VALUES (?1, ?2, ?3, ?4, 'published', ?5) ` +
           "ON CONFLICT(id) DO NOTHING"
         ).bind(id, kind, title ?? null, serialized, updatedAt)
         : db.prepare(
-          "UPDATE blocks SET kind=?2, title=?3, data=?4, status='published', updated_at=?5 " +
+          `UPDATE ${table} SET kind=?2, title=?3, data=?4, status='published', updated_at=?5 ` +
           "WHERE id=?1 AND updated_at=?6"
         ).bind(id, kind, title ?? null, serialized, updatedAt, version);
       const result = await statement.run();
@@ -69,8 +71,8 @@ export const onRequest: PagesFunction<ContentEnv> = async ({ request, env }) => 
     // Preserve the original bulk API. Even legacy updates in the same
     // millisecond must invalidate the version held by an open editor.
     const statement = db.prepare(
-      "INSERT INTO blocks (id, kind, title, data, status, updated_at) VALUES (?1, ?2, ?3, ?4, 'published', ?5) " +
-        "ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, title=excluded.title, data=excluded.data, status='published', updated_at=MAX(blocks.updated_at+1, excluded.updated_at)"
+      `INSERT INTO ${table} (id, kind, title, data, status, updated_at) VALUES (?1, ?2, ?3, ?4, 'published', ?5) ` +
+        `ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, title=excluded.title, data=excluded.data, status='published', updated_at=MAX(${table}.updated_at+1, excluded.updated_at)`
     );
     const batch = blocks.map((b) => statement.bind(b.id, b.kind, b.title ?? null, JSON.stringify(b.data === undefined ? {} : b.data), now));
     const results = await db.batch(batch);

@@ -1,5 +1,6 @@
 import { getMetricsKV } from "../_lib/auth";
 import { denyAccess, mime, reply, unavailable, type ContentEnv } from "../_lib/admin-content";
+import { copiesDb, type AdminStorageEnv } from "../_lib/admin-storage";
 
 const prefix = "s:";
 const retention = 30 * 24 * 60 * 60;
@@ -23,16 +24,26 @@ async function listIds(kv: KVNamespace): Promise<string[]> {
   return ids.slice(0, 200);
 }
 
-export const onRequestGet: PagesFunction<ContentEnv> = async ({ request, env }) => {
+export const onRequestGet: PagesFunction<ContentEnv & AdminStorageEnv> = async ({ request, env }) => {
   const denied = await denyAccess(request, env);
   if (denied) return denied;
   const kv = getMetricsKV(env);
-  if (!kv) return reply({ ok: false, reason: "kv_off" }, 503);
+  const db = copiesDb(env);
+  if (!kv && !db) return reply({ ok: false, reason: "kv_off" }, 503);
 
   const id = new URL(request.url).searchParams.get("id")?.trim();
   try {
-    if (!id) return reply({ ok: true, ids: await listIds(kv) });
-    const raw = await kv.get(prefix + id);
+    if (!id) {
+      if (kv) return reply({ ok: true, ids: await listIds(kv) });
+      const result = await db!.prepare(
+        "SELECT id FROM bc_content_snapshots WHERE expires_at > ?1 ORDER BY created_at DESC, id DESC LIMIT 200"
+      ).bind(Date.now()).all<{ id: string }>();
+      if (!result.success || !Array.isArray(result.results)) return unavailable();
+      return reply({ ok: true, ids: result.results.map(row => row.id) });
+    }
+    const raw = kv ? await kv.get(prefix + id) : (await db!.prepare(
+      "SELECT payload FROM bc_content_snapshots WHERE id = ?1 AND expires_at > ?2"
+    ).bind(id, Date.now()).first<{ payload: string }>())?.payload;
     if (raw === null || raw === undefined) return reply({ ok: false, id }, 404);
     // Keep the read contract for copies stored before this release.
     let payload: unknown;
@@ -47,11 +58,12 @@ export const onRequestGet: PagesFunction<ContentEnv> = async ({ request, env }) 
   }
 };
 
-export const onRequestPost: PagesFunction<ContentEnv> = async ({ request, env }) => {
+export const onRequestPost: PagesFunction<ContentEnv & AdminStorageEnv> = async ({ request, env }) => {
   const denied = await denyAccess(request, env);
   if (denied) return denied;
   const kv = getMetricsKV(env);
-  if (!kv) return reply({ ok: false, reason: "kv_off" }, 503);
+  const db = copiesDb(env);
+  if (!kv && !db) return reply({ ok: false, reason: "kv_off" }, 503);
   if (mime(request) !== "application/json") return reply({ error: "Expected JSON" }, 415);
 
   const payload = await request.json<{ kind?: string; at?: number; blocks?: unknown }>().catch(() => null);
@@ -59,9 +71,25 @@ export const onRequestPost: PagesFunction<ContentEnv> = async ({ request, env })
     return reply({ error: "Invalid snapshot" }, 400);
   }
 
-  const id = Date.now().toString(16) + "_" + crypto.randomUUID();
+  const now = Date.now();
+  const id = now.toString(16) + "_" + crypto.randomUUID();
   try {
-    await kv.put(prefix + id, JSON.stringify(payload), { expirationTtl: retention });
+    const serialized = JSON.stringify(payload);
+    if (kv) {
+      await kv.put(prefix + id, serialized, { expirationTtl: retention });
+    } else if (db) {
+      // Expired copies are immediately invisible to reads. Reclaim their
+      // storage on the next write, atomically with the new snapshot.
+      const results = await db.batch([
+        db.prepare("DELETE FROM bc_content_snapshots WHERE expires_at <= ?1").bind(now),
+        db.prepare(
+          "INSERT INTO bc_content_snapshots (id, payload, created_at, expires_at) VALUES (?1, ?2, ?3, ?4)"
+        ).bind(id, serialized, now, now + retention * 1000),
+      ]);
+      if (results.length !== 2 || results.some(r => !r.success) || results[1].meta.changes !== 1) {
+        return unavailable();
+      }
+    }
     return reply({ ok: true, id });
   } catch {
     return unavailable();

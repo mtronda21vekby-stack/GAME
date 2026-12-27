@@ -42,47 +42,9 @@ async function ensureGuestUser() {
   }
 }
 
-async function ping() {
-  const clientId = getClientId();
-  try {
-    await fetch("/api/metrics/ping", {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ clientId, area: "lobby" }),
-      credentials: "include",
-      keepalive: true,
-      cache: "no-store",
-    });
-  } catch {
-    // ignore
-  }
-}
-
 export function App() {
   React.useEffect(() => {
-    let alive = true;
-
-    ensureGuestUser();
-    ping();
-
-    const t = window.setInterval(() => {
-      if (!alive) return;
-      if (document.visibilityState === "visible") ping();
-    }, 20000);
-
-    const onVis = () => {
-      if (document.visibilityState === "visible") ping();
-    };
-
-    window.addEventListener("focus", onVis);
-    document.addEventListener("visibilitychange", onVis);
-
-    return () => {
-      alive = false;
-      window.clearInterval(t);
-      window.removeEventListener("focus", onVis);
-      document.removeEventListener("visibilitychange", onVis);
-    };
+    void ensureGuestUser();
   }, []);
 
   return (

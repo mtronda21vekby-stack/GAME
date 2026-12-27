@@ -1,5 +1,10 @@
 import { denyAccess, mime, type ContentEnv } from "../_lib/admin-content";
 import { getMetricsKV } from "../_lib/auth";
+import { contentDb, contentTable, copiesDb, prepareStorage, type AdminStorageEnv } from "../_lib/admin-storage";
+import { gameMedia, bucketReady, prepareMedia } from "../_lib/admin-media";
+import {
+  telemetryDb, checkTelemetry, prepareTelemetry, probeTelemetry, readTelemetry, recordAdminEvent,
+} from "../_lib/admin-telemetry";
 import { database } from "../_lib/studio";
 import { onRequestGet as totals } from "./metrics";
 import { onRequestGet as stats } from "../metrics/stats";
@@ -25,7 +30,7 @@ function mask(id: string) {
   return id.length > 10 ? id.slice(0, 4) + "…" + id.slice(-4) : id.length > 4 ? "•••" + id.slice(-2) : "•••";
 }
 
-type InsightEnv = ContentEnv & { BC_METRICS_KV?: KVNamespace };
+type InsightEnv = ContentEnv & AdminStorageEnv & { BC_METRICS_KV?: KVNamespace };
 
 type Check = "readable" | "missing" | "unavailable" | "bundled" | "unsigned";
 
@@ -54,12 +59,15 @@ async function schema(db: D1Database, sql: string): Promise<Check> {
 
 async function connections(env: InsightEnv) {
   const kv = getMetricsKV(env);
+  const telemetry = telemetryDb(env);
+  const snapshots = copiesDb(env);
+  const files = !env.MEDIA ? gameMedia(env) : null;
   const listing = (prefix: string) => check(kv, async store => {
     const page = await store.list({ prefix, limit: 1 });
     return Array.isArray(page.keys) ? "readable" : "unavailable";
   });
   const [content, studio, media, copies, metrics] = await Promise.all([
-    check(env.DB, db => schema(db, "SELECT id, kind, title, data, status, updated_at FROM blocks LIMIT 0")),
+    check(contentDb(env), db => schema(db, `SELECT id, kind, title, data, status, updated_at FROM ${contentTable(env)} LIMIT 0`)),
     check(database(env), async db => {
       const result = await db.prepare(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='bc_studio_projects'"
@@ -70,15 +78,21 @@ async function connections(env: InsightEnv) {
         "SELECT id,title,summary,kind,year,url,cover,phone,published,revision,changed FROM bc_studio_projects LIMIT 0"
       );
     }),
-    check(env.MEDIA, async bucket => {
+    files ? check(files, async store => await bucketReady(store) ? "readable" : "unavailable")
+    : check(env.MEDIA, async bucket => {
       // A successful HEAD for a non-existent object returns null. No test file is uploaded.
       await bucket.head("admin-read-check");
       return env.UPLOAD_SECRET?.trim() ? "readable" : "unsigned";
     }),
-    listing("s:"),
-    listing("o:"),
+    snapshots ? check(snapshots, db => schema(db,
+      "SELECT id,payload,created_at,expires_at FROM bc_content_snapshots LIMIT 0")) : listing("s:"),
+    telemetry ? check(telemetry, async db => await checkTelemetry(db) ? "readable" : "unavailable") : listing("o:"),
   ]);
-  return reply({ connections: { content, studio, media, copies, metrics } });
+  const providers = env.BC_ADMIN_STORAGE === "d1" || files ? {
+    content: "D1", studio: "D1", copies: snapshots ? "D1" : "KV", metrics: telemetry ? "D1" : "KV",
+    media: env.MEDIA ? "R2" : env.BC_ADMIN_MEDIA === "game-storage" ? "Supabase" : "R2",
+  } : undefined;
+  return reply({ connections: { content, studio, media, copies, metrics }, providers });
 }
 
 export const onRequest: PagesFunction<InsightEnv> = async (ctx) => {
@@ -90,14 +104,25 @@ export const onRequest: PagesFunction<InsightEnv> = async (ctx) => {
   if ((origin && origin !== url.origin) || request.headers.get("Sec-Fetch-Site") === "cross-site") {
     return reply({}, 403);
   }
-  const healthAvailable = Boolean(env.BC_METRICS_KV);
+  const telemetry = telemetryDb(env);
+  const healthAvailable = Boolean(telemetry || env.BC_METRICS_KV);
   try {
     if (request.method === "POST") {
       if (mime(request) !== "application/json") return reply({}, 415);
       const body = await request.json<{ action?: string }>().catch(() => null);
       const action = body?.action ?? "";
-      // The original diagnostic writes a short-lived key to a separate binding.
+      // A same-origin, authenticated POST only. A partial failure must not
+      // block another module or prevent opening the dashboard for recovery.
+      if (action === "prepare") {
+        const results = await Promise.allSettled([
+          prepareStorage(env),
+          telemetry && prepareTelemetry(telemetry),
+          prepareMedia(env),
+        ]);
+        return reply({ prepared: results.every(result => result.status === "fulfilled") });
+      }
       if (action === "health") {
+        if (telemetry) return reply({ healthAvailable }, await probeTelemetry(telemetry) ? 200 : 503);
         if (!env.BC_METRICS_KV) return reply({ healthAvailable }, 503);
         const response = await health({ ...ctx, env: { ...env, BC_METRICS_KV: env.BC_METRICS_KV } });
         const result = await response.json<{ ok: boolean }>();
@@ -106,6 +131,10 @@ export const onRequest: PagesFunction<InsightEnv> = async (ctx) => {
 
       const app = events.get(action);
       if (!app) return reply({}, 400);
+      if (telemetry) {
+        await recordAdminEvent(telemetry, app, action);
+        return reply({ kv: false, provider: "D1" });
+      }
       if (!getMetricsKV(env)) return reply({ kv: false }, 503);
       const submit = new Request(request.url, {
         method: "POST",
@@ -121,6 +150,10 @@ export const onRequest: PagesFunction<InsightEnv> = async (ctx) => {
     const view = url.searchParams.get("view");
     if (view === "connections") return await connections(env);
     if (view !== "live" && view !== "reports") return reply({}, 400);
+    if (telemetry) {
+      const readings = await readTelemetry(telemetry, view === "reports");
+      return reply({ ...readings, kv: false, provider: "D1", healthAvailable });
+    }
     if (!getMetricsKV(env)) return reply({ kv: false, online: null, uniqueUtcDay: null, healthAvailable });
 
     // Fast path for the home tile avoids scanning 24 hourly buckets on each tick.

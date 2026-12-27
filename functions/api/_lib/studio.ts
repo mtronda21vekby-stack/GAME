@@ -19,8 +19,8 @@ async function initialized(db: D1Database) {
     .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bc_studio_projects'")
     .first());
 }
-async function init(db: D1Database) {
-  await db
+export async function init(db: D1Database) {
+  const result = await db
     .prepare(
       `CREATE TABLE IF NOT EXISTS bc_studio_projects (
     id TEXT PRIMARY KEY, title TEXT NOT NULL, summary TEXT NOT NULL,
@@ -30,6 +30,7 @@ async function init(db: D1Database) {
   )`
     )
     .run();
+  if (!result.success) throw Error("Studio setup failed");
 }
 
 export async function studioRead(request: Request, db: D1Database, admin: boolean) {

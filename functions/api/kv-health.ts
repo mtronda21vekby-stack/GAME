@@ -1,40 +1,20 @@
-export const onRequest: PagesFunction<Env> = async ({ env }) => {
+import { denyAccess, mime, reply, unavailable } from "./_lib/admin-content";
+import type { Env } from "./_lib/auth";
+
+export const onRequest: PagesFunction<Env & { BC_METRICS_KV?: KVNamespace }> = async ({ env, request }) => {
+  const denied = await denyAccess(request, env);
+  if (denied) return denied;
+  if (request.method !== "POST") return reply({ ok: false }, 405);
+  if (mime(request) !== "application/json") return reply({ ok: false }, 415);
   const kv = env.BC_METRICS_KV;
-  if (!kv) {
-    return json({ ok: false, reason: "BC_METRICS_KV binding missing" }, 500);
-  }
-
-  const key = "__kv_health__";
+  if (!kv) return unavailable();
+  const key = "__kv_health__:" + crypto.randomUUID();
   const value = String(Date.now());
-
   try {
     await kv.put(key, value, { expirationTtl: 60 });
     const got = await kv.get(key);
-
-    return json({
-      ok: got === value,
-      kv: got === value ? "ON" : "ERROR",
-      wrote: value,
-      read: got,
-    });
-  } catch (e: any) {
-    return json(
-      { ok: false, kv: "ERROR", error: e?.message ?? String(e) },
-      500,
-    );
+    return got === value ? reply({ ok: true }) : unavailable();
+  } catch {
+    return unavailable();
   }
 };
-
-type Env = {
-  BC_METRICS_KV: KVNamespace;
-};
-
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "no-store",
-    },
-  });
-}

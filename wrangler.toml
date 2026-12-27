@@ -6,3 +6,9 @@ pages_build_output_dir = "dist"
 binding = "LEADERBOARD_DB"
 database_name = "evofish-leaderboard-db"
 database_id = "272720c6-0967-42fb-bbc4-95257cc02abd"
+
+# Admin tables are isolated from the leaderboard. Native DB/KV/R2 take
+# precedence when present. Credentials remain encrypted in Pages.
+[vars]
+BC_ADMIN_STORAGE = "d1"
+BC_ADMIN_MEDIA = "game-storage"

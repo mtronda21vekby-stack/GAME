@@ -352,7 +352,7 @@ export function Workbench({ page, onPage, expire, createTick, refreshTick }: Pro
           </>}
           <div className="bcw-check">
             <button className="bcw-btn" disabled={editor.busy || !!confirm || !!verifying.current}
-              onClick={verify}>Сверить с сайтом</button>
+              onClick={verify}>Сверить с API</button>
             <button className="bcw-btn bcw-quiet" disabled={editor.busy} onClick={reload}>Обновить список</button>
             <div role="status" className="bcw-meta">{verification}</div>
           </div>

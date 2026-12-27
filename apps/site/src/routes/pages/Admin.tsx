@@ -31,6 +31,32 @@ function Workspace({ expire, logout }: { expire: () => void; logout: () => void 
   const [items, setItems] = useState<Project[]>([]);
   const [source, describe] = useState("Загрузка каталога…");
   const [revision, refresh] = useState(0);
+  const [preparing, setPreparing] = useState(true);
+  useEffect(() => {
+    // Only the authenticated workspace can initialize missing resources.
+    // The rest of the desk stays usable even if one provider is offline.
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 10_000);
+    let current = true;
+    void fetch("/api/admin/insights", {
+      method: "POST", mode: "same-origin", credentials: "same-origin", cache: "no-store",
+      redirect: "error", referrerPolicy: "origin", signal: controller.signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "prepare" }),
+    }).then(r => {
+      if (current && (r.status === 401 || r.status === 403)) expire();
+    }).catch(() => {
+      // Each module checks its own source. Never report success from setup alone.
+    }).finally(() => {
+      clearTimeout(timer);
+      if (current) setPreparing(false);
+    });
+    return () => {
+      current = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [expire, revision]);
   useEffect(() => {
     const ac = new AbortController();
     const timer = window.setTimeout(() => ac.abort(), 12000);
@@ -70,7 +96,10 @@ function Workspace({ expire, logout }: { expire: () => void; logout: () => void 
   }, [expire, revision]);
   return (
     <Desk items={items} source={source} refresh={() => refresh((n) => n + 1)} logout={logout}>
-      {(controls) => (
+      {(controls) => preparing ? (
+        ["content", "copies", "media", "tools", "reports"].includes(controls.page)
+          ? <p role="status">Подключаем хранилища…</p> : null
+      ) : (
         <>
           <Workbench {...controls} expire={expire} />
           <Insights {...controls} expire={expire} />

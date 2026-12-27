@@ -1,5 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
+import { startMetrics } from "@blackcrown/core";
 import "@blackcrown/assets";
 import "@blackcrown/ui";
 import "./styles/tokens.css";
@@ -37,7 +38,10 @@ function installCrashHooks() {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
         body: JSON.stringify({ app: "site", name, n: 1 }),
-        credentials: "include",
+        credentials: "omit",
+        mode: "same-origin",
+        redirect: "error",
+        referrerPolicy: "origin",
         cache: "no-store",
         keepalive: true,
       });
@@ -77,3 +81,6 @@ createRoot(document.getElementById("root")!).render(
 );
 
 registerSW();
+
+const stopMetrics = startMetrics("site");
+if (import.meta.hot) import.meta.hot.dispose(stopMetrics);

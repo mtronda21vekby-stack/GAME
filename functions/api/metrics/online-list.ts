@@ -1,3 +1,4 @@
+import { denyAccess } from "../_lib/admin-content";
 // functions/api/metrics/online-list.ts
 import { Env, getMetricsKV } from "../_lib/auth";
 
@@ -30,7 +31,9 @@ async function listPrefix(kv: KVNamespace, prefix: string, limit = 200) {
   return out;
 }
 
-export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
+export const onRequestGet: PagesFunction<Env> = async ({ env, request }) => {
+  const denied = await denyAccess(request, env);
+  if (denied) return denied;
   const kv = getMetricsKV(env);
   if (!kv) return json({ ok: true, kv: false });
 

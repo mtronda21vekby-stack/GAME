@@ -1,3 +1,4 @@
+import { denyAccess } from "../_lib/admin-content";
 // functions/api/metrics/stats.ts
 import { Env, getMetricsKV } from "../_lib/auth";
 
@@ -80,7 +81,9 @@ async function collectEventsLast24h(kv: KVNamespace) {
   return { kv: true, byApp, total };
 }
 
-export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
+export const onRequestGet: PagesFunction<Env> = async ({ env, request }) => {
+  const denied = await denyAccess(request, env);
+  if (denied) return denied;
   const kv = getMetricsKV(env);
   if (!kv) {
     return new Response(

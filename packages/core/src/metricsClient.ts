@@ -1,62 +1,91 @@
 export type MetricsApp = "site" | "lobby" | "game";
 
-function getAnonId() {
-  const k = "bc_anon_id";
+// A visit token must never be the credential used for guest account recovery.
+// Keep one record per browser, replacing it on the first visit of a new UTC day.
+const visitKey = "bc.visit.v1";
+const interval = 45_000;
+
+function visitId(day: string) {
   try {
-    let v = localStorage.getItem(k);
-    if (!v) {
-      v = `anon_${Math.random().toString(16).slice(2)}_${Date.now().toString(16)}`;
-      localStorage.setItem(k, v);
+    const stored = localStorage.getItem(visitKey);
+    if (stored?.startsWith(day + ":")) {
+      const id = stored.slice(day.length + 1);
+      if (/^v_[0-9a-f]{32}$/.test(id)) return id;
     }
-    return v;
   } catch {
-    return `anon_${Math.random().toString(16).slice(2)}_${Date.now().toString(16)}`;
+    // Private browsing may only allow an in-memory visit.
   }
-}
-
-async function postJson(url: string, body: unknown) {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const id = "v_" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
   try {
-    await fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify(body),
-      credentials: "include",
-      cache: "no-store",
-      keepalive: true,
-    });
+    localStorage.setItem(visitKey, day + ":" + id);
   } catch {
-    // ignore
+    // Reuse the in-memory token until this page closes or the UTC date changes.
   }
+  return id;
 }
 
-export function startMetrics(app: MetricsApp) {
-  const user = getAnonId();
+function optedOut() {
+  const nav = navigator as Navigator & { globalPrivacyControl?: boolean; msDoNotTrack?: string };
+  const legacy = window as Window & { doNotTrack?: string };
+  return nav.globalPrivacyControl === true ||
+    [nav.doNotTrack, nav.msDoNotTrack, legacy.doNotTrack].some(flag => flag === "1" || flag === "yes");
+}
 
-  const heartbeat = () =>
-    postJson("/api/metrics/heartbeat", {
-      app,
-      user,
-      ttl: 90,
-    });
+export function startMetrics(area: MetricsApp) {
+  let date = "";
+  let clientId = "";
+  let sentAt = 0;
+  let timer: number | undefined;
 
-  const unique = () =>
-    postJson("/api/metrics/unique", {
-      app,
-      user,
-    });
+  async function ping() {
+    // The site uses client-side navigation. Recheck the route on each tick.
+    if (document.visibilityState !== "visible" || /^\/admin(?:\/|$)/i.test(window.location.pathname) || optedOut()) return;
+    try {
+      const now = Date.now();
+      const day = new Date(now).toISOString().slice(0, 10);
+      if (date !== day) {
+        clientId = visitId(day);
+        date = day;
+      } else if (now >= sentAt && now - sentAt < 3000) {
+        // pageshow and visibilitychange can arrive together on Safari.
+        return;
+      }
+      sentAt = now;
+      await fetch("/api/metrics/ping", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ area, clientId, ttl: 90 }),
+        credentials: "omit",
+        cache: "no-store",
+        mode: "same-origin",
+        redirect: "error",
+        referrerPolicy: "origin",
+      });
+    } catch {
+      // Connectivity or unavailable browser crypto must not interrupt the app.
+    }
+  }
 
-  unique();
-  heartbeat();
-
-  const t = window.setInterval(heartbeat, 30_000);
-
-  const onVis = () => {
-    if (document.visibilityState === "visible") heartbeat();
-  };
-  document.addEventListener("visibilitychange", onVis);
+  function pause() {
+    window.clearInterval(timer);
+    timer = undefined;
+  }
+  function resume() {
+    if (document.visibilityState !== "visible") return pause();
+    if (timer !== undefined) return;
+    void ping();
+    timer = window.setInterval(ping, interval);
+  }
+  document.addEventListener("visibilitychange", resume);
+  window.addEventListener("pagehide", pause);
+  window.addEventListener("pageshow", resume);
+  resume();
 
   return () => {
-    window.clearInterval(t);
-    document.removeEventListener("visibilitychange", onVis);
+    pause();
+    document.removeEventListener("visibilitychange", resume);
+    window.removeEventListener("pagehide", pause);
+    window.removeEventListener("pageshow", resume);
   };
 }

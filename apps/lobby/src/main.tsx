@@ -1,5 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
+import { startMetrics } from "@blackcrown/core";
 import "@blackcrown/assets";
 import "@blackcrown/ui";
 import "./app.css";
@@ -10,3 +11,6 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </React.StrictMode>
 );
+
+const stopMetrics = startMetrics("lobby");
+if (import.meta.hot) import.meta.hot.dispose(stopMetrics);

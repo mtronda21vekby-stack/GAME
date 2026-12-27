@@ -1,12 +1,6 @@
-// functions/api/admin/metrics.ts
-import { Env, getMetricsKV, verifyAdminToken } from "../_lib/auth";
-
-function dayUTC(d = new Date()) {
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const dd = String(d.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${dd}`;
-}
+import { type Env, getMetricsKV } from "../_lib/auth";
+import { denyAccess, reply, unavailable } from "../_lib/admin-content";
+import { readTelemetry, telemetryDb } from "../_lib/admin-telemetry";
 
 async function countKeys(kv: KVNamespace, prefix: string): Promise<number> {
   // Cloudflare KV list is paginated; we’ll iterate safely
@@ -23,27 +17,17 @@ async function countKeys(kv: KVNamespace, prefix: string): Promise<number> {
 }
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
-  const claims = await verifyAdminToken(request, env);
-  if (!claims) {
-    return new Response(JSON.stringify({ ok: false }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
-
+  const denied = await denyAccess(request, env);
+  if (denied) return denied;
   const kv = getMetricsKV(env);
-  if (!kv) {
-    return new Response(JSON.stringify({ ok: true, kv: false, online: 0, uniqueUtcDay: 0 }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+  const db = telemetryDb(env);
+  const dayUtc = new Date().toISOString().slice(0, 10);
+  try {
+    if (db) return reply({ ok: true, kv: false, provider: "D1", dayUtc, ...await readTelemetry(db, false) });
+    if (!kv) return reply({ ok: true, kv: false, online: null, uniqueUtcDay: null });
+    const [online, uniqueUtcDay] = await Promise.all([countKeys(kv, "o:"), countKeys(kv, `u:${dayUtc}:`)]);
+    return reply({ ok: true, kv: true, online, uniqueUtcDay, dayUtc });
+  } catch {
+    return unavailable();
   }
-
-  const d = dayUTC();
-  const [online, uniqueUtcDay] = await Promise.all([countKeys(kv, "o:"), countKeys(kv, `u:${d}:`)]);
-
-  return new Response(JSON.stringify({ ok: true, kv: true, online, uniqueUtcDay, dayUtc: d }), {
-    status: 200,
-    headers: { "Content-Type": "application/json" },
-  });
 };

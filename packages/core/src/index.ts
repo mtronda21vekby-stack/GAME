@@ -1,6 +1,7 @@
 export { AppStorage, userStorage } from "./storage";
 export { EventBus } from "./eventBus";
 export { getFlags, setFlag, isEnabled } from "./featureFlags";
+export { startMetrics } from "./metricsClient";
 export { track, onAnalytics, attachConsoleAnalytics } from "./analytics";
 export { createSecureClientId, getOrCreateClientId, ensureGuestSession, clientIdentityStorageKey } from "./clientIdentity";
 export { createWS } from "./ws/index";
