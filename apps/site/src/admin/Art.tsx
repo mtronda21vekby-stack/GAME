@@ -1,4 +1,4 @@
-import React, { useId } from "react";
+import React from "react";
 
 const paths = {
   home: "M3 20V10L12 3l9 7v10h-6v-6H9v6z",
@@ -59,57 +59,6 @@ export function Icon({ name, size = 19 }: { name: Glyph; size?: number }) {
   );
 }
 
-export function Slides() {
-  return (
-    <span className="bcroom-photos" aria-hidden="true">
-      <i />
-      <i />
-      <i>
-        <b />
-        <em />
-      </i>
-    </span>
-  );
-}
-export function Lamp() {
-  const id = useId().replaceAll(":", "");
-  return (
-    <svg aria-hidden="true" className="bcroom-lamp" viewBox="0 0 110 104">
-      <defs>
-        <linearGradient id={id + "s"}>
-          <stop stopColor="#7f644b" />
-          <stop offset=".19" stopColor="#efc784" />
-          <stop offset=".3" stopColor="#fff4cf" />
-          <stop offset=".53" stopColor="#e5b16f" />
-          <stop offset=".75" stopColor="#955e35" />
-          <stop offset="1" stopColor="#dea45f" />
-        </linearGradient>
-        <radialGradient id={id + "a"} cx=".34" cy=".09" r=".87">
-          <stop stopColor="#fffefa" />
-          <stop offset=".44" stopColor="#ffe7bf" />
-          <stop offset=".9" stopColor="#e1954f" />
-          <stop offset="1" stopColor="#9f633a" />
-        </radialGradient>
-        <radialGradient id={id + "b"}>
-          <stop stopColor="#fff" />
-          <stop offset="1" stopColor="#ffe7af" />
-        </radialGradient>
-      </defs>
-      <ellipse cx="55" cy="90" rx="26" ry="6" fill="#473423" />
-      <path d="M29 89Q29 83 50 81V39h10v42q21 2 21 8c-1 7-51 7-52 0" fill={"url(#" + id + "s)"} />
-      <path d="M9 52a46 43 0 0 1 92 0Q100 59 55 59T9 52" fill={"url(#" + id + "a)"} />
-      <ellipse cx="55" cy="52" rx="45" ry="5.5" fill={"url(#" + id + "b)"} />
-      <path
-        d="M17 36Q28 14 53 13"
-        fill="none"
-        stroke="white"
-        strokeWidth="2"
-        strokeLinecap="round"
-        opacity=".88"
-      />
-    </svg>
-  );
-}
 export function Sky({ night }: { night: boolean }) {
   return (
     <span className="bcroom-sky" aria-hidden="true">

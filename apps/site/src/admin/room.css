@@ -12,12 +12,14 @@
   unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 .bc-desk {
-  --blue: #4164ff;
+  --blue: #4166fa;
   --gap: 14px;
-  --line: #ffffff20;
-  --secondary: rgb(255 255 255/0.77);
-  --skin: linear-gradient(130deg, #ffffff12, transparent 52%), #fff1;
-  --edge: inset 0 1px 0 #fff2, inset 1px 0 0 #fff1, inset -1px -1px 0 #ffffff0c, 0 5px 16px #180f080a;
+  --line: #ffffff24;
+  --secondary: rgb(251 251 255/0.84);
+  --skin: linear-gradient(122deg, #ecf4ff17, #eeeaff05 45%, #b8cbff09 80%, #fff4da10), #16182a40;
+  --edge:
+    inset 0 1px 0 #f3f8ff50, inset 1px 0 0 #e4edff24, inset -1px -1px 0 #ffead926, inset 0 -2px 3px #0a0a171c,
+    0 1px 2px #03021118, 0 8px 18px -11px #07051f44;
   --spring: cubic-bezier(0.2, 0.86, 0.21, 1);
   --light: 0;
   position: fixed;
@@ -30,7 +32,7 @@
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: #5b493c;
+  background: #0b1022;
   color: white;
   color-scheme: dark;
   font:
@@ -103,52 +105,67 @@
   flex: none;
   overflow: visible;
 }
+
+/* A single refracting pane over the room. Light fades independently from
+   the artwork so dimming never needs to animate a photo filter. */
 .bcroom-background,
-.bcroom-background:after,
-.bcroom-background:before {
+.bcroom-background:before,
+.bcroom-background:after {
   position: absolute;
-  inset: -14px;
+  inset: 0;
   content: "";
   pointer-events: none;
 }
 .bcroom-background {
   z-index: -1;
-  background: #624c36;
+  background: #151828;
 }
 .bcroom-background:before {
-  background: center 53% / cover no-repeat url("/admin-room/atelier.webp");
-  filter: blur(6px) saturate(0.72) brightness(0.95);
+  inset: -4px;
+  background: center center/cover no-repeat url("/admin-room/dusk.webp");
+  filter: blur(1.6px);
+}
+.bc-desk[data-scene="atelier"] .bcroom-background:before {
+  background-image: url("/admin-room/atelier.webp");
 }
 .bcroom-background:after {
-  background:
-    radial-gradient(ellipse at center, #e2d1c122, transparent 76%),
-    linear-gradient(180deg, #e6dddc28, #2c18230a 60%, #16161b75);
+  background: linear-gradient(103deg, transparent 24%, #0508211c 55%, #080b22 98%);
+  opacity: calc(0.87 - 0.76 * var(--light));
+  transition: opacity 0.38s;
 }
+.bcroom-gate {
+  --light: 0.65;
+}
+
 .bcroom-frame {
   width: min(1204px, 95vw);
-  padding-bottom: 46px;
+  padding-bottom: 54px;
   display: grid;
   grid-template-columns: 54px minmax(0, 1fr);
   align-items: center;
   gap: 21px;
 }
+
 .bcroom-window,
 .bcroom-rail,
 .bcroom-pop,
 .bcroom-gate form {
-  background: linear-gradient(160deg, #ffffff0c, transparent 64%, #ffc3720c), rgb(35 28 29/0.52);
+  background: linear-gradient(142deg, #c9dbff16, transparent 54%, #ffd8a80d), #11142570;
   box-shadow:
-    inset 0 1px #ffffff30,
-    inset 1px 0 #ffffff14,
-    inset -1px -1px #ffffff15,
-    inset 0 0 26px #ffefe308,
-    0 22px 46px -10px #140b0955,
-    0 5px 10px #160d0b14;
-  -webkit-backdrop-filter: blur(36px) saturate(0.82);
-  backdrop-filter: blur(36px) saturate(0.82);
+    inset 0 1px #eff7ff87,
+    inset 1px 0 #dbeaff52,
+    inset -1px 0 #ffeed83b,
+    inset 0 -1px #ffffff3a,
+    inset 0 0 0 3px #ffffff06,
+    inset 0 0 27px #ebe2ff0e,
+    0 35px 62px -15px #05031499,
+    0 9px 22px #06031530;
+  -webkit-backdrop-filter: blur(13px) saturate(1.15);
+  backdrop-filter: blur(13px) saturate(1.15);
 }
+
 .bcroom-window {
-  height: min(695px, calc(100dvh - 122px));
+  height: min(695px, calc(100dvh - 146px));
   min-height: 0;
   border-radius: 39px;
   padding: 18px;
@@ -159,36 +176,47 @@
   min-width: 0;
   isolation: isolate;
 }
-.bcroom-window:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  border-radius: inherit;
-  opacity: var(--light);
-  background:
-    radial-gradient(ellipse at 93% 50%, #ffb15380, transparent 56%),
-    radial-gradient(ellipse at 12% 24%, #ffe1a453, transparent 53%);
-  transition: opacity 0.45s;
-}
+
+.bcroom-window:before,
 .bcroom-window:after {
   content: "";
   position: absolute;
-  pointer-events: none;
   inset: 0;
   z-index: -1;
+  pointer-events: none;
   border-radius: inherit;
-  background:
-    linear-gradient(119deg, #fff0 15%, #fdf1ff06 28%, #fff0 44%),
-    radial-gradient(ellipse at 38% 53%, #c8c9ed18, transparent 65%);
-  box-shadow: inset 0 0 0 1px #ffe6cf0d;
 }
+.bcroom-window:before {
+  opacity: var(--light);
+  transition: opacity 0.42s;
+  background:
+    radial-gradient(ellipse 42% 53% at 97% 60%, #ff9b3873, #ffa05b37 41%, transparent 88%),
+    radial-gradient(ellipse 42% 26% at 27% 100%, #527afb24, transparent);
+}
+.bcroom-window:after {
+  padding: 1px;
+  background: linear-gradient(
+    125deg,
+    #fff,
+    #d2ebff33 12%,
+    #fff0 32%,
+    #ffffff8a 49%,
+    #fff0 56%,
+    #fff7dc8a 83%,
+    #ffd39922
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
 .bcroom-rail {
   border-radius: 30px;
   padding: 6px 5px;
   position: relative;
-  background-color: rgb(31 27 28/0.64);
+  background-color: rgb(16 22 47/0.56);
   z-index: 3;
 }
 .bcroom-rail :is(a, button),
@@ -235,7 +263,7 @@
   white-space: nowrap;
   font-size: 13px;
   font-weight: 500;
-  background: #2c2626f2;
+  background: #111529ef;
   pointer-events: none;
   opacity: 0;
   transform: translateX(-7px);
@@ -336,36 +364,45 @@
   font-size: 12px;
   margin-top: 1px;
 }
+
 .bcroom-thumbnail {
-  width: 65px;
+  width: 53px;
   height: 51px;
+  display: grid;
+  place-items: center;
   position: relative;
-  border-radius: 15px;
-  background: center/cover url("/admin-room/atelier.webp");
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 22% -5%, #b4cdff99, transparent 58%),
+    linear-gradient(140deg, #4459ad, #24213e 65%, #9c68dc);
   box-shadow:
-    inset 0 1px 1px #fff4,
-    0 4px 8px #0003;
+    var(--edge),
+    0 6px 12px -3px #08082569;
+}
+.bcroom-thumbnail > svg {
+  filter: drop-shadow(0px 2px 2px #0e133a75);
 }
 .bcroom-thumbnail i {
   display: grid;
   place-items: center;
   width: 20px;
   height: 20px;
-  background: var(--blue);
   border-radius: 50%;
   position: absolute;
   right: -4px;
-  bottom: -4px;
+  bottom: -3px;
+  background: #4466ff;
   box-shadow:
-    0 0 0 2px #493f38,
+    0 0 0 2px #242843,
     0 2px 8px #0003;
 }
+
 .bcroom-search {
   padding: 0 16px 0 10px;
   gap: 10px;
   background: #ffffff1c;
   box-shadow: var(--edge);
-  color: #fffb;
+  color: #fffd;
   font-size: 13px;
 }
 .bcroom-search span {
@@ -429,7 +466,15 @@
 .bcroom-dock {
   position: absolute;
   left: 50%;
-  bottom: -23px;
+  bottom: -66px;
+  padding: 5px;
+  background: linear-gradient(125deg, #c7dfff22, #f9dcff0b), #10152dba;
+  border-radius: 38px;
+  box-shadow:
+    var(--edge),
+    0 8px 20px #0803184d;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -440,13 +485,13 @@
   grid-template-columns: repeat(4, 1fr);
   position: relative;
   isolation: isolate;
-  width: 476px;
+  width: 488px;
 }
 .bcroom-dock button {
   font-size: 16px;
   font-weight: 500;
   min-height: 48px;
-  color: #fffb;
+  color: #fffd;
   position: relative;
   gap: 7px;
 }
@@ -461,12 +506,11 @@
   inset: 0 auto 0 0;
   width: 25%;
   border-radius: 50px;
-  background: linear-gradient(#ffffff0f, #ffffff06), #6b5e5b93;
+  background: linear-gradient(155deg, #ffffff4a, #f1f3ff1e);
   box-shadow:
     var(--edge),
     0 8px 18px #16090522;
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+
   z-index: -1;
   transition:
     opacity 0.2s,
@@ -488,7 +532,7 @@
 .bcroom-steps {
   position: absolute;
   left: 50%;
-  bottom: -48px;
+  bottom: -83px;
   display: flex;
   gap: 6px;
   transform: translateX(-50%);
@@ -524,10 +568,29 @@
   border-radius: 23px;
   box-shadow: var(--edge);
   background: var(--skin);
+  isolation: isolate;
   transition:
     background-color 0.4s,
     box-shadow 0.38s,
     transform 0.28s var(--spring);
+}
+
+.bcroom-tile:after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+  top: -112px;
+  left: -112px;
+  width: 224px;
+  height: 224px;
+  background: radial-gradient(closest-side, #fff2, #d9e5ff0b 60%, transparent);
+  transform: translate3d(var(--shine-x, 0px), var(--shine-y, 0px), 0);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.bcroom-tile[data-shine]:after {
+  opacity: 1;
 }
 .bcroom-tile header {
   display: flex;
@@ -560,7 +623,7 @@
   height: 27px;
   padding: 2px;
   border-radius: 20px;
-  background: #2116187d;
+  background: #0c0c1a82;
   box-shadow:
     inset 0 1px 3px #0002,
     0 1px #fff1;
@@ -590,7 +653,8 @@
 .bcroom-dial {
   grid-row: span 2;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) 95px;
+  grid-template-rows: auto minmax(0, 1fr) 86px;
+  background: radial-gradient(ellipse at 30% 87%, #18276359, transparent 70%), var(--skin);
   gap: 10px;
 }
 .bcroom-meter {
@@ -613,6 +677,8 @@
   filter: drop-shadow(0 3px 5px #0006);
 }
 .bcroom-value {
+  border-radius: 20px;
+  min-width: 84px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -641,23 +707,29 @@
   color: var(--secondary);
   margin-left: 3px;
 }
-.bcroom-value b {
-  font-size: 11px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: #c4ffe9;
-  background: #3bbf9830;
-  border-radius: 16px;
-  line-height: 1;
-  padding: 4px 8px;
-  font-weight: 500;
-}
+
 .bcroom-measures {
+  --measure-gap: 10px;
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 11px;
+  gap: var(--measure-gap);
+  isolation: isolate;
 }
+.bcroom-measures > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc((100% - 2 * var(--measure-gap)) / 3);
+  border-radius: 19px;
+  background: linear-gradient(140deg, #6e9bff, #3159fc 68%, #5244f6);
+  box-shadow:
+    0 6px 22px #2c4bf264,
+    inset 0 1px #ffffff61;
+  transform: translateX(calc(var(--option) * (100% + var(--measure-gap))));
+  transition: transform 0.52s cubic-bezier(0.23, 1.06, 0.36, 1);
+  z-index: -1;
+}
+
 .bcroom-measures button {
   background: #ffffff16;
   border-radius: 19px;
@@ -668,14 +740,28 @@
   gap: 9px;
   font-size: 12px;
 }
-.bcroom-measures button[aria-pressed="true"],
+.bcroom-measures button[aria-pressed="true"] {
+  background-color: transparent;
+  font-weight: 550;
+}
+
 .bcroom-mini[aria-checked="true"] {
   background-color: var(--blue);
   box-shadow:
     var(--edge),
     0 4px 16px #4164ff50;
 }
+.bcroom-player[data-project="blackcrown"] {
+  --tint: #8642ed6b;
+}
+.bcroom-player[data-project="forma"] {
+  --tint: #ffbc775e;
+}
+.bcroom-player[data-project="phase"] {
+  --tint: #61bff574;
+}
 .bcroom-player {
+  background: radial-gradient(ellipse 60% 130% at 5% 50%, var(--tint, #6a80ef45), transparent), var(--skin);
   grid-column: span 2;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) 33px;
@@ -690,6 +776,7 @@
   aspect-ratio: 1;
   overflow: hidden;
   touch-action: pan-y pinch-zoom;
+  cursor: grab;
   border-radius: 17px;
   background: linear-gradient(145deg, #416cad, #242853 54%, #411b98);
   box-shadow: 0 8px 14px -4px #0007;
@@ -705,7 +792,34 @@
 }
 .bcroom-album > div[data-current="true"] {
   opacity: 1;
-  transform: scale(1);
+  transform: translate3d(var(--shift, 0%), 0, 0);
+  z-index: 1;
+}
+.bcroom-album[data-drag="true"] {
+  cursor: grabbing;
+}
+.bcroom-album[data-drag="true"] > div {
+  transition: none;
+}
+.bcroom-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 3;
+  transform-origin: left;
+  background: #fff;
+  box-shadow: 0 0 5px #fff8;
+  animation: bcroom-time linear forwards;
+}
+@keyframes bcroom-time {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 .bcroom-album img {
   width: 100%;
@@ -713,12 +827,14 @@
   object-fit: cover;
 }
 .bcroom-album:after {
+  z-index: 2;
+  pointer-events: none;
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
   box-shadow: inset 0 1px 0 #ffffff3d;
-  background: linear-gradient(155deg, #559eff20, transparent 62%, #834bff4d);
+  background: linear-gradient(140deg, #d6e4ff34, transparent 36%, #110a2b22 83%, #dfb3ff22);
 }
 .bcroom-album b {
   position: absolute;
@@ -868,7 +984,7 @@
 }
 .bcroom-feature {
   display: grid;
-  grid-template-rows: auto 1fr 44px;
+  grid-template-rows: auto minmax(0, 1fr) 44px;
   padding: 16px 16px 6px;
   justify-items: center;
 }
@@ -880,107 +996,152 @@
   background: #16252475;
   box-shadow: inset 0 2px 3px #07120e2b;
 }
-.bcroom-slides[data-on="true"] {
-  background-color: #2dae62;
-  background-image:
-    radial-gradient(ellipse at 12% 0%, #baffdd6b, transparent 62%),
-    linear-gradient(150deg, #ffffff15, #00442015);
-  box-shadow:
-    var(--edge),
-    0 5px 22px #47e88a22;
+
+.bcroom-slides {
+  background: var(--skin);
 }
-.bcroom-light[data-on="true"] {
-  background:
-    radial-gradient(ellipse at 53% 52%, rgb(255 193 97 / calc(0.08 + var(--light) * 0.65)), transparent 70%),
-    #ef913b3b;
-}
-.bcroom-feature > svg,
-.bcroom-photos {
-  align-self: center;
-  justify-self: center;
-  transition:
-    filter 0.45s,
-    transform 0.7s var(--spring),
-    opacity 0.36s;
-}
-.bcroom-lamp {
-  height: 96px;
-  filter: drop-shadow(0 9px 13px #4e2e1370) drop-shadow(0 0 18px #ffca6ca6);
-}
-.bcroom-feature[data-on="false"] > svg,
-.bcroom-feature[data-on="false"] .bcroom-photos {
-  filter: grayscale(0.76) drop-shadow(0 7px 10px #0003);
-  opacity: 0.65;
-  transform: scale(0.88);
-}
-.bcroom-photos {
-  display: block;
-  position: relative;
-  width: 86px;
-  height: 84px;
-  filter: drop-shadow(0 12px 13px #06341955);
-}
-.bcroom-photos i {
-  display: block;
-  position: absolute;
-  border-radius: 11px;
-  width: 78px;
-  height: 59px;
-  top: 3px;
-  left: 4px;
-  background: linear-gradient(160deg, #fff9, #fffa);
-  box-shadow:
-    0 3px 5px #24403241,
-    inset 0 1px 1px white;
-  transition: transform 0.45s var(--spring);
-}
-.bcroom-photos i:first-child {
-  transform: translate(3px, -1px) scale(0.89) rotate(8deg);
-  opacity: 0.76;
-}
-.bcroom-photos i:nth-child(2) {
-  transform: translate(-2px, 10px) scale(0.95) rotate(-6deg);
-}
-.bcroom-photos i:nth-child(3) {
-  overflow: hidden;
-  top: 22px;
-  background: linear-gradient(170deg, #fff, #c2f2da);
-  border: 4px solid #fff;
-}
-.bcroom-photos b {
-  position: absolute;
-  right: 12px;
-  top: 8px;
-  width: 12px;
-  height: 12px;
-  background: linear-gradient(45deg, #ff9c45, #ffe695);
-  border-radius: 50%;
-}
-.bcroom-photos em:before,
-.bcroom-photos em:after {
+.bcroom-slides:before,
+.bcroom-light:before {
   content: "";
   position: absolute;
-  width: 52px;
-  height: 55px;
-  bottom: -32px;
-  transform: rotate(45deg);
-  border-radius: 7px;
-  background: linear-gradient(45deg, #64aeb4, #8adba0);
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+  z-index: -1;
+  border-radius: inherit;
 }
-.bcroom-photos em:before {
-  left: -8px;
-  bottom: -27px;
+.bcroom-slides:before {
+  background:
+    radial-gradient(ellipse at 90% 90%, #47ddaa80, transparent 69%),
+    linear-gradient(145deg, #2bb88c, #088965 64%, #05624d);
+  opacity: 0.88;
 }
-.bcroom-photos em:after {
-  right: -8px;
-  background: linear-gradient(130deg, #56ba94 8%, #248367);
+.bcroom-slides[data-on="false"]:before {
+  opacity: 0;
 }
-.bcroom-feature[data-on="true"]:hover .bcroom-photos i:first-child {
-  transform: translate(12px, -4px) rotate(16deg);
+.bcroom-light:before {
+  background: radial-gradient(ellipse at 51% 64%, #ffca6ba8, #ff9d4966 27%, #d5541326 53%, transparent 74%);
+  opacity: var(--light);
 }
-.bcroom-feature[data-on="true"]:hover .bcroom-photos i:nth-child(2) {
-  transform: translate(-10px, 7px) rotate(-13deg);
+.bcroom-lamp {
+  position: relative;
+  height: 100%;
+  max-height: 132px;
+  width: 136px;
+  max-width: 100%;
+  align-self: center;
+  background: center/contain no-repeat url("/admin-room/murano.webp");
+  filter: drop-shadow(0px 6px 4px #39140045) drop-shadow(0 0 14px #ff922221);
+  opacity: calc(0.72 + var(--light) * 0.28);
+  transition:
+    filter 0.45s,
+    opacity 0.38s,
+    transform 0.48s var(--spring);
 }
+.bcroom-light[data-on="false"] .bcroom-lamp {
+  filter: grayscale(0.72) brightness(0.62) drop-shadow(0 5px 6px #11112466);
+}
+.bcroom-lamp:before {
+  content: "";
+  position: absolute;
+  bottom: 7%;
+  left: 5%;
+  width: 90%;
+  height: 13%;
+  z-index: -1;
+  filter: blur(4px);
+  background: radial-gradient(closest-side, #291000aa, #ffb44b4d, transparent);
+}
+.bcroom-deck {
+  display: grid;
+  align-self: center;
+  place-items: center;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  max-height: 115px;
+  perspective: 490px;
+}
+.bcroom-print {
+  grid-area: 1/1;
+  width: clamp(66px, 7.4vw, 101px);
+  aspect-ratio: 1.15;
+  padding: 4px;
+  border-radius: 15px;
+  background: linear-gradient(144deg, #ffffff, #c0dadd);
+  box-shadow:
+    0 4px 5px #06141630,
+    0 12px 24px -7px #06152277,
+    inset 0 1px #fff;
+  transition:
+    transform 0.65s var(--spring),
+    filter 0.42s,
+    opacity 0.46s;
+}
+.bcroom-print:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(148deg, #ffffff6b, transparent 44%);
+  border-radius: inherit;
+}
+.bcroom-print img[data-art="phase"] {
+  object-position: 100% 50%;
+  transform-origin: 89% 47%;
+  transform: scale(1.64);
+}
+.bcroom-print span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 11px;
+  pointer-events: none;
+}
+.bcroom-print img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.bcroom-print[data-place="0"] {
+  transform: translateY(5%) rotateX(3deg) rotateZ(-3deg);
+  z-index: 2;
+}
+.bcroom-print[data-place="1"] {
+  transform: translate(57%, -3%) rotateY(-14deg) rotateZ(13deg) scale(0.91);
+}
+.bcroom-print[data-place="2"] {
+  transform: translate(-57%, -4%) rotateY(14deg) rotateZ(-14deg) scale(0.91);
+}
+.bcroom-slides[data-on="false"] .bcroom-print:not([data-place="0"]) {
+  filter: grayscale(0.8);
+  opacity: 0.8;
+}
+.bcroom-deck .bcroom-print:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+  z-index: 4;
+}
+@media (hover: hover) {
+  .bcroom-deck:hover .bcroom-print[data-place="1"] {
+    transform: translate(70%, -8%) rotateZ(17deg);
+  }
+  .bcroom-deck:hover .bcroom-print[data-place="2"] {
+    transform: translate(-70%, -8%) rotateZ(-17deg);
+  }
+  .bcroom-deck:hover .bcroom-print[data-place="0"],
+  .bcroom-lamp:hover {
+    transform: translateY(-4%) scale(1.035);
+  }
+}
+.bcroom-lamp:active,
+.bcroom-print[data-place="0"]:active {
+  transform: scale(0.93);
+}
+
 .bcroom-level {
   display: flex;
   width: 100%;
@@ -1021,6 +1182,15 @@
   box-shadow:
     0 0 0 1px #ffffff4d,
     inset 0 0 0 4px #fff1;
+}
+.bcroom-watch:before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#fff9 0 2deg, transparent 2deg 30deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent 81%, #000 82%);
+  mask: radial-gradient(farthest-side, transparent 81%, #000 82%);
 }
 .bcroom-watch:after {
   content: "";
@@ -1136,7 +1306,7 @@
   margin-bottom: 5px;
 }
 .bcroom-mini[aria-checked="true"] {
-  background-image: radial-gradient(circle at top left, #91aaff75, transparent 75%);
+  background-image: linear-gradient(135deg, #8dbeff8c, transparent 67%, #4714ea70);
 }
 .bcroom-mini .bcroom-knob {
   width: 40px;
@@ -1150,7 +1320,7 @@
   transform: translateX(16px);
 }
 .bcroom-skyline {
-  background-color: rgb(13 17 32/0.69);
+  background-color: rgb(9 15 41/0.54);
   background-image:
     radial-gradient(#beb7ff19 0.65px, transparent 1px), linear-gradient(130deg, #7075aa25, transparent 72%);
   background-size:
@@ -1232,7 +1402,7 @@
   border-radius: 26px;
   width: min(calc(100vw - 34px), 395px);
   max-height: min(76dvh, 640px);
-  background-color: #322927dd;
+  background-color: #121729e6;
   overscroll-behavior: contain;
 }
 .bcroom-pop[open] {
@@ -1358,7 +1528,7 @@
 .bcroom-gallery {
   height: 100%;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 8px;
   padding: 10px 18px;
 }
@@ -1397,6 +1567,35 @@
 }
 .bcroom-settings .bcroom-tile {
   padding: 24px;
+}
+.bcroom-scenes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 18px 0 10px;
+}
+.bcroom-scenes button {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  padding: 12px;
+  min-height: 90px;
+  background:
+    linear-gradient(transparent, #11111adc),
+    var(--art) center/cover;
+  box-shadow: var(--edge);
+  border-radius: 15px;
+  text-align: left;
+}
+.bcroom-scenes [data-room="dusk"] {
+  --art: url("/admin-room/dusk.webp");
+}
+.bcroom-scenes [data-room="atelier"] {
+  --art: url("/admin-room/atelier.webp");
+}
+.bcroom-scenes [aria-pressed="true"] {
+  outline: 2px solid #93b5ff;
+  outline-offset: 1px;
 }
 .bcroom-settings label {
   display: flex;
@@ -1497,6 +1696,9 @@
       var(--edge),
       inset 0 0 0 1px #fff2;
   }
+  .bcroom-dial .bcroom-value:hover small {
+    background: #ffffff35;
+  }
   .bcroom-controls a:hover,
   .bcroom-dock > button:hover {
     transform: scale(1.06);
@@ -1529,7 +1731,7 @@
     grid-template-columns: 1fr 1fr 2.35fr;
   }
   .bcroom-measures {
-    gap: 6px;
+    --measure-gap: 6px;
   }
   .bcroom-controls {
     gap: 0;
@@ -1555,7 +1757,7 @@
     align-self: center;
   }
 }
-@media (max-width: 845px) {
+@media (max-width: 845px), (max-height: 620px) {
   .bcroom-project-list {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1585,21 +1787,15 @@
     padding: 0;
   }
   .bcroom-search span,
-  .bcroom-search svg {
+  .bcroom-search i {
     display: none;
   }
   .bcroom-user {
     gap: 8px;
   }
-  .bcroom-feature > svg,
-  .bcroom-photos {
-    max-height: 78px;
-  }
+
   .bcroom-feature {
     padding: 12px 14px 4px;
-  }
-  .bcroom-photos {
-    transform: scale(0.83);
   }
 }
 @media (max-width: 650px), (max-height: 620px) {
@@ -1621,8 +1817,8 @@
     padding: 10px 10px 26px;
     grid-template-rows: 50px minmax(0, 1fr);
     row-gap: 8px;
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
   }
   .bcroom-stage {
     border-radius: 19px;
@@ -1661,7 +1857,7 @@
     display: none;
   }
   .bcroom-dock {
-    bottom: -37px;
+    bottom: -40px;
     width: calc(100% - 6px);
     justify-content: center;
     gap: 5px;
@@ -1711,6 +1907,9 @@
   .bcroom-dial {
     padding: 14px;
     grid-template-rows: auto 1fr 65px;
+  }
+  .bcroom-measures > i {
+    border-radius: 15px;
   }
   .bcroom-measures button {
     gap: 5px;
@@ -1781,11 +1980,9 @@
   .bcroom-feature .bcroom-level input {
     max-width: 47%;
   }
-  .bcroom-feature .bcroom-photos {
-    transform: scale(0.79);
-  }
+
   .bcroom-feature .bcroom-lamp {
-    height: 78px;
+    width: 94px;
   }
   .bcroom-feature .bcroom-switch i {
     transform: scale(0.85);
@@ -1843,9 +2040,13 @@
   }
   .bcroom-filters {
     width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
   }
   .bcroom-filters button {
-    flex: 1;
+    padding: 0 3px;
+    font-size: 13px;
+    min-width: 44px;
   }
   .bcroom-clock b {
     font-size: 32px;
@@ -1859,9 +2060,7 @@
   .bcroom-user button:first-child {
     display: none;
   }
-  .bcroom-frame {
-    --side: 5px;
-  }
+
   .bcroom-brand small {
     font-size: 10.5px;
   }
@@ -1887,6 +2086,9 @@
   }
   .bcroom-value {
     gap: 4px;
+  }
+  .bcroom-filters button {
+    font-size: 12px;
   }
   .bcroom-measures button {
     font-size: 11px;
@@ -1950,7 +2152,7 @@
     height: 36px;
   }
   .bcroom-frame {
-    --top: 3px;
+    --top: max(3px, env(safe-area-inset-top));
   }
 }
 @supports not ((backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px))) {
@@ -2019,7 +2221,7 @@
       0 8px 18px #18080544;
   }
 }
-@media (min-width: 846px) and (max-width: 959px) {
+@media (min-width: 846px) and (max-width: 959px) and (min-height: 621px) {
   .bcroom-player {
     grid-template-columns: 126px minmax(0, 1fr) 32px;
   }
@@ -2030,6 +2232,7 @@
     transform-origin: center;
   }
   .bcroom-feature .bcroom-level input {
+    min-width: 44px;
     max-width: 43%;
   }
 }
@@ -2055,9 +2258,6 @@
   transform: scale(1.05) translateX(5%);
 }
 
-.bcroom-thumbnail i svg + svg {
-  display: none;
-}
 .bcroom-album img[data-art="phase"] {
   object-position: 98% 50%;
   transform-origin: 65% 50%;
@@ -2070,19 +2270,7 @@
 .bcroom-dock button {
   user-select: none;
 }
-.bcroom-window:before {
-  background:
-    radial-gradient(ellipse at 93% 50%, #ffae4987, transparent 56%),
-    radial-gradient(ellipse at 12% 24%, #ffdfa93b, transparent 53%);
-}
-@media (max-width: 960px), (max-height: 695px) {
-  .bcroom-thumbnail i svg:first-child {
-    display: none;
-  }
-  .bcroom-thumbnail i svg + svg {
-    display: block;
-  }
-}
+
 @media (max-width: 650px) {
   .bcroom-feature header > div {
     flex: 1;
@@ -2092,9 +2280,6 @@
   }
 }
 @media (max-width: 370px) {
-  .bcroom-feature header small {
-    width: 100px;
-  }
   .bcroom-zoom {
     margin-left: -7px;
   }
@@ -2147,18 +2332,135 @@
   .bcroom-marker {
     filter: none;
   }
-  .bcroom-background:before {
-    inset: calc(25% - 7px);
-    transform: scale(2);
-    filter: blur(3px) saturate(0.72) brightness(0.95);
-  }
+
   .bcroom-dock {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    background-color: #2e2424ed;
+    background-color: #0e152fed;
   }
-  .bcroom-window {
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+  .bcroom-background:before {
+    background-position: 60% 50%;
+    filter: none;
   }
+  .bcroom-thumbnail > svg {
+    width: 24px;
+  }
+  .bcroom-thumbnail i {
+    width: 17px;
+    height: 17px;
+  }
+  .bcroom-dial {
+    background: radial-gradient(ellipse at 68% 46%, #14163554, transparent 65%), var(--skin);
+  }
+  .bcroom-print {
+    width: clamp(60px, 16vw, 74px);
+    padding: 3px;
+    border-radius: 10px;
+  }
+  .bcroom-print span {
+    border-radius: 8px;
+  }
+  .bcroom-print[data-place="1"] {
+    transform: translate(63%, -3%) rotateZ(12deg) scale(0.94);
+  }
+  .bcroom-print[data-place="2"] {
+    transform: translate(-63%, -3%) rotateZ(-12deg) scale(0.94);
+  }
+  .bcroom-print[data-place="1"]:before,
+  .bcroom-print[data-place="2"]:before {
+    content: "";
+    position: absolute;
+    inset: -4px -6px;
+  }
+  .bcroom-tile:after {
+    height: 146px;
+    width: 146px;
+    top: -73px;
+    left: -73px;
+  }
+
+  .bcroom-feature h2 {
+    white-space: nowrap;
+  }
+  .bcroom-scenes button {
+    font-size: 12px;
+    padding: 9px;
+  }
+
+  .bcroom-measures {
+    --measure-gap: 6px;
+  }
+}
+@media (max-height: 630px) and (max-width: 650px) {
+  .bcroom-overview {
+    grid-template-rows: 248px 155px 170px 100px 110px;
+  }
+  .bcroom-dial {
+    gap: 3px;
+    grid-template-rows: auto minmax(0, 1fr) 51px;
+    padding: 10px;
+  }
+  .bcroom-dial .bcroom-value > span {
+    font-size: 37px;
+  }
+  .bcroom-dial .bcroom-value {
+    gap: 4px;
+  }
+  .bcroom-dial .bcroom-value small {
+    font-size: 11px;
+  }
+  .bcroom-measures button {
+    gap: 3px;
+  }
+  .bcroom-player {
+    grid-template-rows: 84px 44px;
+    padding-block: 10px;
+  }
+  .bcroom-player .bcroom-album {
+    max-height: 84px;
+  }
+  .bcroom-dial header small {
+    display: none;
+  }
+}
+@media (min-width: 651px) and (max-height: 620px) {
+  .bcroom-overview {
+    grid-template-rows: 306px 174px 182px 112px 118px;
+  }
+  .bcroom-player {
+    grid-template-columns: 122px minmax(0, 1fr) 33px;
+    grid-template-rows: 1fr;
+  }
+  .bcroom-song {
+    display: flex;
+  }
+  .bcroom-caption {
+    margin-top: 0;
+  }
+  .bcroom-zoom {
+    grid-area: auto;
+  }
+  .bcroom-player .bcroom-album {
+    align-self: center;
+  }
+}
+.bcroom-player .bcroom-album[data-drag="true"] div[data-current="false"] {
+  opacity: 1;
+  transform: translateX(calc(var(--shift, 0%) + 100%));
+}
+.bcroom-player
+  .bcroom-album[data-drag="true"][data-slide-to="prev"]
+  div[data-current="false"][data-side="both"],
+.bcroom-player .bcroom-album[data-drag="true"] div[data-current="false"][data-side="prev"] {
+  transform: translateX(calc(var(--shift, 0%) - 100%));
+}
+.bc-desk[data-live="false"] * {
+  animation-play-state: paused !important;
+}
+.bc-desk[data-contrast="true"] .bcroom-window:before,
+.bc-desk[data-contrast="true"] .bcroom-slides:before {
+  opacity: 0;
+}
+.bc-desk[data-contrast="true"] .bcroom-light:before {
+  opacity: min(0.3, var(--light));
 }

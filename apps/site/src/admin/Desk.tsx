@@ -2,7 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Project, labels } from "../studio/model";
 import { Icon, type Glyph } from "./Art";
 import { Instruments, Switch, type Preferences, type SetPref } from "./Instruments";
-import { cycle, destination } from "./model";
+import { cycle, destination, includesProject, type ProjectFilter } from "./model";
+import { useGlass } from "./Glass";
 import "./room.css";
 
 type Page = { id: string; title: string; icon: Glyph };
@@ -28,7 +29,8 @@ const links: [string, string, Glyph][] = [
   ["/support", "Поддержка", "help"],
 ];
 const initial: Preferences = {
-  lamp: false,
+  lamp: true,
+  scene: "dusk",
   power: 64,
   contrast: false,
   motion: true,
@@ -79,9 +81,10 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
   const [index, show] = useState(0);
   const [visible, setVisible] = useState(!document.hidden);
   const [query, search] = useState("");
-  const [filter, setFilter] = useState<"all" | "site" | "template">("all");
+  const [filter, setFilter] = useState<ProjectFilter>("all");
   const reduced = useMotion(),
     motion = prefs.motion && !reduced;
+  useGlass(stage, motion && visible && !dialog && !prefs.contrast);
   const [selected, choose] = useState<string>("");
   const selectedIndex = Math.max(
     0,
@@ -179,10 +182,16 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
   const onSlideKey = (e: React.KeyboardEvent) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
+    const buttons = Array.from(e.currentTarget.querySelectorAll("button"));
+    const focused = buttons.findIndex((b) => b === e.target);
     const i =
-      e.key === "Home" ? 0 : e.key === "End" ? 3 : cycle(barIndex + (e.key === "ArrowRight" ? 1 : -1), 4);
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? 3
+          : cycle((focused >= 0 ? focused : Math.max(0, barIndex)) + (e.key === "ArrowRight" ? 1 : -1), 4);
     go(pages[i].id);
-    e.currentTarget.querySelectorAll("button")[i]?.focus();
+    buttons[i]?.focus();
   };
   const row = (p: Page) => (
     <button key={p.id} aria-current={active === p.id ? "page" : undefined} onClick={() => go(p.id)}>
@@ -194,6 +203,8 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
     <main
       className="bc-desk"
       data-motion={motion}
+      data-scene={prefs.scene}
+      data-live={visible && !dialog}
       data-contrast={prefs.contrast}
       style={{ "--light": prefs.lamp ? prefs.power / 100 : 0 } as React.CSSProperties}
     >
@@ -268,14 +279,14 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
           <header className="bcroom-top">
             <button className="bcroom-brand" aria-label="Меню разделов" onClick={() => open("menu")}>
               <span className="bcroom-thumbnail">
+                <Icon name="crown" size={30} />
                 <i>
-                  <Icon name="crown" size={12} />
-                  <Icon name="menu" size={14} />
+                  <Icon name="menu" size={12} />
                 </i>
               </span>
               <span>
                 <strong>BLACKCROWN</strong>
-                <small>{preview ? "Превью · без сервера" : "Управление"}</small>
+                <small>{preview ? "Приватное превью" : "Управление"}</small>
               </span>
             </button>
             <button className="bcroom-search" aria-label="Поиск по панели" onClick={() => open("search")}>
@@ -310,6 +321,10 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
                   prefs,
                   setPref,
                   go,
+                  openProjects: (mode: ProjectFilter) => {
+                    setFilter(mode);
+                    go("projects");
+                  },
                   preview,
                   online,
                   show,
@@ -323,10 +338,17 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
                 <div className="bcroom-row">
                   <h2>Проекты</h2>
                   <small>{source}</small>
+                  {!preview && <a href="/admin/sites">Управление сайтами</a>}
                   <div className="bcroom-filters">
-                    {(["all", "site", "template"] as const).map((k) => (
+                    {(["all", "site", "template", "published"] as const).map((k) => (
                       <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>
-                        {k === "all" ? "Все" : k === "site" ? "Сайты" : "Шаблоны"}
+                        {k === "all"
+                          ? "Все"
+                          : k === "site"
+                            ? "Сайты"
+                            : k === "template"
+                              ? "Шаблоны"
+                              : "В каталоге"}
                       </button>
                     ))}
                   </div>
@@ -334,7 +356,7 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
                 <div className="bcroom-project-list">
                   {items.map(
                     (p, i) =>
-                      (filter === "all" || filter === p.kind) && (
+                      includesProject(p, filter) && (
                         <article key={p.id} className="bcroom-tile">
                           <img src={p.cover} alt="" />
                           <div>
@@ -354,7 +376,7 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
                       )
                   )}
                 </div>
-                {items.length > 0 && !items.some((p) => filter === "all" || filter === p.kind) && (
+                {items.length > 0 && !items.some((p) => includesProject(p, filter)) && (
                   <p>В этом разделе пока нет проектов.</p>
                 )}
               </div>
@@ -386,6 +408,19 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
               <div className="bcroom-settings">
                 <section className="bcroom-tile">
                   <h2>Внешний вид</h2>
+                  <div role="group" aria-label="Интерьер" className="bcroom-scenes">
+                    {(["dusk", "atelier"] as const).map((scene) => (
+                      <button
+                        key={scene}
+                        data-room={scene}
+                        aria-pressed={scene === prefs.scene}
+                        onClick={() => setPref("scene", scene)}
+                      >
+                        {scene === "dusk" ? "Вечерний город" : "Мастерская"}
+                        {scene === prefs.scene && <Icon name="check" size={17} />}
+                      </button>
+                    ))}
+                  </div>
                   <label>
                     Движение
                     <Switch
@@ -411,6 +446,7 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
                   <label>
                     Яркость{" "}
                     <input
+                      style={{ "--progress": prefs.power + "%" } as React.CSSProperties}
                       aria-label="Яркость"
                       type="range"
                       value={prefs.power}
@@ -436,6 +472,7 @@ export function Desk({ items, source, refresh, logout, children }: DeskProps) {
                   <label>
                     Интервал{" "}
                     <input
+                      style={{ "--progress": (prefs.seconds - 4) * 5 + "%" } as React.CSSProperties}
                       aria-label="Интервал"
                       type="range"
                       min="4"

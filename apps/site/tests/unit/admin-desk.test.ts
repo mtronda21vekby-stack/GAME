@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { editions } from "../../src/studio/model";
-import { cycle, dialValue, isProject, portions } from "../../src/admin/model";
+import { cycle, dialValue, isProject, portions, filters, includesProject } from "../../src/admin/model";
 
 describe("admin room interaction model", () => {
   it("shows correct counts for actual editions and handles an empty source", () => {
@@ -9,6 +9,18 @@ describe("admin room interaction model", () => {
     expect(portions(editions, 1).percent).toBe(33);
     expect(portions(editions, 2).percent).toBe(100);
     expect(portions([], 0).percent).toBeNull();
+  });
+  it("opens exactly the projects counted by each gauge, including unpublished sites", () => {
+    const catalog = editions.map((item, i) => ({ ...item, published: i !== 0 }));
+    expect(catalog.filter((p) => includesProject(p, "all"))).toHaveLength(3);
+    expect(catalog.filter((p) => includesProject(p, "published")).map((p) => p.id)).toEqual([
+      "forma",
+      "phase",
+    ]);
+    filters.forEach((filter, i) => {
+      expect(catalog.filter((p) => includesProject(p, filter))).toHaveLength(portions(catalog, i).count);
+    });
+    expect(catalog.filter((p) => includesProject(p, "site"))[0].published).toBe(false);
   });
   it("tracks the reference 19→72 dial, clamps both ends and reverses without a jump", () => {
     const ticks = Array.from({ length: 101 }, (_, i) => dialValue(19, 72, i / 100));

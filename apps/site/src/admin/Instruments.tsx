@@ -1,7 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { labels, type Project } from "../studio/model";
-import { Icon, Lamp, Sky, Slides, type Glyph } from "./Art";
-import { cycle, destination, dialValue, measures, portions } from "./model";
+import { Icon, Sky, type Glyph } from "./Art";
+import { cycle, destination, dialValue, measures, portions, filters, type ProjectFilter } from "./model";
+import "./dial.css";
+import { artwork, Deck, useCoverDrag } from "./CarouselDeck";
 
 export function Switch({
   label,
@@ -28,27 +30,40 @@ export function Switch({
     </button>
   );
 }
-function Dial({ items, motion }: { items: Project[]; motion: boolean }) {
+
+// The bead, glass channel and graduations share one circular scale. Draw all
+// 101 cuts as just three static paths, independent of frame and project count.
+function dialPoint(n: number, radius: number) {
+  const angle = ((150 + n * 2.4) * Math.PI) / 180;
+  const x = 156 + radius * Math.cos(angle);
+  const y = 141 + radius * Math.sin(angle);
+  return x.toFixed(2) + " " + y.toFixed(2);
+}
+const channel = "M" + dialPoint(0, 114) + " A114 114 0 1 1 " + dialPoint(100, 114);
+const channelLength = (114 * Math.PI * 4) / 3;
+const cuts = ["", "", ""];
+for (let n = 0; n <= 100; n++) {
+  const weight = n % 10 === 0 ? 2 : n % 5 === 0 ? 1 : 0;
+  cuts[weight] += "M" + dialPoint(n, 126) + "L" + dialPoint(n, [130, 133, 138][weight]);
+}
+
+function Dial({ items, motion, openProjects }: Pick<InstrumentsProps, "items" | "motion" | "openProjects">) {
   const [measure, setMeasure] = useState(0);
   const [countMode, setCountMode] = useState(false);
   const { percent, count, total } = portions(items, measure);
-  const target = percent ?? 0;
+  const target = total ? (count * 100) / total : 0;
   // Keep the arc, cursor and numeric readout on one clock. Do not reconcile the
   // controls or recount the project list on each animation frame.
   const value = useRef(motion ? 0 : target);
-  const arc = useRef<SVGPathElement>(null);
+  const arc = useRef<SVGGElement>(null);
   const marker = useRef<SVGGElement>(null);
   const readout = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     function paint(n: number) {
       value.current = n;
-      const angle = ((150 + n * 2.4) * Math.PI) / 180;
-      arc.current?.setAttribute("stroke-dashoffset", String(100 - n));
-      marker.current?.setAttribute(
-        "transform",
-        "translate(" + (132 + 115 * Math.cos(angle)) + " " + (143.5 + 115 * Math.sin(angle)) + ")"
-      );
-      const label = String(Math.round(n));
+      arc.current?.setAttribute("stroke-dashoffset", String(channelLength * (1 - n / 100)));
+      marker.current?.setAttribute("transform", "translate(" + dialPoint(n, 114) + ")");
+      const label = String(Math.round(countMode ? (n * total) / 100 : n));
       if (readout.current && readout.current.textContent !== label) readout.current.textContent = label;
     }
     const from = value.current;
@@ -66,7 +81,7 @@ function Dial({ items, motion }: { items: Project[]; motion: boolean }) {
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [target, motion, countMode]);
+  }, [target, motion, countMode, total]);
   return (
     <section className="bcroom-tile bcroom-dial">
       <header>
@@ -84,71 +99,113 @@ function Dial({ items, motion }: { items: Project[]; motion: boolean }) {
           />
         </label>
       </header>
-      <div
-        className="bcroom-meter"
-        role="meter"
-        aria-label={measures[measure]}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent ?? undefined}
-        aria-valuetext={total ? count + " из " + total : "Значение недоступно"}
-      >
-        <svg viewBox="0 0 264 234" aria-hidden="true">
+      <div className="bcroom-meter">
+        <svg
+          viewBox="0 0 312 228"
+          role="meter"
+          aria-label={measures[measure]}
+          aria-valuemin={0}
+          aria-valuemax={countMode && total ? total : 100}
+          aria-valuenow={countMode ? count : (percent ?? 0)}
+          aria-valuetext={total ? count + " из " + total + " (" + percent + "%)" : "Значение недоступно"}
+        >
           <defs>
-            <linearGradient id="bcroom-spectrum" x1="0%" y1="50%" x2="100%" y2="40%">
-              <stop stopColor="#619bff" />
-              <stop offset=".24" stopColor="#52d6fb" />
-              <stop offset=".42" stopColor="#66eac2" />
-              <stop offset=".59" stopColor="#ffe478" />
-              <stop offset=".76" stopColor="#ffb047" />
-              <stop offset="1" stopColor="#ff765c" />
+            <linearGradient
+              id="bcroom-spectrum"
+              x1="42"
+              y1="141"
+              x2="270"
+              y2="103"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop stopColor="#5a84ff" />
+              <stop offset=".18" stopColor="#49c8ff" />
+              <stop offset=".36" stopColor="#66f7e1" />
+              <stop offset=".56" stopColor="#d4ffb4" />
+              <stop offset=".76" stopColor="#ffe09e" />
+              <stop offset="1" stopColor="#ff9668" />
             </linearGradient>
+            <radialGradient id="bcroom-optic" cx=".30" cy=".06" r=".94">
+              <stop stopColor="#c8eaff" stopOpacity=".14" />
+              <stop offset=".61" stopColor="#e2e6ff" stopOpacity=".015" />
+              <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="bcroom-rim" x1=".13" y1=".1" x2=".85" y2=".92">
+              <stop stopColor="#fff" />
+              <stop offset=".44" stopColor="#fff" stopOpacity=".5" />
+              <stop offset=".73" stopColor="#c5d2e7" stopOpacity=".85" />
+              <stop offset="1" stopColor="#fff" />
+            </linearGradient>
+            <radialGradient id="bcroom-bead" cx=".32" cy=".2" r=".8">
+              <stop stopColor="#cdefff" />
+              <stop offset=".34" stopColor="#628fff" />
+              <stop offset=".75" stopColor="#2d52eb" />
+              <stop offset="1" stopColor="#1634a5" />
+            </radialGradient>
           </defs>
-          <g strokeWidth="6.5" strokeLinecap="round" fill="none">
-            <path d="M32.4 201 A115 115 0 1 1 231.6 201" stroke="white" strokeOpacity=".19" />
+          <circle cx="156" cy="141" r="106" fill="url(#bcroom-optic)" />
+          <g fill="none" strokeLinecap="round">
+            <g stroke="currentColor">
+              <path d={cuts[0]} strokeOpacity=".4" strokeWidth="1.15" />
+              <path d={cuts[1]} strokeOpacity=".62" strokeWidth="1.35" />
+              <path d={cuts[2]} strokeOpacity=".91" strokeWidth="1.65" />
+            </g>
             <path
-              className="bcroom-arc"
-              d="M32.4 201 A115 115 0 1 1 231.6 201"
-              pathLength="100"
-              stroke="url(#bcroom-spectrum)"
-              strokeDasharray="100 101"
-              ref={arc}
+              d={channel}
+              stroke="#fff"
+              strokeWidth="12"
+              strokeOpacity=".22"
+              transform="translate(0 .8)"
             />
+            <path d={channel} stroke="#16121d" strokeWidth="12" strokeOpacity=".51" />
+            <path d={channel} stroke="#fff" strokeWidth="8" strokeOpacity=".14" />
+            <g ref={arc} strokeDasharray={channelLength}>
+              <path d={channel} stroke="url(#bcroom-spectrum)" strokeWidth="9" className="bcroom-arc" />
+              <path
+                d={channel}
+                stroke="#fff"
+                strokeWidth="2"
+                strokeOpacity=".31"
+                transform="translate(0 -2)"
+              />
+            </g>
           </g>
           <g ref={marker} className="bcroom-marker">
-            <circle r="11" fill="white" />
-            <circle r="5.5" fill="#4869ff" />
+            <circle r="16" fill="#171726" fillOpacity=".22" />
+            <circle r="14.3" stroke="url(#bcroom-rim)" strokeWidth="1.2" fill="#fff" fillOpacity=".32" />
+            <circle r="12" fill="url(#bcroom-rim)" />
+            <circle r="10.6" fill="white" />
+            <circle r="6.8" fill="url(#bcroom-bead)" />
+            <ellipse cx="-2.4" cy="-3.6" rx="2" ry="1" fill="white" fillOpacity=".8" />
           </g>
-          <g fill="currentColor" opacity=".8" fontSize="12" textAnchor="middle">
-            <text x="132" y="11">
-              {countMode ? total / 2 : "50%"}
-            </text>
-            <text x="28" y="225">
+          <g fill="currentColor" opacity=".82" fontSize="13" fontWeight="500" textAnchor="middle">
+            <text x="26" y="224">
               0
             </text>
-            <text x="234" y="225">
+            <text x="285" y="224">
               {countMode ? total : "100%"}
             </text>
           </g>
         </svg>
-        <div className="bcroom-value" aria-hidden="true">
+        <button
+          className="bcroom-value"
+          aria-label={"Открыть раздел «" + measures[measure] + "»"}
+          title="Перейти к этим проектам"
+          disabled={!total}
+          onClick={() => openProjects(filters[measure])}
+        >
           <strong>{measures[measure]}</strong>
           <span>
-            {!total ? "—" : countMode ? count : <span ref={readout} />}
+            {total ? <span ref={readout} /> : "—"}
             {!countMode && total > 0 && <em>%</em>}
           </span>
           <small>
             {total ? (countMode ? percent + "% каталога" : count + " из " + total) : "Нет данных"}
           </small>
-          {total > 0 && (
-            <b>
-              <Icon name="check" size={13} />
-              {items.filter((i) => i.published).length} в каталоге
-            </b>
-          )}
-        </div>
+        </button>
       </div>
       <div className="bcroom-measures">
+        <i aria-hidden="true" style={{ "--option": measure } as React.CSSProperties} />
         {measures.map((m, i) => (
           <button disabled={!total} key={m} aria-pressed={measure === i} onClick={() => setMeasure(i)}>
             <Icon name={(["projects", "globe", "catalogue"] as const)[i]} size={20} />
@@ -183,6 +240,7 @@ function Mini({ label, icon, on, toggle, disabled }: ToggleProps) {
   );
 }
 export type Preferences = {
+  scene: "dusk" | "atelier";
   motion: boolean;
   contrast: boolean;
   playing: boolean;
@@ -202,6 +260,7 @@ export type InstrumentsProps = {
   setPref: SetPref;
   online: number | null;
   go: (id: string) => void;
+  openProjects: (mode: ProjectFilter) => void;
   index: number;
   show: (i: number) => void;
   visible: boolean;
@@ -211,7 +270,7 @@ function Carousel({ items, prefs, setPref, index, show, visible, motion, source 
   const [mix, setMix] = useState(false);
   const [reverse, setReverse] = useState(false);
   const [focus, setFocus] = useState(false);
-  const start = useRef<[number, number] | null>(null);
+  const [hover, setHover] = useState(false);
   const item = items[index],
     n = items.length;
   const next = (step: number) => {
@@ -219,12 +278,14 @@ function Carousel({ items, prefs, setPref, index, show, visible, motion, source 
     show(cycle(index + step, n));
   };
   const forward = () => next(mix && n > 2 ? 1 + Math.floor(Math.random() * (n - 1)) : 1);
+  const { dragging, handlers } = useCoverDrag(n > 1, next);
   const play = motion && prefs.playing && n > 1;
+  const running = play && visible && !focus && !hover && !dragging;
   useEffect(() => {
-    if (!visible || focus || !play) return;
+    if (!running) return;
     const timer = setTimeout(forward, prefs.seconds * 1000);
     return () => clearTimeout(timer);
-  }, [visible, focus, play, prefs.seconds, index, mix, n]);
+  }, [running, prefs.seconds, index, mix, n]);
   if (!item)
     return (
       <section className="bcroom-tile bcroom-empty" role="status">
@@ -236,44 +297,44 @@ function Carousel({ items, prefs, setPref, index, show, visible, motion, source 
       className="bcroom-tile bcroom-player"
       aria-label="Карусель проектов"
       aria-roledescription="карусель"
+      data-project={item.id}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setHover(true);
+      }}
+      onPointerLeave={() => setHover(false)}
       onFocus={(e) => {
         if (e.target.matches(":focus-visible") && !e.target.closest("[aria-label=Автопоказ]")) setFocus(true);
       }}
       onBlur={() => setFocus(false)}
     >
-      <div
-        className="bcroom-album"
-        data-reverse={reverse}
-        onTouchStart={(e) => {
-          const t = e.touches[0];
-          start.current = e.touches.length === 1 ? [t.clientX, t.clientY] : null;
-        }}
-        onTouchCancel={() => {
-          start.current = null;
-        }}
-        onTouchEnd={(e) => {
-          if (!start.current) return;
-          const dx = e.changedTouches[0].clientX - start.current[0],
-            dy = e.changedTouches[0].clientY - start.current[1];
-          if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.4) next(dx < 0 ? 1 : -1);
-          start.current = null;
-        }}
-      >
+      <div className="bcroom-album" data-reverse={reverse} data-drag={dragging} {...handlers}>
         {items.map((x, i) =>
           Math.abs(i - index) <= 1 || Math.abs(i - index) === n - 1 ? (
-            <div key={x.id} data-current={i === index}>
+            <div
+              key={x.id}
+              data-current={i === index}
+              data-side={n === 2 ? "both" : cycle(index + 1, n) === i ? "next" : "prev"}
+            >
               <img
                 style={{ transform: "scale(" + zoom / 100 + ")" }}
                 alt=""
                 draggable={false}
-                data-art={x.id}
-                src={x.id === "forma" ? "/studio/forma/room1.webp" : x.cover}
+                data-art={x.cover === "/studio/images/phase.webp" ? "phase" : undefined}
+                src={artwork(x)}
                 loading={i === index ? "eager" : "lazy"}
               />
             </div>
           ) : null
         )}
         <b>{labels[item.kind]}</b>
+        {running && (
+          <i
+            key={item.id + ":" + prefs.seconds + ":" + mix}
+            className="bcroom-progress"
+            style={{ animationDuration: prefs.seconds + "s" }}
+            aria-hidden="true"
+          />
+        )}
       </div>
       <div className="bcroom-song">
         <small>
@@ -388,13 +449,13 @@ export function Instruments(props: InstrumentsProps) {
   const playing = motion && p.playing && items.length > 1;
   return (
     <div className="bcroom-overview">
-      <Dial items={items} motion={motion} />
+      <Dial items={items} motion={motion} openProjects={props.openProjects} />
       <Carousel {...props} />
       <section className="bcroom-tile bcroom-feature bcroom-slides" data-on={playing}>
         <header>
           <div>
             <h2>Автопоказ</h2>
-            <small>{!motion ? "Без движения" : playing ? "Карусель проектов" : "На паузе"}</small>
+            <small>{!motion ? "Без движения" : playing ? "Смена обложек" : "На паузе"}</small>
           </div>
           <Switch
             label="Листать проекты автоматически"
@@ -403,7 +464,7 @@ export function Instruments(props: InstrumentsProps) {
             toggle={() => set("playing", !playing)}
           />
         </header>
-        <Slides />
+        <Deck items={items} index={props.index} show={props.show} />
         <label className="bcroom-level">
           <Icon name="clock" size={16} />
           <span>{p.seconds} с</span>
@@ -427,7 +488,12 @@ export function Instruments(props: InstrumentsProps) {
           </div>
           <Switch label="Подсветка" on={p.lamp} toggle={() => set("lamp", !p.lamp)} />
         </header>
-        <Lamp />
+        <button
+          type="button"
+          className="bcroom-lamp"
+          aria-label={p.lamp ? "Погасить лампу" : "Зажечь лампу"}
+          onClick={() => set("lamp", !p.lamp)}
+        />
         <label className="bcroom-level">
           <Icon name="sun" size={17} />
           <span>{p.power}%</span>
@@ -460,9 +526,9 @@ export function Instruments(props: InstrumentsProps) {
             <i />
             {preview ? "СТУДИЯ" : "ОНЛАЙН"}
           </span>
-          <i />
-          <i />
-          <i />
+          {(preview ? items.slice(0, 3) : Array.from({ length: Math.min(3, online ?? 0) })).map((_, i) => (
+            <i key={i} />
+          ))}
           <b>
             {preview
               ? String(items.length).padStart(2, "0")

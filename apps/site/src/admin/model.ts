@@ -20,10 +20,14 @@ export function isProject(value: unknown): value is Project {
   );
 }
 export const measures = ["Шаблоны", "Сайты", "В каталоге"];
+export const filters = ["template", "site", "published"] as const;
+export type ProjectFilter = "all" | (typeof filters)[number];
+export function includesProject(item: Project, filter: ProjectFilter) {
+  if (filter === "published") return item.published;
+  return filter === "all" || item.kind === filter;
+}
 export function portions(items: Project[], index: number) {
-  const count = items.filter((x) =>
-    index === 0 ? x.kind === "template" : index === 1 ? x.kind === "site" : x.published
-  ).length;
+  const count = items.filter((x) => includesProject(x, filters[index])).length;
   return {
     count,
     total: items.length,
