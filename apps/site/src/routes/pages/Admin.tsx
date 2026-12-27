@@ -31,25 +31,29 @@ function Workspace({ expire, logout }: { expire: () => void; logout: () => void 
   const [items, setItems] = useState<Project[]>([]);
   const [source, describe] = useState("Загрузка каталога…");
   const [revision, refresh] = useState(0);
-  const [preparing, setPreparing] = useState(true);
+  const [setup, setSetup] = useState<"initial" | "retry" | "error" | "ready">("initial");
   useEffect(() => {
     // Only the authenticated workspace can initialize missing resources.
     // The rest of the desk stays usable even if one provider is offline.
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 10_000);
     let current = true;
+    // Keep drafts and pending uploads mounted on subsequent attempts.
+    setSetup(value => value === "initial" ? value : "retry");
     void fetch("/api/admin/insights", {
       method: "POST", mode: "same-origin", credentials: "same-origin", cache: "no-store",
       redirect: "error", referrerPolicy: "origin", signal: controller.signal,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "prepare" }),
-    }).then(r => {
-      if (current && (r.status === 401 || r.status === 403)) expire();
+    }).then(async r => {
+      if (!current) return;
+      if (r.status === 401 || r.status === 403) return expire();
+      const result = r.ok ? await r.json() : null;
+      if (current) setSetup(result?.prepared === true ? "ready" : "error");
     }).catch(() => {
-      // Each module checks its own source. Never report success from setup alone.
+      if (current) setSetup("error");
     }).finally(() => {
       clearTimeout(timer);
-      if (current) setPreparing(false);
     });
     return () => {
       current = false;
@@ -96,13 +100,13 @@ function Workspace({ expire, logout }: { expire: () => void; logout: () => void 
   }, [expire, revision]);
   return (
     <Desk items={items} source={source} refresh={() => refresh((n) => n + 1)} logout={logout}>
-      {(controls) => preparing ? (
+      {(controls) => setup === "initial" ? (
         ["content", "copies", "media", "tools", "reports"].includes(controls.page)
           ? <p role="status">Подключаем хранилища…</p> : null
       ) : (
         <>
           <Workbench {...controls} expire={expire} />
-          <Insights {...controls} expire={expire} />
+          <Insights {...controls} expire={expire} setup={setup} retrySetup={() => refresh(n => n + 1)} />
         </>
       )}
     </Desk>

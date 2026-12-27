@@ -95,6 +95,35 @@ describe("actual admin service selection", () => {
     expect(JSON.stringify(result)).not.toContain("private details");
   });
 
+  it("fails setup if GAME media was selected but the project binding is invalid", async () => {
+    const { call, request } = await setup();
+    const result = await call(insights, base, prepare, {}, { SUPABASE_URL: "https://other.supabase.co" });
+    expect(await result.json()).toMatchObject({ prepared: false });
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("rejects storage redirects on Pages without following or publishing the destination", async () => {
+    const { call, request } = await setup();
+    const destination = "https://other.test/untrusted";
+    request.mockImplementation(async () => Response.redirect(destination, 307));
+    const result = await call(insights, base, prepare);
+    expect(await result.json()).toMatchObject({ prepared: false });
+    const { uploadUrl, publicUrl } = await (await call(ticket, "/api/admin/upload-url", asset)).json();
+    const write = await call(upload, uploadUrl, new Uint8Array([137, 80, 78, 71]));
+    const read = await call(media, publicUrl, undefined, { cookie: "" });
+    for (const response of [write, read]) {
+      expect(response.status).toBe(503);
+      expect(response.headers.get("Location")).toBeNull();
+      expect(await response.text()).not.toContain(destination);
+    }
+    expect(request).toHaveBeenCalledTimes(3);
+    for (const [url, options] of request.mock.calls) {
+      expect(url.startsWith(storage + "/")).toBe(true);
+      // Workers with compatibility_date 2026-07-02 reject "error" before any I/O.
+      expect(options.redirect).toBe("manual");
+    }
+  });
+
   it("streams only signed uploads and valid public object paths, including byte ranges", async () => {
     const { call, env, request } = await setup();
     const signed = await call(ticket, "/api/admin/upload-url", asset);

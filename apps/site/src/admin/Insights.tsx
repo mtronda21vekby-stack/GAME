@@ -7,6 +7,8 @@ type Props = {
   auto: boolean;
   expire: () => void;
   onOnline: (n: number | null) => void;
+  setup: "retry" | "error" | "ready";
+  retrySetup: () => void;
 };
 
 const areas = ["site", "lobby", "game"] as const;
@@ -32,7 +34,7 @@ const endpoint = "/api/admin/insights";
 const common = { mode: "same-origin", cache: "no-store", credentials: "same-origin", redirect: "error" } as const;
 const fmt = (value?: number | null) => value == null ? "—" : value.toLocaleString("ru-RU");
 
-function useReadings({ page, auto, refreshTick, onOnline, expire }: Props, tick: number) {
+function useReadings({ page, auto, refreshTick, onOnline, expire, setup }: Props, tick: number) {
   const [reading, setReading] = useState<Reading | null>(null);
   const [source, setSource] = useState("");
   const [state, setState] = useState<"loading" | "error" | "ready">("loading");
@@ -41,7 +43,7 @@ function useReadings({ page, auto, refreshTick, onOnline, expire }: Props, tick:
   useEffect(() => { actions.current = { onOnline, expire }; }, [onOnline, expire]);
 
   useEffect(() => {
-    if (!["home", "reports", "tools"].includes(page)) return;
+    if (setup === "retry" || !["home", "reports", "tools"].includes(page)) return;
     const view = page === "reports" ? "reports" : "live";
     let timer: number | undefined;
     let active: AbortController | undefined;
@@ -101,7 +103,7 @@ function useReadings({ page, auto, refreshTick, onOnline, expire }: Props, tick:
       stop();
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [page, auto, refreshTick, tick]);
+  }, [page, auto, refreshTick, tick, setup]);
 
   return { reading: source === page ? reading : null, state, at };
 }
@@ -309,7 +311,12 @@ export function Insights(props: Props) {
       <small role="status">{state === "loading" ? "Загрузка…" : state === "error" ? "Ошибка загрузки" : (reports ? "Обновлено в " : "Метрики в ") + at}</small>
       <button type="button" className="bci-action" disabled={state === "loading"} onClick={refresh}>Обновить</button>
     </div>
-    {!reports && <Connections tick={tick} refreshTick={props.refreshTick} expire={props.expire} />}
+    {!reports && props.setup === "error" && <div className="bci-panel bci-header">
+      <small role="alert">Не все хранилища удалось подготовить. Доступные разделы продолжают работать.</small>
+      <button type="button" className="bci-action" onClick={props.retrySetup}>Повторить подключение</button>
+    </div>}
+    {!reports && (props.setup === "retry" ? <p role="status">Подключаем хранилища…</p> :
+      <Connections tick={tick} refreshTick={props.refreshTick} expire={props.expire} />)}
     {state === "error" && <div className="bci-panel" role="alert">Не удалось загрузить метрики. Повторите запрос.</div>}
     {reading && reports && (hasMetrics(reading) ? <Reports reading={reading} /> :
       <div className="bci-panel">Хранилище метрик не подключено. Отчёты недоступны.</div>)}

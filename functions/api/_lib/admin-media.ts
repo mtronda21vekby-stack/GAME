@@ -23,11 +23,18 @@ export async function uploadSecret(env: ContentEnv) {
   return null;
 }
 
-function call(store: Store, path: string, options: RequestInit = {}) {
-  return fetch(store.url + path, {
-    ...options, redirect: "error",
+async function call(store: Store, path: string, options: RequestInit = {}) {
+  // The site's 2026-07-02 Workers runtime rejects redirect: "error" before I/O.
+  // Never follow a redirect with server credentials, including the apikey header.
+  const response = await fetch(store.url + path, {
+    ...options, redirect: "manual",
     headers: { ...options.headers, ...store.headers },
   });
+  if (response.status >= 300 && response.status < 400) {
+    await response.body?.cancel();
+    throw Error("Storage redirect refused");
+  }
+  return response;
 }
 
 export async function bucketReady(store: Store) {
@@ -39,9 +46,9 @@ export async function bucketReady(store: Store) {
 
 // Protected setup only. No public route, read or health check creates a bucket.
 export async function prepareMedia(env: ContentEnv) {
-  if (env.MEDIA) return;
+  if (env.MEDIA || env.BC_ADMIN_MEDIA !== "game-storage") return;
   const store = gameMedia(env);
-  if (!store) return;
+  if (!store) throw Error("Storage configuration unavailable");
   const response = await call(store, "/bucket");
   if (!response.ok) throw Error("Storage unavailable");
   const items = await response.json<{ id: string; public: boolean }[]>();
